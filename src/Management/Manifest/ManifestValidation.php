@@ -239,6 +239,7 @@ final class ManifestValidation
             $edges[$entity->key] = $entity->depends;
         }
 
+        /** @var array<string, 'open'|'done'> $state */
         $state = [];
 
         $walk = static function (string $key, array $path) use (&$walk, &$state, $edges): void {
