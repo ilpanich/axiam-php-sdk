@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Contract 1.70 §6.2 — post-quantum key exchange.** The REST transport offers `X25519MLKEM768` first
+  (`CURLOPT_SSL_EC_CURVES` = `*X25519MLKEM768:*X25519:P-256:P-384`, set on the SDK's own Guzzle clients only)
+  where libcurl 7.73.0 or later runs on OpenSSL 3.5.0 or later; the AMQP reactor connection offers it where the
+  OpenSSL behind `ext-openssl` is 3.5.0 or later (its default); the gRPC transport declines, because `ext-grpc`
+  exposes no group setting. Below those floors the handshake is classical and nothing fails. New
+  `AxiamClient::postQuantumKexAvailable()` returns a `Tls\PostQuantumKexAvailability` (`rest`, `grpc`, `amqp`)
+  derived from the loaded stack, with no network I/O. No process-global TLS state is touched. The negotiated
+  group is not exposed: PHP's TLS stacks do not report it. Tested against a Go ≥ 1.24 hybrid-only and an
+  X25519-only TLS 1.3 server built at test time (`tests/Contract170/`); CI installs Go for it.
+
 ## [1.5.0] - 2026-12-06
 
 `CONTRACT.md`, `openapi.json` and `management-registry.json` are re-vendored from `ilpanich/axiam`; `README.md`

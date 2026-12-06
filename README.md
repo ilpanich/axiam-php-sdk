@@ -373,10 +373,29 @@ Contract 1.64 (the 1.1.2 release, §34.8) adds no operation (202 operations acro
 rule SDKs port, one wording relaxation, and server-side changes that need no SDK work. The table headed
 "Contract 1.64" below says what 1.64 changed here.
 
+This SDK conforms to **contract 1.70 §6.2** (post-quantum key exchange): the REST transport offers
+`X25519MLKEM768` first where libcurl runs on OpenSSL 3.5 or later, the AMQP transport offers it where
+`ext-openssl` does, the gRPC transport declines, and `AxiamClient::postQuantumKexAvailable()` says which, per
+transport — see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62) below. The table headed
+"Contract 1.70" below says what 1.70 changed here.
+
 This SDK conforms to **contract 1.71 §34.15** (ECDSA P-384 and P-521 keys): `KeyAlgorithm` gains `EcdsaP384`
 and `EcdsaP521`, and a §6.1 client identity may be a P-384 or a P-521 key. The headline claim above stays at
-1.69 because contract 1.70's §6.2 is not implemented here. The table headed "Contract 1.71" below says what
-1.71 changed here.
+1.69 because that is the version line of the vendored `CONTRACT.md`, which the claim follows (§34.4 C-14); 1.70
+§6.2 and 1.71 §34.15 are claimed section by section. The table headed "Contract 1.71" below says what 1.71
+changed here.
+
+### Contract 1.70 — what changed here
+
+| Item (§6.2) | Here |
+|---|---|
+| Rule 1 — offer `X25519MLKEM768` first | REST: `CURLOPT_SSL_EC_CURVES` = `*X25519MLKEM768:*X25519:P-256:P-384` on the SDK's own Guzzle clients (hybrid first, X25519 key share sent beside it, P-256 and P-384 kept), where libcurl ≥ 7.73.0 runs on OpenSSL ≥ 3.5.0; with or without a §6.1 client certificate. AMQP (the §22 reactor's `amqps://` connection): OpenSSL ≥ 3.5.0's own default list, which already puts the hybrid group first — PHP's stream layer has no client-side group setting. gRPC: declines, because `ext-grpc` exposes no key-exchange group setting |
+| Rule 2 — never required | Nothing fails on a classical-only peer; no "require post-quantum" setting is offered |
+| Rule 3 — only the SDK's own connections | A per-request cURL option on the clients `AxiamClient` builds. No `OPENSSL_CONF`, `openssl.cnf`, ini setting, default stream context or Guzzle default-handler factory is touched |
+| Rule 4 — capability query | `AxiamClient::postQuantumKexAvailable(): PostQuantumKexAvailability` (`rest`, `grpc`, `amqp`, plus `toArray()`), derived from libcurl's version and TLS backend, the OpenSSL behind `ext-openssl`, and the Guzzle handler in use; no network I/O |
+| Rule 5 — negotiated group (SHOULD) | Not exposed: neither cURL nor PHP's stream layer nor `ext-grpc` reports the group a connection negotiated |
+| Rule 6 — the floor | [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62) |
+| Tests | `tests/Contract170/PostQuantumKexTest.php`: the three required tests for REST and AMQP (and gRPC where `ext-grpc` is loaded) against `tests/Contract170/pq_tls_server/main.go`, a Go ≥ 1.24 TLS 1.3 server accepting only `X25519MLKEM768` or only X25519, built at test time (CI installs Go for it); the hybrid-only assertion follows the capability query, so it holds whether CI's OpenSSL is 3.0 or 3.5. The server makes its own throwaway certificate in memory; no key is committed |
 
 ### Contract 1.71 — what changed here
 
@@ -2631,6 +2650,41 @@ Guzzle's `verify` option is **always `true`** (strict TLS, system trust roots) u
 path anywhere in this SDK's source, examples, or tests; CI enforces this with a dedicated
 grep gate (`.github/workflows/sdk-ci-php.yml`) that fails the build if any TLS-bypass
 pattern (other than the `customCa` exception) is ever introduced.
+
+### Post-quantum key exchange (CONTRACT.md §6.2)
+
+AXIAM's TLS listeners accept the hybrid key-exchange group `X25519MLKEM768` (ML-KEM-768 with X25519), but
+they pick the first group **in the client's order**, so a session is post-quantum only if the client asks
+for it first. This SDK does, on the connections it opens itself, wherever the TLS stack underneath can:
+
+| Transport | TLS stack | Offers `X25519MLKEM768` from | Below that |
+|---|---|---|---|
+| REST | Guzzle → libcurl → libcurl's TLS backend | libcurl **7.73.0** with an **OpenSSL 3.5.0** backend: the SDK sets `CURLOPT_SSL_EC_CURVES` to `*X25519MLKEM768:*X25519:P-256:P-384` on its own handles (explicitly, so a host `openssl.cnf` cannot reorder it) | An older OpenSSL, or LibreSSL, BoringSSL, AWS-LC, GnuTLS, Schannel: the option is not set, libcurl's default groups apply, the handshake is classical |
+| AMQP (`AmqpLibReactorTransport::connect()`) | php-amqplib → PHP streams → the OpenSSL `ext-openssl` runs on | **OpenSSL 3.5.0**, whose default group list offers the hybrid group first (PHP streams have no client-side group setting, so this is the library default; a `Groups` line in the host's `openssl.cnf` overrides it) | Classical key exchange |
+| gRPC | `ext-grpc` and its bundled TLS stack | Declines: `ext-grpc` exposes no key-exchange group setting | Classical key exchange |
+
+Below the floor nothing fails and nothing is logged: the handshake proceeds with X25519 (or P-256, P-384),
+exactly as before. `postQuantumKexAvailable()` tells you which case you are in, without any network I/O:
+
+```php
+$pq = $client->postQuantumKexAvailable();
+// $pq->rest, $pq->grpc, $pq->amqp — or $pq->toArray() for a health endpoint
+```
+
+- **Honest about what it cannot see.** `rest` is `false` when the client was built with a `transportHandler`
+  that is not Guzzle's cURL handler, or when the application installed a process-wide Guzzle
+  default-handler factory: those choose the transport, not the SDK. `amqp` speaks for the `amqps://`
+  connection the SDK opens for the §22 reactor; a channel you open yourself and hand to
+  `AmqpLibAuthzTransport` is yours, and negotiates whatever your connection was configured for.
+- **Nothing global.** The SDK never sets `OPENSSL_CONF`, edits `openssl.cnf`, changes an `openssl.*` ini
+  setting, the default stream context or Guzzle's default handler. The cURL option rides on the SDK's own
+  clients only.
+- **Never required.** There is no "require post-quantum" setting; a classical-only server or proxy is
+  reached exactly as before.
+- **The negotiated group is not reported** (§6.2 rule 5 is a SHOULD): cURL, PHP's stream layer and
+  `ext-grpc` give PHP no way to read it.
+- Ubuntu 24.04 and Debian 12 ship OpenSSL 3.0 (classical only); Debian 13 ("trixie") ships OpenSSL 3.5, as do
+  the official `php:*-trixie` images.
 
 ### mTLS / client certificates (CONTRACT.md §6.1)
 

@@ -44,6 +44,8 @@ use Axiam\Sdk\Opaque\KsfParams;
 use Axiam\Sdk\Opaque\Opaque;
 use Axiam\Sdk\Opaque\OpaqueEnrollment;
 use Axiam\Sdk\Opaque\OpaqueMode;
+use Axiam\Sdk\Tls\PostQuantumKex;
+use Axiam\Sdk\Tls\PostQuantumKexAvailability;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Exception\BadResponseException;
@@ -100,6 +102,12 @@ use Psr\Log\NullLogger;
  * held behind {@see Sensitive}, written only to a `0600` temp file consumed by cURL, and never
  * appears in any debug/log/exception output. Both PEM strings must be supplied together;
  * supplying exactly one is a construction-time {@see \InvalidArgumentException}.
+ *
+ * §6.2 (post-quantum key exchange, contract 1.70): where libcurl's TLS backend is OpenSSL 3.5
+ * or later, this client's own Guzzle clients carry `CURLOPT_SSL_EC_CURVES` so that every REST
+ * handshake offers `X25519MLKEM768` first, with X25519, P-256 and P-384 behind it. Nothing
+ * process-global is changed, and nothing fails where the group cannot be offered; see
+ * {@see self::postQuantumKexAvailable()} and {@see PostQuantumKex}.
  */
 final class AxiamClient
 {
@@ -222,6 +230,12 @@ final class AxiamClient
      * {@see self::__destruct()}); it is never retained as a plaintext property.
      */
     private readonly ?string $clientKeyFile;
+
+    /**
+     * §6.2: whether this client's REST transport offers `X25519MLKEM768` — decided once, at
+     * construction, from the cURL handler in use and its TLS backend.
+     */
+    private readonly bool $restOffersPostQuantumKex;
 
     /**
      * @param string $baseUrl The AXIAM server's base URL (e.g. `https://api.axiam.example`).
@@ -425,6 +439,15 @@ final class AxiamClient
             $commonConfig['cert'] = $this->clientCertFile;
             $commonConfig['ssl_key'] = $this->clientKeyFile;
         }
+        // §6.2 rules 1 and 3: offer X25519MLKEM768 first on the handles THIS client creates —
+        // a per-request cURL option, never a global setting. Set only where the backend is
+        // known to accept the group list (OpenSSL >= 3.5), so it can never fail a handshake;
+        // elsewhere libcurl's default (classical) groups apply.
+        $postQuantumCurl = self::handlerIsCurl($transportHandler) ? PostQuantumKex::curlOptions() : [];
+        if ($postQuantumCurl !== []) {
+            $commonConfig['curl'] = $postQuantumCurl;
+        }
+        $this->restOffersPostQuantumKex = $postQuantumCurl !== [];
 
         // $plainHttp: AuthMiddleware only, no RefreshMiddleware — handed to Session below for
         // its own refresh POST (so a 401 on the refresh call itself can never recursively
@@ -1130,6 +1153,76 @@ final class AxiamClient
         }
 
         return $path;
+    }
+
+    // ------------------------------------------------------------------
+    // Post-quantum key exchange (CONTRACT.md §6.2, contract 1.70)
+    // ------------------------------------------------------------------
+
+    /**
+     * CONTRACT.md §6.2 rule 4: whether each TLS transport this SDK ships will offer the hybrid
+     * group `X25519MLKEM768` in this runtime, as this client is configured. Derived from the
+     * stack actually loaded — libcurl and its TLS backend for REST, the OpenSSL behind
+     * `ext-openssl` for AMQP — and performs no network I/O.
+     *
+     * - `rest`: `true` when libcurl ≥ 7.73.0 runs on OpenSSL ≥ 3.5.0 and this client's Guzzle
+     *   clients use Guzzle's cURL handler. A `transportHandler` that is not a cURL handler, or a
+     *   process-wide Guzzle default-handler factory installed by the application, is not this
+     *   SDK's to configure and reports `false`.
+     * - `grpc`: always `false` — `ext-grpc` exposes no key-exchange group setting.
+     * - `amqp`: `true` when `ext-openssl` runs on OpenSSL ≥ 3.5.0, whose default group list
+     *   offers the hybrid group first; covers the `amqps://` connection the SDK opens for the
+     *   §22 reactor, not a channel the caller opened and handed in.
+     *
+     * `false` never means failure: that transport negotiates classical key exchange. The
+     * negotiated group itself is not reported — neither cURL nor PHP's stream layer exposes it.
+     */
+    public function postQuantumKexAvailable(): PostQuantumKexAvailability
+    {
+        return new PostQuantumKexAvailability(
+            rest: $this->restOffersPostQuantumKex,
+            grpc: PostQuantumKex::grpcOffersHybrid(),
+            amqp: PostQuantumKex::streamsOfferHybrid(),
+        );
+    }
+
+    /**
+     * Whether the Guzzle handler this client's stacks are built on is cURL — the only one the
+     * §6.2 group list can be applied to. `null` is Guzzle's own default, which is cURL whenever
+     * the cURL functions exist, unless the application installed a process-wide default
+     * handler factory (Guzzle 8), in which case the choice is not this SDK's to know.
+     */
+    private static function handlerIsCurl(?callable $transportHandler): bool
+    {
+        if ($transportHandler !== null) {
+            return $transportHandler instanceof \GuzzleHttp\Handler\CurlHandler
+                || $transportHandler instanceof \GuzzleHttp\Handler\CurlMultiHandler;
+        }
+        if (!\function_exists('curl_exec') && !\function_exists('curl_multi_exec')) {
+            return false;
+        }
+        if (property_exists(\GuzzleHttp\Utils::class, 'defaultHandlerFactory')) {
+            $factory = new \ReflectionProperty(\GuzzleHttp\Utils::class, 'defaultHandlerFactory');
+            if ($factory->isStatic() && $factory->getValue() !== null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Test-only seam (not part of the public API contract, mirroring {@see self::debugVerifyOption()}):
+     * the cURL options configured on this client's Guzzle transports — `[]`, or the §6.2
+     * `CURLOPT_SSL_EC_CURVES` group list.
+     *
+     * @return array<int, mixed>
+     */
+    public function debugCurlOptions(): array
+    {
+        $curl = $this->authzHttp->getConfig('curl');
+
+        return \is_array($curl) ? $curl : [];
     }
 
     // ------------------------------------------------------------------
