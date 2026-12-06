@@ -590,7 +590,12 @@ external-id attribute, the group-membership strategy and the change attribute th
 reads. Every one of them is still an explicit, editable field of the configuration (or, for
 the strategy and change attribute, derived from this value at the point of use); nothing
 about the kind changes what is *allowed*.</dd>        <dt class="phpdocumentor-table-of-contents__entry -enum"><a href="classes/Axiam-Sdk-Management-Models-FailurePolicy.html"><abbr title="\Axiam\Sdk\Management\Models\FailurePolicy">FailurePolicy</abbr></a></dt><dd>What the server does when an interceptor does not produce a usable reply — timeout,
-transport failure, bad signature, stale nonce, or a patch the allow-list rejects.</dd>        <dt class="phpdocumentor-table-of-contents__entry -enum"><a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html"><abbr title="\Axiam\Sdk\Management\Models\KeyAlgorithm">KeyAlgorithm</abbr></a></dt><dd>The type of key algorithm used for a certificate.</dd>        <dt class="phpdocumentor-table-of-contents__entry -enum"><a href="classes/Axiam-Sdk-Management-Models-ManagedBy.html"><abbr title="\Axiam\Sdk\Management\Models\ManagedBy">ManagedBy</abbr></a></dt><dd>Who created a client registration (D5, T21.4). The discriminator that separates a
+transport failure, bad signature, stale nonce, or a patch the allow-list rejects.</dd>        <dt class="phpdocumentor-table-of-contents__entry -enum"><a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html"><abbr title="\Axiam\Sdk\Management\Models\KeyAlgorithm">KeyAlgorithm</abbr></a></dt><dd>The type of key algorithm used for a certificate. Which one to choose depends on who
+validates the chain: | Variant | AXIAM and the SDKs | Browsers (Chrome tested) | Signed with
+| |---|---|---|---| | `Rsa4096` | yes | yes | SHA-256 | | `Ed25519` | yes | **no**, as a
+leaf or a CA | Ed25519 | | `EcdsaP384` | yes | yes, as a leaf or a CA | SHA-384 | |
+`EcdsaP521` | yes | as a CA today; **no** as a TLS leaf | SHA-512 | For a `Server`
+certificate a browser will see, issue `EcdsaP384` (or RSA) under an `EcdsaP384` (or RSA) CA.</dd>        <dt class="phpdocumentor-table-of-contents__entry -enum"><a href="classes/Axiam-Sdk-Management-Models-ManagedBy.html"><abbr title="\Axiam\Sdk\Management\Models\ManagedBy">ManagedBy</abbr></a></dt><dd>Who created a client registration (D5, T21.4). The discriminator that separates a
 registration an administrator made from one that arrived over an open endpoint. Three things
 read it and each would otherwise have to infer provenance from something that is not
 provenance: * `axiam_oauth2::fapi` refuses a FAPI profile on anything but

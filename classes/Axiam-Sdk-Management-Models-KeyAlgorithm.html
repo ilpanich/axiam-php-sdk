@@ -121,14 +121,24 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/KeyAlgorithm.php"><a href="files/src-management-models-keyalgorithm.html"><abbr title="src/Management/Models/KeyAlgorithm.php">KeyAlgorithm.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">20</span>
+    <span class="phpdocumentor-element-found-in__line">30</span>
 
     </aside>
 
-            <p class="phpdocumentor-summary">The type of key algorithm used for a certificate.</p>
+            <p class="phpdocumentor-summary">The type of key algorithm used for a certificate. Which one to choose depends on who
+validates the chain: | Variant | AXIAM and the SDKs | Browsers (Chrome tested) | Signed with
+| |---|---|---|---| | `Rsa4096` | yes | yes | SHA-256 | | `Ed25519` | yes | **no**, as a
+leaf or a CA | Ed25519 | | `EcdsaP384` | yes | yes, as a leaf or a CA | SHA-384 | |
+`EcdsaP521` | yes | as a CA today; **no** as a TLS leaf | SHA-512 | For a `Server`
+certificate a browser will see, issue `EcdsaP384` (or RSA) under an `EcdsaP384` (or RSA) CA.</p>
 
         
-            <section class="phpdocumentor-description"><p>An <strong>open</strong> enum. A value this SDK's copy of the spec does not list decodes to
+            <section class="phpdocumentor-description"><p>P-521 is outside the Chrome and Mozilla root-program policies, so a P-521 root works in
+Chrome only as a locally installed anchor and only for as long as Chrome keeps accepting it
+there. P-256 is deliberately absent: the Chrome Root Program refuses P-256 CA keys from
+Chrome 164 (2027-03-15). <strong>An open set.</strong> A client that decodes this from a response must
+tolerate a value it does not know (SDK contract §34.15).</p>
+<p>An <strong>open</strong> enum. A value this SDK's copy of the spec does not list decodes to
 <code class="prettyprint">self::Unknown</code> rather than failing the response it arrived in (CONTRACT.md §27.11 rule 1).
 Its own wire spelling is the empty string, which no server value is, so carrying an
 unrecognised value back into an update is refused by the server rather than written as a
@@ -158,6 +168,20 @@ spelling it never used. A <code class="prettyprint">match</code> over these case
 
 </h4>
 <dl class="phpdocumentor-table-of-contents">
+            <dt class="phpdocumentor-table-of-contents__entry -case -">
+    <a class="" href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_EcdsaP384">EcdsaP384</a>
+    <span>
+                &nbsp;= &#039;EcdsaP384&#039;                    </span>
+</dt>
+<dd>The wire value `EcdsaP384`.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -case -">
+    <a class="" href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_EcdsaP521">EcdsaP521</a>
+    <span>
+                &nbsp;= &#039;EcdsaP521&#039;                    </span>
+</dt>
+<dd>The wire value `EcdsaP521`.</dd>
+
             <dt class="phpdocumentor-table-of-contents__entry -case -">
     <a class="" href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_Ed25519">Ed25519</a>
     <span>
@@ -227,7 +251,7 @@ self::Unknown}.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/KeyAlgorithm.php"><a href="files/src-management-models-keyalgorithm.html"><abbr title="src/Management/Models/KeyAlgorithm.php">KeyAlgorithm.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">23</span>
+    <span class="phpdocumentor-element-found-in__line">33</span>
 
     </aside>
 
@@ -254,11 +278,65 @@ self::Unknown}.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/KeyAlgorithm.php"><a href="files/src-management-models-keyalgorithm.html"><abbr title="src/Management/Models/KeyAlgorithm.php">KeyAlgorithm.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">26</span>
+    <span class="phpdocumentor-element-found-in__line">36</span>
 
     </aside>
 
         <p class="phpdocumentor-summary">The wire value `Ed25519`.</p>
+
+    
+    
+    
+    
+
+        
+    </article>
+                    <article
+        class="
+            phpdocumentor-element
+            -enum-case
+        "
+>
+    <h4 class="phpdocumentor-element__name" id="enumcase_EcdsaP384">
+        EcdsaP384
+        <a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_EcdsaP384" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/KeyAlgorithm.php"><a href="files/src-management-models-keyalgorithm.html"><abbr title="src/Management/Models/KeyAlgorithm.php">KeyAlgorithm.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">39</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The wire value `EcdsaP384`.</p>
+
+    
+    
+    
+    
+
+        
+    </article>
+                    <article
+        class="
+            phpdocumentor-element
+            -enum-case
+        "
+>
+    <h4 class="phpdocumentor-element__name" id="enumcase_EcdsaP521">
+        EcdsaP521
+        <a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_EcdsaP521" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/KeyAlgorithm.php"><a href="files/src-management-models-keyalgorithm.html"><abbr title="src/Management/Models/KeyAlgorithm.php">KeyAlgorithm.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">42</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The wire value `EcdsaP521`.</p>
 
     
     
@@ -281,7 +359,7 @@ self::Unknown}.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/KeyAlgorithm.php"><a href="files/src-management-models-keyalgorithm.html"><abbr title="src/Management/Models/KeyAlgorithm.php">KeyAlgorithm.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">29</span>
+    <span class="phpdocumentor-element-found-in__line">45</span>
 
     </aside>
 
@@ -316,7 +394,7 @@ self::Unknown}.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/KeyAlgorithm.php"><a href="files/src-management-models-keyalgorithm.html"><abbr title="src/Management/Models/KeyAlgorithm.php">KeyAlgorithm.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">39</span>
+    <span class="phpdocumentor-element-found-in__line">55</span>
 
     </aside>
 
@@ -370,7 +448,7 @@ A <code class="prettyprint">match</code> over this enum needs an <code class="pr
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/KeyAlgorithm.php"><a href="files/src-management-models-keyalgorithm.html"><abbr title="src/Management/Models/KeyAlgorithm.php">KeyAlgorithm.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">53</span>
+    <span class="phpdocumentor-element-found-in__line">69</span>
 
     </aside>
 
@@ -438,6 +516,8 @@ back as the empty string would leave the refusal to the server. It raises a <a h
                     <ul class="phpdocumentor-list -clean">
                                                     <li class=""><a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_Rsa4096">Rsa4096</a></li>
                                                     <li class=""><a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_Ed25519">Ed25519</a></li>
+                                                    <li class=""><a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_EcdsaP384">EcdsaP384</a></li>
+                                                    <li class=""><a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_EcdsaP521">EcdsaP521</a></li>
                                                     <li class=""><a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_Unknown">Unknown</a></li>
                                             </ul>
                 </li>

@@ -123,7 +123,12 @@
 
     </h4>
     <dl class="phpdocumentor-table-of-contents">
-            <dt class="phpdocumentor-table-of-contents__entry -enum"><a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html"><abbr title="\Axiam\Sdk\Management\Models\KeyAlgorithm">KeyAlgorithm</abbr></a></dt><dd>The type of key algorithm used for a certificate.</dd></dl>
+            <dt class="phpdocumentor-table-of-contents__entry -enum"><a href="classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html"><abbr title="\Axiam\Sdk\Management\Models\KeyAlgorithm">KeyAlgorithm</abbr></a></dt><dd>The type of key algorithm used for a certificate. Which one to choose depends on who
+validates the chain: | Variant | AXIAM and the SDKs | Browsers (Chrome tested) | Signed with
+| |---|---|---|---| | `Rsa4096` | yes | yes | SHA-256 | | `Ed25519` | yes | **no**, as a
+leaf or a CA | Ed25519 | | `EcdsaP384` | yes | yes, as a leaf or a CA | SHA-384 | |
+`EcdsaP521` | yes | as a CA today; **no** as a TLS leaf | SHA-512 | For a `Server`
+certificate a browser will see, issue `EcdsaP384` (or RSA) under an `EcdsaP384` (or RSA) CA.</dd></dl>
 
 
 

@@ -7663,7 +7663,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\KeyAlgorithm",
             "name": "KeyAlgorithm",
-            "summary": "The\u0020type\u0020of\u0020key\u0020algorithm\u0020used\u0020for\u0020a\u0020certificate.",
+            "summary": "The\u0020type\u0020of\u0020key\u0020algorithm\u0020used\u0020for\u0020a\u0020certificate.\u0020Which\u0020one\u0020to\u0020choose\u0020depends\u0020on\u0020who\nvalidates\u0020the\u0020chain\u003A\u0020\u007C\u0020Variant\u0020\u007C\u0020AXIAM\u0020and\u0020the\u0020SDKs\u0020\u007C\u0020Browsers\u0020\u0028Chrome\u0020tested\u0029\u0020\u007C\u0020Signed\u0020with\n\u007C\u0020\u007C\u002D\u002D\u002D\u007C\u002D\u002D\u002D\u007C\u002D\u002D\u002D\u007C\u002D\u002D\u002D\u007C\u0020\u007C\u0020\u0060Rsa4096\u0060\u0020\u007C\u0020yes\u0020\u007C\u0020yes\u0020\u007C\u0020SHA\u002D256\u0020\u007C\u0020\u007C\u0020\u0060Ed25519\u0060\u0020\u007C\u0020yes\u0020\u007C\u0020\u002A\u002Ano\u002A\u002A,\u0020as\u0020a\nleaf\u0020or\u0020a\u0020CA\u0020\u007C\u0020Ed25519\u0020\u007C\u0020\u007C\u0020\u0060EcdsaP384\u0060\u0020\u007C\u0020yes\u0020\u007C\u0020yes,\u0020as\u0020a\u0020leaf\u0020or\u0020a\u0020CA\u0020\u007C\u0020SHA\u002D384\u0020\u007C\u0020\u007C\n\u0060EcdsaP521\u0060\u0020\u007C\u0020yes\u0020\u007C\u0020as\u0020a\u0020CA\u0020today\u003B\u0020\u002A\u002Ano\u002A\u002A\u0020as\u0020a\u0020TLS\u0020leaf\u0020\u007C\u0020SHA\u002D512\u0020\u007C\u0020For\u0020a\u0020\u0060Server\u0060\ncertificate\u0020a\u0020browser\u0020will\u0020see,\u0020issue\u0020\u0060EcdsaP384\u0060\u0020\u0028or\u0020RSA\u0029\u0020under\u0020an\u0020\u0060EcdsaP384\u0060\u0020\u0028or\u0020RSA\u0029\u0020CA.",
             "url": "classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\KeyAlgorithm\u003A\u003AfromWire\u0028\u0029",
@@ -7685,6 +7685,16 @@ Search.appendIndex(
             "name": "Ed25519",
             "summary": "The\u0020wire\u0020value\u0020\u0060Ed25519\u0060.",
             "url": "classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_Ed25519"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\KeyAlgorithm\u003A\u003AEcdsaP384",
+            "name": "EcdsaP384",
+            "summary": "The\u0020wire\u0020value\u0020\u0060EcdsaP384\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_EcdsaP384"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\KeyAlgorithm\u003A\u003AEcdsaP521",
+            "name": "EcdsaP521",
+            "summary": "The\u0020wire\u0020value\u0020\u0060EcdsaP521\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-KeyAlgorithm.html#enumcase_EcdsaP521"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\KeyAlgorithm\u003A\u003AUnknown",
             "name": "Unknown",
