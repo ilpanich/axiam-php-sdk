@@ -179,7 +179,8 @@ final class EcdsaClientIdentityTest extends TestCase
         self::assertStringContainsString('TLSv1.3', $body);
         self::assertStringContainsString('Client certificate', $body, 'the server received the client identity');
         self::assertStringContainsString("axiam-sdk-test-only-client-{$curve}", $body);
-        self::assertStringContainsString('Peer signature type: ECDSA', $body, 'the client signed with its EC key');
+        // OpenSSL 3.0 prints "ECDSA"; 3.2+ print the TLS 1.3 scheme name ("ecdsa_secp384r1_sha384").
+        self::assertMatchesRegularExpression('/Peer signature type: ecdsa/i', $body, 'the client signed with its EC key');
         self::assertStringContainsString("Peer signing digest: {$digest}", $body);
     }
 
