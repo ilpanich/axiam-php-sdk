@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+`CONTRACT.md`, `openapi.json` and `management-registry.json` are re-vendored from `ilpanich/axiam`; `README.md`
+states conformance to contract 1.71 §34.15.
+
+### Added
+
+- **Contract 1.71 §34.15 — ECDSA P-384 and P-521 keys.** `KeyAlgorithm` gains `EcdsaP384` and `EcdsaP521`
+  (regenerated from the registry). It stays an open enum: an unrecognised `key_algorithm` decodes to
+  `KeyAlgorithm::Unknown` with its text kept, and is refused locally if sent back. A §6.1 client identity may be a
+  PKCS#8 P-384 or P-521 key; a real-handshake test against `openssl s_server` covers both, and a P-384/P-521 server
+  chain trusted through `customCa`, with the test PKI generated at run time (no key is committed). `EcdsaP384` is the value for a `Server` certificate a browser will validate.
+
 ## [1.4.2] - 2026-12-05
 
 ### Fixed

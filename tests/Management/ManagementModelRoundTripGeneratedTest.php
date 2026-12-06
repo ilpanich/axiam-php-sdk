@@ -1652,6 +1652,8 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     {
         self::assertSame('Rsa4096', Models\KeyAlgorithm::fromWire('Rsa4096')->value);
         self::assertSame('Ed25519', Models\KeyAlgorithm::fromWire('Ed25519')->value);
+        self::assertSame('EcdsaP384', Models\KeyAlgorithm::fromWire('EcdsaP384')->value);
+        self::assertSame('EcdsaP521', Models\KeyAlgorithm::fromWire('EcdsaP521')->value);
     }
 
     /** `LinkDirectoryAccount`: a full wire object survives decode and re-render. */
