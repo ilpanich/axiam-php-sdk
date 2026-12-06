@@ -373,6 +373,25 @@ Contract 1.64 (the 1.1.2 release, §34.8) adds no operation (202 operations acro
 rule SDKs port, one wording relaxation, and server-side changes that need no SDK work. The table headed
 "Contract 1.64" below says what 1.64 changed here.
 
+This SDK conforms to **contract 1.71 §34.15** (ECDSA P-384 and P-521 keys): `KeyAlgorithm` gains `EcdsaP384`
+and `EcdsaP521`, and a §6.1 client identity may be a P-384 or a P-521 key. The headline claim above stays at
+1.69 because contract 1.70's §6.2 is not implemented here. The table headed "Contract 1.71" below says what
+1.71 changed here.
+
+### Contract 1.71 — what changed here
+
+| Item (§34.15) | Here |
+|---|---|
+| (a) re-vendor; `KeyAlgorithm` gains both values | `openapi.json` and `management-registry.json` re-vendored and the §27 surface regenerated (`scripts/gen_management.py`): `KeyAlgorithm::EcdsaP384`, `KeyAlgorithm::EcdsaP521` |
+| (b) `key_algorithm` decodes as an open enumeration | Already held: `KeyAlgorithm` is generated as an open enum exactly like `CertificateType` — an unrecognised value decodes to `KeyAlgorithm::Unknown` and its text is kept (`unknownEnumValue('key_algorithm')`) on `Certificate`, `CaCertificate`, `GeneratedCertificate`, `GeneratedCaCertificate` and every page of them |
+| (c) request builders accept the new values; an unknown decoded value is never sent | The new cases are sent as given; `KeyAlgorithm::Unknown->toWire()` raises `ValidationError` before any request (§34.4 R-22) |
+| (d) a P-384 / P-521 PKCS#8 client key loads and is presented (§6.1) | Both, on the REST transport: cURL hands the key file to OpenSSL, which signs with either curve (P-384 with SHA-384, P-521 with SHA-512 in TLS 1.3). Nothing about the curve is decided by this SDK. The gRPC channel passes the same PEM to `ext-grpc`'s TLS stack, which is not exercised by this SDK's tests |
+| (e) a P-384 / P-521 server chain trusted through `customCa` | Verified like any other on the REST transport (cURL + OpenSSL); a chain under a CA of the other curve is refused |
+| (f) tests | `tests/Contract171/EcdsaKeyAlgorithmTest.php` (a `Certificate`, a page, the CA and `Generated*` models with `EcdsaP384`, `EcdsaP521` and an unknown value; the request path); `tests/Contract171/EcdsaClientIdentityTest.php` (a real TLS 1.3 handshake against `openssl s_server` requiring a client certificate, for a P-384 and a P-521 identity under a CA of the same curve; skipped where no `openssl` binary is on the PATH). The PKI under `tests/Fixtures/ecdsa/` is test-only |
+
+`EcdsaP384` is the value for a `Server` certificate a browser will validate: browsers refuse Ed25519 (as leaf or
+CA) and a P-521 TLS leaf. That is a property of the certificate requested, not of this SDK.
+
 ### Contract 1.65 — what changed here
 
 | Item (§34.9) | Here |
@@ -2641,6 +2660,11 @@ supplying exactly one, or a non-PEM value, throws `InvalidArgumentException` at 
 The private key is secret material (§7): it is held behind `Sensitive`, written only to a
 short-lived `0600` temp file cURL reads, cleaned up when the client is destroyed, and never
 appears in any log, exception, or debug output.
+
+An ECDSA P-384 or P-521 key works (contract 1.71, §34.15): the REST transport hands the key to cURL, and an
+OpenSSL-backed libcurl signs with either curve; `tests/Contract171/EcdsaClientIdentityTest.php` proves both on a
+real handshake. A server whose own certificate is
+P-384 or P-521 under a P-384 or P-521 CA given as `customCa` is verified like any other.
 
 #### RFC 8705 §5 `mtls_endpoint_aliases` (contract 1.40, CONTRACT.md §21.3 rule 2)
 
