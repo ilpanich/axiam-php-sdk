@@ -18,19 +18,108 @@ use PHPUnit\Framework\TestCase;
  * (e) The server's own P-384 / P-521 certificate, under a P-384 / P-521 CA trusted through
  * `customCa`, is verified like any other.
  *
- * The PKI under `tests/Fixtures/ecdsa/` is TEST-ONLY: generated once with `openssl genpkey
- * -algorithm ec -pkeyopt ec_paramgen_curve:P-384|P-521`, CA keys discarded, never used for
- * anything but this test. The server is `openssl s_server -www`, so the whole test is skipped
- * where no `openssl` binary is on the PATH. The request is made with exactly the TLS options
+ * No key material is committed: the P-384 and P-521 PKI (for each curve a CA, a server leaf for
+ * `localhost` and a client leaf, PKCS#8 keys, signed with SHA-384 / SHA-512) is generated with
+ * the `openssl` binary into a fresh temp directory before the first test and deleted after the
+ * last. The server is `openssl s_server -www`, so the whole test is skipped where no `openssl`
+ * binary is on the PATH. The request is made with exactly the TLS options
  * {@see AxiamClient} hands Guzzle (`verify` = the customCa path, `cert`/`ssl_key` = the files
  * it materialised from the PEM strings), read back through its test seams.
  */
 final class EcdsaClientIdentityTest extends TestCase
 {
-    private const FIXTURES = __DIR__ . '/../Fixtures/ecdsa';
+    /** The `openssl` binary; empty when there is none. */
+    private static string $openssl = '';
+
+    /** The temp directory holding this run's PKI; null before it is made and after it is removed. */
+    private static ?string $pki = null;
 
     /** @var resource|null */
     private $server = null;
+
+    public static function setUpBeforeClass(): void
+    {
+        self::$openssl = trim((string) shell_exec('command -v openssl 2>/dev/null'));
+        if (self::$openssl === '') {
+            return;
+        }
+        $dir = sys_get_temp_dir() . '/axiam-ecdsa-pki-' . bin2hex(random_bytes(8));
+        if (!mkdir($dir, 0700)) {
+            throw new \RuntimeException("cannot create {$dir}");
+        }
+        self::$pki = $dir;
+
+        foreach (['p384' => ['P-384', '-sha384'], 'p521' => ['P-521', '-sha512']] as $curve => [$name, $digest]) {
+            $caKey = "{$dir}/ca-{$curve}.key";
+            self::openssl('genpkey', '-algorithm', 'ec', '-pkeyopt', "ec_paramgen_curve:{$name}", '-out', $caKey);
+            self::openssl(
+                'req', '-x509', '-new', '-key', $caKey, '-subj', "/CN=AXIAM SDK test {$name} CA",
+                '-days', '1', $digest,
+                '-addext', 'basicConstraints=critical,CA:TRUE',
+                '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
+                '-out', "{$dir}/ca-{$curve}.crt",
+            );
+            $leaves = [
+                'server' => "subjectAltName=DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n",
+                'client' => "extendedKeyUsage=clientAuth\n",
+            ];
+            foreach ($leaves as $role => $extensions) {
+                $key = "{$dir}/{$role}-{$curve}.key";
+                $ext = "{$dir}/{$role}-{$curve}.ext";
+                file_put_contents($ext, "basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature\n" . $extensions);
+                self::openssl('genpkey', '-algorithm', 'ec', '-pkeyopt', "ec_paramgen_curve:{$name}", '-out', $key);
+                self::openssl('req', '-new', '-key', $key, '-subj', "/CN=axiam-sdk-test-only-{$role}-{$curve}", '-out', "{$dir}/{$role}-{$curve}.csr");
+                self::openssl(
+                    'x509', '-req', '-in', "{$dir}/{$role}-{$curve}.csr",
+                    '-CA', "{$dir}/ca-{$curve}.crt", '-CAkey', $caKey,
+                    '-set_serial', (string) random_int(1, PHP_INT_MAX), '-days', '1', $digest,
+                    '-extfile', $ext, '-out', "{$dir}/{$role}-{$curve}.crt",
+                );
+            }
+        }
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (self::$pki !== null) {
+            foreach (glob(self::$pki . '/*') ?: [] as $file) {
+                unlink($file);
+            }
+            rmdir(self::$pki);
+            self::$pki = null;
+        }
+    }
+
+    /** Runs the `openssl` binary with `$args` (no shell), failing loudly on a non-zero exit. */
+    private static function openssl(string ...$args): void
+    {
+        $process = proc_open(
+            [self::$openssl, ...$args],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+        );
+        if (!\is_resource($process)) {
+            throw new \RuntimeException('cannot run openssl');
+        }
+        fclose($pipes[0]);
+        stream_get_contents($pipes[1]);
+        $err = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        if (proc_close($process) !== 0) {
+            throw new \RuntimeException('openssl ' . $args[0] . ' failed: ' . $err);
+        }
+    }
+
+    /** The PKI directory, skipping the test where no `openssl` binary is available. */
+    private static function pki(): string
+    {
+        if (self::$pki === null) {
+            self::markTestSkipped('the openssl binary is required to generate the test PKI and run the local TLS server');
+        }
+
+        return self::$pki;
+    }
 
     protected function tearDown(): void
     {
@@ -64,7 +153,7 @@ final class EcdsaClientIdentityTest extends TestCase
         $client = new AxiamClient(
             'https://localhost',
             'acme',
-            customCa: self::FIXTURES . "/ca-{$curve}.crt",
+            customCa: self::pki() . "/ca-{$curve}.crt",
             clientCert: self::fixture("client-{$curve}.crt"),
             clientKey: $keyPem,
         );
@@ -80,7 +169,7 @@ final class EcdsaClientIdentityTest extends TestCase
         $client = new AxiamClient(
             "https://localhost:{$port}",
             'acme',
-            customCa: self::FIXTURES . "/ca-{$curve}.crt",
+            customCa: self::pki() . "/ca-{$curve}.crt",
             clientCert: self::fixture("client-{$curve}.crt"),
             clientKey: self::fixture("client-{$curve}.key"),
         );
@@ -98,7 +187,7 @@ final class EcdsaClientIdentityTest extends TestCase
     public function testTheServerRefusesTheConnectionWithoutTheClientIdentity(string $curve): void
     {
         $port = $this->startServer($curve);
-        $client = new AxiamClient("https://localhost:{$port}", 'acme', customCa: self::FIXTURES . "/ca-{$curve}.crt");
+        $client = new AxiamClient("https://localhost:{$port}", 'acme', customCa: self::pki() . "/ca-{$curve}.crt");
 
         // TLS 1.3 sends the server's `certificate required` alert after the client's Finished,
         // so cURL reports it on the first read; which Guzzle subtype that becomes differs
@@ -114,7 +203,7 @@ final class EcdsaClientIdentityTest extends TestCase
         $client = new AxiamClient(
             "https://localhost:{$port}",
             'acme',
-            customCa: self::FIXTURES . '/ca-p384.crt',
+            customCa: self::pki() . '/ca-p384.crt',
             clientCert: self::fixture('client-p521.crt'),
             clientKey: self::fixture('client-p521.key'),
         );
@@ -142,7 +231,7 @@ final class EcdsaClientIdentityTest extends TestCase
 
     private static function fixture(string $name): string
     {
-        $pem = file_get_contents(self::FIXTURES . '/' . $name);
+        $pem = file_get_contents(self::pki() . '/' . $name);
         self::assertIsString($pem);
 
         return $pem;
@@ -151,14 +240,10 @@ final class EcdsaClientIdentityTest extends TestCase
     /** Starts `openssl s_server` requiring a client certificate; returns its port. */
     private function startServer(string $curve): int
     {
-        $openssl = trim((string) shell_exec('command -v openssl 2>/dev/null'));
-        if ($openssl === '') {
-            self::markTestSkipped('the openssl binary is required for the local TLS server');
-        }
-        $dir = self::FIXTURES;
+        $dir = self::pki();
         $process = proc_open(
             [
-                $openssl, 's_server', '-accept', '127.0.0.1:0', '-www', '-tls1_3',
+                self::$openssl, 's_server', '-accept', '127.0.0.1:0', '-www', '-tls1_3',
                 '-Verify', '1', '-verify_return_error',
                 '-CAfile', "{$dir}/ca-{$curve}.crt",
                 '-cert', "{$dir}/server-{$curve}.crt",
