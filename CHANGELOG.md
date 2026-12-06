@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-06
+
 `CONTRACT.md`, `openapi.json` and `management-registry.json` are re-vendored from `ilpanich/axiam`; `README.md`
 states conformance to contract 1.71 §34.15.
 
@@ -17,6 +19,16 @@ states conformance to contract 1.71 §34.15.
   `KeyAlgorithm::Unknown` with its text kept, and is refused locally if sent back. A §6.1 client identity may be a
   PKCS#8 P-384 or P-521 key; a real-handshake test against `openssl s_server` covers both, and a P-384/P-521 server
   chain trusted through `customCa`, with the test PKI generated at run time (no key is committed). `EcdsaP384` is the value for a `Server` certificate a browser will validate.
+
+### Changed
+
+- Accept OpenSSL 3.2+'s TLS 1.3 scheme name for the peer signature
+
+- Generate the P-384/P-521 test PKI at run time, commit no keys
+
+- ECDSA P-384/P-521 key algorithms and client identities (contract 1.71 §34.15)
+
+- re-vendor contract 1.71 (§34.15: KeyAlgorithm gains EcdsaP384, EcdsaP521)
 
 ## [1.4.2] - 2026-12-05
 
