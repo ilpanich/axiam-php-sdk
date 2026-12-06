@@ -9,7 +9,17 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Management\Models;
 
 /**
- * The type of key algorithm used for a certificate.
+ * The type of key algorithm used for a certificate. Which one to choose depends on who
+ * validates the chain: | Variant | AXIAM and the SDKs | Browsers (Chrome tested) | Signed with
+ * | |---|---|---|---| | `Rsa4096` | yes | yes | SHA-256 | | `Ed25519` | yes | **no**, as a
+ * leaf or a CA | Ed25519 | | `EcdsaP384` | yes | yes, as a leaf or a CA | SHA-384 | |
+ * `EcdsaP521` | yes | as a CA today; **no** as a TLS leaf | SHA-512 | For a `Server`
+ * certificate a browser will see, issue `EcdsaP384` (or RSA) under an `EcdsaP384` (or RSA) CA.
+ * P-521 is outside the Chrome and Mozilla root-program policies, so a P-521 root works in
+ * Chrome only as a locally installed anchor and only for as long as Chrome keeps accepting it
+ * there. P-256 is deliberately absent: the Chrome Root Program refuses P-256 CA keys from
+ * Chrome 164 (2027-03-15). **An open set.** A client that decodes this from a response must
+ * tolerate a value it does not know (SDK contract §34.15).
  *
  * An **open** enum. A value this SDK's copy of the spec does not list decodes to
  * `self::Unknown` rather than failing the response it arrived in (CONTRACT.md §27.11 rule 1).
@@ -24,6 +34,12 @@ enum KeyAlgorithm: string
 
     /** The wire value `Ed25519`. */
     case Ed25519 = 'Ed25519';
+
+    /** The wire value `EcdsaP384`. */
+    case EcdsaP384 = 'EcdsaP384';
+
+    /** The wire value `EcdsaP521`. */
+    case EcdsaP521 = 'EcdsaP521';
 
     /** A value this SDK's copy of the spec does not list; see the type's summary. */
     case Unknown = '';
