@@ -1128,7 +1128,7 @@ supported answer, and "declines on transport X, because …" is.
 | java | _pending_ | _pending_ | _pending_ |
 | kotlin | _pending_ | _pending_ | _pending_ |
 | csharp | _pending_ | _pending_ | _pending_ |
-| php | _pending_ | _pending_ | _pending_ |
+| php | REST: Guzzle → libcurl → its TLS backend (OpenSSL in practice) / gRPC: `ext-grpc` (bundled BoringSSL) / AMQP: php-amqplib → PHP streams → the OpenSSL behind `ext-openssl` | REST: libcurl ≥ 7.73.0 on OpenSSL ≥ 3.5.0 (explicit `CURLOPT_SSL_EC_CURVES` = `*X25519MLKEM768:*X25519:P-256:P-384` on the SDK's own handles) / gRPC: declines, because `ext-grpc` exposes no key-exchange group setting / AMQP: OpenSSL ≥ 3.5.0 behind `ext-openssl` (the library's default list; PHP streams have no client-side group setting) | Classical key exchange (X25519, P-256, P-384), nothing fails, `postQuantumKexAvailable()` reports `false` for that transport; negotiated group not exposed (no PHP TLS stack reports it) |
 | go | _pending_ | _pending_ | _pending_ |
 | swift | _pending_ | _pending_ | _pending_ |
 | c | _pending_ | _pending_ | _pending_ |
