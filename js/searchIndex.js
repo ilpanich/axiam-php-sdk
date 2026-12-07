@@ -1476,6 +1476,16 @@ Search.appendIndex(
             "summary": "\u00A76.1\u003A\u0020cleans\u0020up\u0020the\u0020\u00600600\u0060\u0020temp\u0020files\u0020backing\u0020the\u0020client\u002Dcertificate\u0020identity\u0020when\u0020this\nclient\u0020is\u0020destroyed,\u0020so\u0020no\u0020PEM\u0020material\u0020\u0028least\u0020of\u0020all\u0020the\u0020private\u0020key\u0029\u0020outlives\u0020the\nobject\u0020on\u0020disk.\u0020A\u0020no\u002Dop\u0020when\u0020mTLS\u0020was\u0020not\u0020configured.",
             "url": "classes/Axiam-Sdk-AxiamClient.html#method___destruct"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003ApostQuantumKexAvailable\u0028\u0029",
+            "name": "postQuantumKexAvailable",
+            "summary": "CONTRACT.md\u0020\u00A76.2\u0020rule\u00204\u003A\u0020whether\u0020each\u0020TLS\u0020transport\u0020this\u0020SDK\u0020ships\u0020will\u0020offer\u0020the\u0020hybrid\ngroup\u0020\u0060X25519MLKEM768\u0060\u0020in\u0020this\u0020runtime,\u0020as\u0020this\u0020client\u0020is\u0020configured.\u0020Derived\u0020from\u0020the\nstack\u0020actually\u0020loaded\u0020\u2014\u0020libcurl\u0020and\u0020its\u0020TLS\u0020backend\u0020for\u0020REST,\u0020the\u0020OpenSSL\u0020behind\n\u0060ext\u002Dopenssl\u0060\u0020for\u0020AMQP\u0020\u2014\u0020and\u0020performs\u0020no\u0020network\u0020I\/O.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_postQuantumKexAvailable"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AdebugCurlOptions\u0028\u0029",
+            "name": "debugCurlOptions",
+            "summary": "Test\u002Donly\u0020seam\u0020\u0028not\u0020part\u0020of\u0020the\u0020public\u0020API\u0020contract,\u0020mirroring\u0020\u007B\u0040see\u0020self\u003A\u003AdebugVerifyOption\u0028\u0029\u007D\u0029\u003A\nthe\u0020cURL\u0020options\u0020configured\u0020on\u0020this\u0020client\u0027s\u0020Guzzle\u0020transports\u0020\u2014\u0020\u0060\u005B\u005D\u0060,\u0020or\u0020the\u0020\u00A76.2\n\u0060CURLOPT_SSL_EC_CURVES\u0060\u0020group\u0020list.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_debugCurlOptions"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AdebugVerifyOption\u0028\u0029",
             "name": "debugVerifyOption",
             "summary": "",
@@ -20431,6 +20441,81 @@ Search.appendIndex(
             "summary": "Serves\u0020the\u0020document\u0020\u0028CONTRACT.md\u0020\u00A728.3\u0029.",
             "url": "classes/Axiam-Sdk-Symfony-ProtectedResourceMetadataController.html#method___invoke"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex",
+            "name": "PostQuantumKex",
+            "summary": "Post\u002Dquantum\u0020key\u0020exchange\u0020\u2014\u0020CONTRACT.md\u0020\u00A76.2\u0020\u0028contract\u00201.70\u0029.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003AcurlOffersHybrid\u0028\u0029",
+            "name": "curlOffersHybrid",
+            "summary": "Whether\u0020the\u0020loaded\u0020libcurl\u0020will\u0020offer\u0020\u0060X25519MLKEM768\u0060\u0020once\u0020\u007B\u0040see\u0020self\u003A\u003AcurlOptions\u0028\u0029\u007D\nis\u0020applied\u003A\u0020libcurl\u0020\u2265\u0020\u007B\u0040see\u0020self\u003A\u003AMIN_LIBCURL\u007D\u0020with\u0020an\u0020OpenSSL\u0020\u2265\u0020\u007B\u0040see\u0020self\u003A\u003AMIN_OPENSSL\u007D\nTLS\u0020backend.\u0020Any\u0020other\u0020backend\u0020\u0028an\u0020older\u0020OpenSSL,\u0020LibreSSL,\u0020BoringSSL,\u0020AWS\u002DLC,\u0020GnuTLS,\nSchannel,\u0020\u2026\u0029\u0020answers\u0020\u0060false\u0060,\u0020and\u0020the\u0020SDK\u0020leaves\u0020libcurl\u0027s\u0020groups\u0020alone.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html#method_curlOffersHybrid"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003AcurlOptions\u0028\u0029",
+            "name": "curlOptions",
+            "summary": "The\u0020cURL\u0020options\u0020the\u0020SDK\u0027s\u0020own\u0020Guzzle\u0020clients\u0020carry\u0020\u0028as\u0020Guzzle\u0027s\u0020\u0060curl\u0060\u0020request\u0020option\u0029\nso\u0020that\u0020they\u0020offer\u0020\u0060X25519MLKEM768\u0060\u0020first\u003A\u0020\u0060\u005BCURLOPT_SSL_EC_CURVES\u0020\u003D\u003E\u0020CURL_GROUPS\u005D\u0060\nwhere\u0020\u007B\u0040see\u0020self\u003A\u003AcurlOffersHybrid\u0028\u0029\u007D\u0020holds,\u0020otherwise\u0020\u0060\u005B\u005D\u0060\u0020\u2014\u0020the\u0020group\u0020list\u0020is\u0020never\nset\u0020on\u0020a\u0020backend\u0020that\u0020would\u0020reject\u0020it,\u0020so\u0020a\u0020handshake\u0020never\u0020fails\u0020because\u0020of\u0020it.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html#method_curlOptions"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003AstreamsOfferHybrid\u0028\u0029",
+            "name": "streamsOfferHybrid",
+            "summary": "Whether\u0020a\u0020TLS\u0020connection\u0020made\u0020through\u0020PHP\u0027s\u0020own\u0020OpenSSL\u0020streams\u0020\u0028the\u0020AMQP\u0020transport\u0029\noffers\u0020\u0060X25519MLKEM768\u0060\u003A\u0020the\u0020OpenSSL\u0020library\u0020\u0060ext\u002Dopenssl\u0060\u0020runs\u0020on\u0020is\n\u007B\u0040see\u0020self\u003A\u003AMIN_OPENSSL\u007D\u0020or\u0020later,\u0020whose\u0020default\u0020group\u0020list\u0020puts\u0020the\u0020hybrid\u0020group\u0020first.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html#method_streamsOfferHybrid"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003AgrpcOffersHybrid\u0028\u0029",
+            "name": "grpcOffersHybrid",
+            "summary": "Whether\u0020the\u0020gRPC\u0020transport\u0020offers\u0020\u0060X25519MLKEM768\u0060\u003A\u0020always\u0020\u0060false\u0060.\u0020\u0060ext\u002Dgrpc\u0060\u0027s\n\u0060ChannelCredentials\u003A\u003AcreateSsl\u0028\u0029\u0060\u0020takes\u0020no\u0020key\u002Dexchange\u0020group\u0020setting\u0020and\u0020reports\u0020none,\nso\u0020the\u0020SDK\u0020cannot\u0020configure\u0020the\u0020group\u0020or\u0020establish\u0020what\u0020the\u0020extension\u0027s\u0020bundled\u0020TLS\nstack\u0020offers\u0020\u2014\u0020and\u0020an\u0020answer\u0020it\u0020cannot\u0020establish\u0020is\u0020\u0060false\u0060\u0020\u0028\u00A76.2\u0020rule\u00204\u0029.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html#method_grpcOffersHybrid"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003AGROUP",
+            "name": "GROUP",
+            "summary": "The\u0020IANA\u0020\u0060NamedGroup\u0060\u0020name\u0020of\u0020the\u0020hybrid\u0020group\u0020\u0028codepoint\u0020\u00600x11EC\u0060\u0029.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html#constant_GROUP"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003ACURL_GROUPS",
+            "name": "CURL_GROUPS",
+            "summary": "The\u0020OpenSSL\u00203.5\u002B\u0020group\u0020list\u0020the\u0020REST\u0020transport\u0020hands\u0020to\u0020\u0060CURLOPT_SSL_EC_CURVES\u0060.\u0020A\u0020\u0060\u002A\u0060\nmarks\u0020a\u0020group\u0020a\u0020key\u0020share\u0020is\u0020sent\u0020for\u003B\u0020order\u0020is\u0020the\u0020client\u0027s\u0020preference.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html#constant_CURL_GROUPS"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003AMIN_OPENSSL",
+            "name": "MIN_OPENSSL",
+            "summary": "The\u0020first\u0020OpenSSL\u0020release\u0020with\u0020ML\u002DKEM\u0020and\u0020the\u0020hybrid\u0020group.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html#constant_MIN_OPENSSL"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003AMIN_LIBCURL",
+            "name": "MIN_LIBCURL",
+            "summary": "The\u0020first\u0020libcurl\u0020release\u0020with\u0020\u0060CURLOPT_SSL_EC_CURVES\u0060.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html#constant_MIN_LIBCURL"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKexAvailability",
+            "name": "PostQuantumKexAvailability",
+            "summary": "The\u0020answer\u0020of\u0020\u007B\u0040see\u0020\\Axiam\\Sdk\\AxiamClient\u003A\u003ApostQuantumKexAvailable\u0028\u0029\u007D\u0020\u2014\u0020CONTRACT.md\u0020\u00A76.2\nrule\u00204\u0020\u0028contract\u00201.70\u0029\u003A\u0020one\u0020boolean\u0020per\u0020TLS\u0020transport\u0020this\u0020SDK\u0020ships,\u0020each\u0020saying\u0020whether\nthat\u0020transport\u0020will\u0020offer\u0020the\u0020hybrid\u0020key\u002Dexchange\u0020group\u0020\u0060X25519MLKEM768\u0060\u0020in\u0020this\u0020runtime,\nas\u0020configured.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKexAvailability.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKexAvailability\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKexAvailability.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKexAvailability\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "The\u0020same\u0020answer\u0020as\u0020a\u0020map\u0020keyed\u0020by\u0020transport\u0020name,\u0020for\u0020logging\u0020or\u0020a\u0020health\u0020endpoint.",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKexAvailability.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKexAvailability\u003A\u003A\u0024rest",
+            "name": "rest",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKexAvailability.html#property_rest"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKexAvailability\u003A\u003A\u0024grpc",
+            "name": "grpc",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKexAvailability.html#property_grpc"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKexAvailability\u003A\u003A\u0024amqp",
+            "name": "amqp",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Tls-PostQuantumKexAvailability.html#property_amqp"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\UmaChallenger",
             "name": "UmaChallenger",
             "summary": "A\u0020configured\u0020\u0060WWW\u002DAuthenticate\u003A\u0020UMA\u0060\u0020challenge\u0020emitter\u0020\u0028CONTRACT.md\u0020\u00A720.3,\u0020emit\u0020half\u0029.",
@@ -20780,6 +20865,11 @@ Search.appendIndex(
             "name": "Symfony",
             "summary": "",
             "url": "namespaces/axiam-sdk-symfony.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Tls",
+            "name": "Tls",
+            "summary": "",
+            "url": "namespaces/axiam-sdk-tls.html"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Webauthn",
             "name": "Webauthn",
