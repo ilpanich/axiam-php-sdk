@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-07
+
 ### Added
 
 - **Contract 1.70 §6.2 — post-quantum key exchange.** The REST transport offers `X25519MLKEM768` first
@@ -18,6 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   derived from the loaded stack, with no network I/O. No process-global TLS state is touched. The negotiated
   group is not exposed: PHP's TLS stacks do not report it. Tested against a Go ≥ 1.24 hybrid-only and an
   X25519-only TLS 1.3 server built at test time (`tests/Contract170/`); CI installs Go for it.
+
+- Offer X25519MLKEM768 first (contract 1.70 §6.2)
+
+### Changed
+
+- re-sync CONTRACT.md at 1.71 and claim contract 1.71
+
+- re-sync CONTRACT.md with all eleven §6.2 posture rows
 
 ## [1.5.0] - 2026-12-06
 
