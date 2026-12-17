@@ -266,9 +266,17 @@ jobs:
 
   # Publishing to a public registry is IRREVERSIBLE — Packagist, like crates.io,
   # npm, PyPI, Maven Central and NuGet, refuses to re-use a version number. Git
-  # tags are NOT branch-scoped, so without this gate a release tag cut on a
-  # feature branch would ship unreviewed code to the world under a version that
-  # can never be reclaimed. The publish job below `needs:` this.
+  # tags are NOT branch-scoped.
+  #
+  # THIS JOB IS A DETECTIVE CHECK, NOT A RELEASE CONTROL. Packagist PULLS: its
+  # GitHub webhook fires on the tag push itself, independently of this
+  # workflow, so a version exists on Packagist before this job starts and a red
+  # result cannot withdraw it. What this job does is tell a maintainer that a
+  # tag was cut off main so they can react. Pre-publication authority lives in
+  # the repository's hosted tag ruleset: v* tag creation restricted to
+  # maintainers (and, where the ruleset supports it, to commits reachable from
+  # main), and no tags or branches named `origin/*`. Keep that ruleset
+  # configured; nothing in this file can enforce it.
   verify-tag-on-main:
     name: Verify tag is on main
     if: github.event_name == 'push'
@@ -301,8 +309,10 @@ jobs:
     # composer.json carries no `version` field: a hardcoded one would override
     # the tag and publish every release as the same version.)
     #
-    # This job's remaining job is therefore to be the last gate before that
-    # webhook's effect becomes permanent: assert the manifest is publishable.
+    # This job therefore gates nothing: the webhook has already been
+    # delivered by the time it runs. It asserts, after the fact, that the
+    # manifest is publishable and that the tag is on main, so a bad release is
+    # noticed and a corrected version cut.
     #
     # T-148 / H-1: no build-provenance attestation here, and that is not an
     # omission — it follows from the PULL model above. There is no artifact:
