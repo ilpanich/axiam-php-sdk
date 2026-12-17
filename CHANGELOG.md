@@ -29,9 +29,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `libaxiam_opaque_ffi.dylib` (Darwin) or `axiam_opaque_ffi.dll` (Windows) as a leaf name, leaving
   dlopen / LoadLibrary's search — which may include the working directory — to pick the image that
   later receives the password. On macOS and Windows `AXIAM_OPAQUE_LIBRARY` is now required; without
-  it OPAQUE reports unavailable. Linux keeps the loader's search, which never reads the working
-  directory. New: `OpaqueLibrary::candidatePathsFor(string $osFamily, ?string $override)`, the
+  it OPAQUE reports unavailable. Linux keeps the loader's search, which reads the working
+  directory only through an empty or relative `LD_LIBRARY_PATH` element (refused, see below) or a
+  relative `DT_RUNPATH`/`DT_RPATH` in the PHP binary (the deployer's). New: `OpaqueLibrary::candidatePathsFor(string $osFamily, ?string $override)`, the
   rule with the platform injectable.
+- **Linux: an `LD_LIBRARY_PATH` with an empty or relative element is refused** when
+  `AXIAM_OPAQUE_LIBRARY` is unset (wave-7 review): the loader reads such an element as the working
+  directory, so the bare name could find a planted library. OPAQUE then reports unavailable, naming
+  both variables. `candidatePathsFor()` takes the `LD_LIBRARY_PATH` value as a third, optional
+  argument. Windows: PHP FFI cannot restrict the DLL's own dependency search; see the README note.
+- AMQP connections (`Consumer`, `AuthzRequester`, the reactor transport) now set the TLS crypto
+  method explicitly to TLS 1.2 or 1.3 as a client, so the stated floor is the real one
+  (SB-30 review, N22).
 - **`AXIAM_OPAQUE_LIBRARY` must be an absolute path** on every platform (on Windows,
   drive-qualified or UNC). A relative value was resolved against the working directory; it is now
   refused and OPAQUE reports unavailable. **Upgrade note (macOS, Windows):** a library found only

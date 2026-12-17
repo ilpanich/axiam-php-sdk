@@ -32,6 +32,21 @@ final class AmqpsConnection
      */
     public static function open(string $url, ?string $caFile = null, int $heartbeat = 10): AbstractConnection
     {
+        return AMQPConnectionFactory::create(self::config($url, $caFile, $heartbeat));
+    }
+
+    /**
+     * The connection configuration {@see self::open()} and
+     * {@see AmqpLibReactorTransport::connect()} both use, without opening a socket.
+     *
+     * The crypto method is set explicitly to TLS 1.2 or 1.3 as a client. Left unset, php-amqplib's
+     * stream layer falls back to `STREAM_CRYPTO_METHOD_ANY_CLIENT`, whose floor is whatever the
+     * PHP/OpenSSL build allows (older protocol versions included) — so the floor is stated here.
+     *
+     * @throws \InvalidArgumentException when `$url` is not an `amqps://` URL.
+     */
+    public static function config(string $url, ?string $caFile = null, int $heartbeat = 10): AMQPConnectionConfig
+    {
         $parts = AmqpLibReactorTransport::parseAmqpsUrl($url);
 
         $config = new AMQPConnectionConfig();
@@ -44,10 +59,11 @@ final class AmqpsConnection
         $config->setHeartbeat($heartbeat);
         $config->setSslVerify(true);
         $config->setSslVerifyName(true);
+        $config->setSslCryptoMethod(\STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | \STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT);
         if ($caFile !== null) {
             $config->setSslCaCert($caFile);
         }
 
-        return AMQPConnectionFactory::create($config);
+        return $config;
     }
 }

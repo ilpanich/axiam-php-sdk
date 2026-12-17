@@ -196,10 +196,27 @@ final class OpaqueBindingTest extends TestCase
         self::assertSame([], OpaqueLibrary::candidatePathsFor('Darwin', ''));
     }
 
-    public function testLinuxKeepsTheLoaderSearchWhichNeverReadsTheWorkingDirectory(): void
+    public function testLinuxKeepsTheBareNameWhenLdLibraryPathIsUnsetOrAbsolute(): void
     {
+        foreach ([null, '', '/usr/local/lib', '/usr/local/lib:/opt/axiam/lib', '/a:/b:/c'] as $ld) {
+            self::assertSame(['libaxiam_opaque_ffi.so'], OpaqueLibrary::candidatePathsFor('Linux', null, $ld));
+            self::assertSame(['libaxiam_opaque_ffi.so'], OpaqueLibrary::candidatePathsFor('BSD', null, $ld));
+        }
         self::assertSame(['libaxiam_opaque_ffi.so'], OpaqueLibrary::candidatePathsFor('Linux', null));
-        self::assertSame(['libaxiam_opaque_ffi.so'], OpaqueLibrary::candidatePathsFor('BSD', null));
+    }
+
+    /**
+     * Review L1: an empty LD_LIBRARY_PATH element means "." and a relative one resolves against the
+     * working directory, so the bare name could find a planted library there.
+     */
+    public function testLinuxRefusesTheBareNameWhenLdLibraryPathHasAnEmptyOrRelativeElement(): void
+    {
+        foreach (['/usr/local/lib:', ':/usr/local/lib', '/a::/b', 'lib', '/a:rel/dir', '.', '/a:.', ':', '::'] as $ld) {
+            self::assertSame([], OpaqueLibrary::candidatePathsFor('Linux', null, $ld), $ld);
+            self::assertSame([], OpaqueLibrary::candidatePathsFor('BSD', '', $ld), $ld);
+        }
+        // An explicit absolute override never goes through the search.
+        self::assertSame(['/srv/lib.so'], OpaqueLibrary::candidatePathsFor('Linux', '/srv/lib.so', ':'));
     }
 
     public function testTheAbsentMessageAsksForAnAbsolutePath(): void

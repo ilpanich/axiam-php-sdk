@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Reactor;
 
+use Axiam\Sdk\Amqp\AmqpsConnection;
 use PhpAmqpLib\Channel\AMQPChannel;
 use PhpAmqpLib\Connection\AbstractConnection;
-use PhpAmqpLib\Connection\AMQPConnectionConfig;
 use PhpAmqpLib\Connection\AMQPConnectionFactory;
 use PhpAmqpLib\Exception\AMQPTimeoutException;
 use PhpAmqpLib\Message\AMQPMessage;
@@ -113,24 +113,9 @@ final class AmqpLibReactorTransport implements ReactorTransport
         int $heartbeat = 10,
         int $prefetch = 1,
     ): self {
-        $parts = self::parseAmqpsUrl($url);
-
-        $config = new AMQPConnectionConfig();
-        $config->setIsSecure(true);
-        $config->setHost($parts['host']);
-        $config->setPort($parts['port']);
-        $config->setUser($parts['user']);
-        $config->setPassword($parts['pass']);
-        $config->setVhost($parts['vhost']);
-        $config->setHeartbeat($heartbeat);
-        // §8b: verification is always on, and there is no branch here that turns
-        // it off. A TLS 1.2 floor is the lowest php-amqplib's stream layer will
-        // negotiate; the broker side pins TLS 1.3 where it is available.
-        $config->setSslVerify(true);
-        $config->setSslVerifyName(true);
-        if ($caFile !== null) {
-            $config->setSslCaCert($caFile);
-        }
+        // §8b: verification is always on and there is no branch that turns it off; the crypto
+        // method is pinned to TLS 1.2|1.3 (client). One builder, shared with the event consumer.
+        $config = AmqpsConnection::config($url, $caFile, $heartbeat);
 
         $connection = AMQPConnectionFactory::create($config);
         $channel = $connection->channel();

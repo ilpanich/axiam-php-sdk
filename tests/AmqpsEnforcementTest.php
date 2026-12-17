@@ -82,4 +82,19 @@ final class AmqpsEnforcementTest extends TestCase
         self::assertStringNotContainsString('5672', $src);
         self::assertStringContainsString('AMQP_URL', $src);
     }
+
+    /** Review N-d: the TLS floor is stated, not left to php-amqplib's ANY_CLIENT default. */
+    public function testTheConnectionConfigPinsTlsOneTwoOrOneThree(): void
+    {
+        $config = AmqpsConnection::config('amqps://u:p@broker.example:5671/v', '/etc/ca.pem');
+
+        self::assertSame(
+            \STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | \STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
+            $config->getSslCryptoMethod()
+        );
+        self::assertTrue($config->isSecure());
+        self::assertTrue($config->getSslVerify());
+        self::assertTrue($config->getSslVerifyName());
+        self::assertSame('/etc/ca.pem', $config->getSslCaCert());
+    }
 }

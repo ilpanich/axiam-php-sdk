@@ -63,7 +63,13 @@ final class OpaqueLibrary
     {
         $override = getenv(self::PATH_ENV);
 
-        return self::candidatePathsFor(\PHP_OS_FAMILY, \is_string($override) ? $override : null);
+        $ldPath = getenv('LD_LIBRARY_PATH');
+
+        return self::candidatePathsFor(
+            \PHP_OS_FAMILY,
+            \is_string($override) ? $override : null,
+            \is_string($ldPath) ? $ldPath : null,
+        );
     }
 
     /**
@@ -75,26 +81,50 @@ final class OpaqueLibrary
      * directory, and is refused.
      *
      * Without it, Linux and the other ELF platforms keep the bare `libaxiam_opaque_ffi.so`: their
-     * loader never searches the working directory. Darwin and Windows get no default at all. A
+     * loader does not search the working directory, unless `LD_LIBRARY_PATH` (injected as
+     * `$ldLibraryPath`, read at resolution time) has an empty or relative element, which the loader
+     * reads against it; the bare name is then refused. (A relative `DT_RUNPATH` of the PHP binary is
+     * the deployer's to avoid.) Darwin and Windows get no default at all. A
      * bare leaf name there is resolved by the platform loader's own search, which may consult the
      * working directory, and this package's directory belongs to Composer, where no installer puts
      * a native library. An empty list leaves OPAQUE unavailable with a message naming the variable.
      *
      * @param string      $osFamily a {@see \PHP_OS_FAMILY} value
      * @param string|null $override the value of {@see self::PATH_ENV}, or null when unset
+     * @param string|null $ldLibraryPath the value of `LD_LIBRARY_PATH`, or null when unset
      *
      * @return list<string>
      */
-    public static function candidatePathsFor(string $osFamily, ?string $override): array
+    public static function candidatePathsFor(string $osFamily, ?string $override, ?string $ldLibraryPath = null): array
     {
         if ($override !== null && $override !== '') {
             return self::isAbsolute($override, $osFamily) ? [$override] : [];
         }
 
-        return match ($osFamily) {
-            'Darwin', 'Windows' => [],
-            default => ['libaxiam_opaque_ffi.so'],
-        };
+        if ($osFamily === 'Darwin' || $osFamily === 'Windows') {
+            return [];
+        }
+
+        return self::ldLibraryPathIsSafe($ldLibraryPath) ? ['libaxiam_opaque_ffi.so'] : [];
+    }
+
+    /**
+     * Whether every element of an `LD_LIBRARY_PATH` value is absolute. An empty element (`a::b`,
+     * a leading or trailing `:`) is read as the working directory and a relative one resolves
+     * against it. Unset or empty has no elements, which is safe.
+     */
+    public static function ldLibraryPathIsSafe(?string $value): bool
+    {
+        if ($value === null || $value === '') {
+            return true;
+        }
+        foreach (explode(':', $value) as $element) {
+            if (!str_starts_with($element, '/')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -134,7 +164,8 @@ final class OpaqueLibrary
             'OPAQUE is not available: ' . $reason . '. Enable ext-ffi if it is missing, then ' .
             'download the asset for your platform from the axiam release page and set ' .
             self::PATH_ENV . ' to its absolute path (required on macOS and Windows; on Linux the ' .
-            'system library path also works).'
+            'system library path also works unless LD_LIBRARY_PATH has an empty or relative ' .
+            'element, which is refused: fix it or set ' . self::PATH_ENV . ').'
         );
     }
 

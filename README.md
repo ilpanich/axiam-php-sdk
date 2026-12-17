@@ -1534,7 +1534,15 @@ export AXIAM_OPAQUE_LIBRARY=/opt/axiam/libaxiam_opaque_ffi.so
   LoadLibrary as-is, and a bare file name there may be resolved from the working directory, so the
   SDK never passes one.
 - **Linux:** without the variable, `libaxiam_opaque_ffi.so` is also found on the system library
-  path, whose search never includes the working directory.
+  path. That search does not include the working directory, with two caveats: an **empty or
+  relative element in `LD_LIBRARY_PATH`** (`a::b`, a leading or trailing `:`, `lib`) is read against
+  it, so the SDK **refuses** the bare name then — OPAQUE is unavailable, with an error naming both
+  variables, until you fix `LD_LIBRARY_PATH` or set `AXIAM_OPAQUE_LIBRARY`; and a **relative
+  `DT_RUNPATH` / `DT_RPATH`** in the PHP binary is outside the SDK's control.
+- **Windows dependency search:** PHP's FFI cannot pass `LoadLibraryEx` flags, so the DLL's *own*
+  dependencies (for example the C runtime) are resolved by the legacy search order, which may
+  include the working directory. Install the Visual C++ redistributable system-wide, or use a
+  build of the library with a statically linked CRT, so nothing is left to resolve.
 
 `opaqueAvailable()` reports both as one answer, and reports rather than throwing — so an
 application chooses the login path before attempting one rather than discovering the gap
