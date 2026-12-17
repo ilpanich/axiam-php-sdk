@@ -65,8 +65,13 @@ jobs:
       - name: Build API docs
         run: |
           set -euo pipefail
-          curl -sSL -o phpDocumentor.phar \
-            https://github.com/phpDocumentor/phpDocumentor/releases/latest/download/phpDocumentor.phar
+          # Pinned release, fetched over HTTPS only and checked against its SHA-256
+          # before it runs. Bump both lines together.
+          PHPDOC_VERSION=v3.10.0
+          PHPDOC_SHA256=fe1e7c23ba3329aa6f19ac3c807446159a431a195ec5d9163b0c281a15105207
+          curl -fsSL --proto '=https' --tlsv1.2 -o phpDocumentor.phar \
+            "https://github.com/phpDocumentor/phpDocumentor/releases/download/${PHPDOC_VERSION}/phpDocumentor.phar"
+          echo "${PHPDOC_SHA256}  phpDocumentor.phar" | sha256sum --check --strict
           chmod +x phpDocumentor.phar
           # phpdoc.dist.xml drives the run: it excludes src/Grpc/Gen (protoc
           # output — hundreds of generated accessors that would bury the real

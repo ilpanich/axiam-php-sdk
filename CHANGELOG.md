@@ -9,12 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Contract 1.73: re-vendored `CONTRACT.md`, which adds §6.3, the TLS 1.3 minimum (below, §34.17).
 - Contract 1.72: re-vendored `CONTRACT.md`. §12.8 now binds the Go SDK's login glue; no new rule, no
   new operation. §8b's PHP row now names the amqps-enforcing `Consumer::consume` and
   `AmqpLibAuthzTransport::connect` entry points (documentation only).
 
 ### Security
 
+- **TLS 1.3 minimum (CONTRACT.md §6.3, contract 1.73).** The REST transport (JWKS, discovery and §6.1 mTLS
+  included) now sets Guzzle's `crypto_method` to `STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT` (cURL:
+  `CURLOPT_SSLVERSION` = `CURL_SSLVERSION_TLSv1_3`) on the SDK's own clients, and `AmqpsConnection` pins the AMQP
+  stream crypto method to TLS 1.3 (was TLS 1.2 or 1.3). **Breaking** only where a TLS 1.2-only terminator sits
+  between the SDK and AXIAM: that hop now fails the handshake. No option lowers the floor. The gRPC transport is
+  the exception — `ext-grpc` has no minimum-version setting; the README records it.
 - The AMQP event consumer now requires `amqps://` (SB-30, N22; CONTRACT.md §8b rules 1, 5 and 7).
   `Consumer::consume()` used to take `host, port, user, pass, vhost` and open php-amqplib's plain-TCP
   `AMQPStreamConnection`, so broker credentials and every event crossed the network in clear against a broker
