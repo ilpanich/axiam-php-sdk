@@ -307,7 +307,7 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.71**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
+This SDK conforms to **contract 1.72**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
 §15, §17, §19, §20, §21, §22, §23, §24, §25, §26, §27 (§27.6.2 included), §28, §28.12, §29, §30, §31, §32, §33,
 §36 and §37,
 with §32.7 and §33.2 signed (ES256, EdDSA) — the signed form for those two algorithms;
@@ -393,7 +393,7 @@ transport — see [Post-quantum key exchange](#post-quantum-key-exchange-contrac
 
 This SDK conforms to **contract 1.71 §34.15** (ECDSA P-384 and P-521 keys): `KeyAlgorithm` gains `EcdsaP384`
 and `EcdsaP521`, and a §6.1 client identity may be a P-384 or a P-521 key. The headline claim above follows the
-version line of the vendored `CONTRACT.md` (§34.4 C-14), which is 1.71: it covers 1.70 §6.2 and 1.71 §34.15. The table headed "Contract 1.71" below says what 1.71
+version line of the vendored `CONTRACT.md` (§34.4 C-14), which is 1.72: it covers 1.70 §6.2, 1.71 §34.15 and 1.72 (§12.8 for Go only). The table headed "Contract 1.71" below says what 1.71
 changed here.
 
 ### Contract 1.70 — what changed here

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Contract 1.72: re-vendored `CONTRACT.md`. §12.8 now binds the Go SDK's login glue; no new rule, no
+  new operation. §8b's PHP row now names the amqps-enforcing `Consumer::consume` and
+  `AmqpLibAuthzTransport::connect` entry points (documentation only).
+
 ### Security
 
 - The AMQP event consumer now requires `amqps://` (SB-30, N22; CONTRACT.md §8b rules 1, 5 and 7).
