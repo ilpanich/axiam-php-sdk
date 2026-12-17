@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- The AMQP event consumer now requires `amqps://` (SB-30, N22; CONTRACT.md §8b rules 1, 5 and 7).
+  `Consumer::consume()` used to take `host, port, user, pass, vhost` and open php-amqplib's plain-TCP
+  `AMQPStreamConnection`, so broker credentials and every event crossed the network in clear against a broker
+  with a plaintext listener. **Breaking:** the signature is now
+  `consume(string $url, string $queue, callable $handler, ?string $caFile = null)`; an `amqp://` URL (loopback
+  included) is refused with `InvalidArgumentException` before any socket opens, with peer and name
+  verification always on. `bin/axiam-amqp-worker.php` reads `AMQP_URL` / `AMQP_CA_FILE` instead of
+  `AMQP_HOST`/`AMQP_PORT`/`AMQP_USER`/`AMQP_PASS`/`AMQP_VHOST`. New `AmqpLibAuthzTransport::connect($url, $caFile)`
+  is the amqps-enforcing constructor rule 7 requires for `AuthzRequester`.
 - `DpopVerifier::verifyProof` no longer lets the proof's own `jwk` choose the algorithm (SB-29, N6).
   firebase/php-jwt's `JWK::parseKey` honours a `jwk.alg` member over its default, so a proof
   whose jwk said `"alg":"HS256"`, MACed with the (public) key bytes, verified and passed the

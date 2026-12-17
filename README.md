@@ -200,7 +200,12 @@ it, token verification and the SSF receiver fail with a typed `AxiamException` n
 - **The AMQP consumer** (`Axiam\Sdk\Amqp\Consumer`, run via
   [`bin/axiam-amqp-worker.php`](bin/axiam-amqp-worker.php)) is a standalone CLI-oriented
   blocking consume loop — **it is not a web-request path at all** and must never be invoked
-  from an FPM worker. It verifies each message's HMAC over the **received bytes** (the body with its
+  from an FPM worker. **TLS is mandatory (CONTRACT.md §8b):** `consume(string $url, string $queue, callable $handler, ?string $caFile = null)`
+  takes an `amqps://user:pass@host:5671/vhost` URL and refuses anything else, `amqp://` and loopback hosts included,
+  with an `InvalidArgumentException` before a socket is opened. `$caFile` is a PEM bundle for a privately issued
+  broker certificate; peer and name verification are always on and there is no way to turn them off. The worker reads
+  `AMQP_URL` (and optionally `AMQP_CA_FILE`) instead of `AMQP_HOST`/`AMQP_PORT`/`AMQP_USER`/`AMQP_PASS`/`AMQP_VHOST`.
+  It verifies each message's HMAC over the **received bytes** (the body with its
   trailing `hmac_signature` member cut out), never over a re-serialization, and hands your handler
   the value parsed from those same verified bytes (axiam#882): a genuine message whose fields contain
   `<`, `>`, `&`, non-ASCII text or `\u` escapes verifies, and a body with a duplicate key, content after
@@ -244,9 +249,16 @@ the requester half of §8's "Signed authorization responses"; the consumer half
 use Axiam\Sdk\Amqp\AmqpLibAuthzTransport;
 use Axiam\Sdk\Amqp\AuthzRequester;
 
-// $channel is an open PhpAmqpLib\Channel\AMQPChannel (use amqps:// — §8b).
+// AmqpLibAuthzTransport::connect() opens the TLS connection itself (§8b rules 1-5, 7): an amqps:// URL
+// only, an optional PEM CA bundle, no verification-skip switch; amqp:// is refused before any socket opens.
+// (Passing your own open AMQPChannel to `new AmqpLibAuthzTransport($channel)` still works, but then the
+// connection's TLS is yours to get right.)
 // $subkey is the tenant's AMQP SUBKEY for key_version 2, as raw bytes, from the AXIAM management API.
-$requester = new AuthzRequester(new AmqpLibAuthzTransport($channel), $tenantUuid, $subkey);
+$requester = new AuthzRequester(
+    AmqpLibAuthzTransport::connect('amqps://user:pass@broker.example:5671/', $caPath),
+    $tenantUuid,
+    $subkey,
+);
 
 $decision = $requester->check($subjectUuid, 'documents:read', $resourceUuid, scope: 'confidential');
 if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason, reasonCode
