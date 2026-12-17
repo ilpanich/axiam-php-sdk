@@ -23,8 +23,9 @@ declare(strict_types=1);
  *   1. `ext-ffi`, which is not guaranteed on any runtime and is disabled outright on some
  *      shared hosts.
  *   2. `libaxiam_opaque_ffi` itself — a per-platform asset of the AXIAM release, not a Composer
- *      package, because there is no cross-language registry to put it on. Put it on the system
- *      library path or set AXIAM_OPAQUE_LIBRARY to its full path.
+ *      package, because there is no cross-language registry to put it on. Set
+ *      AXIAM_OPAQUE_LIBRARY to its absolute path (required on macOS and Windows; on Linux the
+ *      system library path also works).
  *
  * `opaqueAvailable()` reports both as one answer, returning `false` rather than throwing so an
  * application can choose a login path before attempting one. And unlike `srpAvailable()`, a

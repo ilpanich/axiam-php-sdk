@@ -1522,11 +1522,19 @@ What remains is having the library, which is two things that are really one:
 
 **2. `libaxiam_opaque_ffi`.** A Rust `cdylib` published as a per-platform asset on the
 [axiam release page](https://github.com/ilpanich/axiam/releases), **not** a Composer package —
-there is no cross-language registry to put it on. Put it on the system library path, or:
+there is no cross-language registry to put it on. Point `AXIAM_OPAQUE_LIBRARY` at it, by
+**absolute** path:
 
 ```bash
 export AXIAM_OPAQUE_LIBRARY=/opt/axiam/libaxiam_opaque_ffi.so
 ```
+
+- A relative value is refused on every platform: it would resolve against the working directory.
+- **macOS and Windows:** the variable is required. `FFI::cdef` hands its argument to dlopen /
+  LoadLibrary as-is, and a bare file name there may be resolved from the working directory, so the
+  SDK never passes one.
+- **Linux:** without the variable, `libaxiam_opaque_ffi.so` is also found on the system library
+  path, whose search never includes the working directory.
 
 `opaqueAvailable()` reports both as one answer, and reports rather than throwing — so an
 application chooses the login path before attempting one rather than discovering the gap
