@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `DpopVerifier::verifyProof` no longer lets the proof's own `jwk` choose the algorithm (SB-29, N6).
+  firebase/php-jwt's `JWK::parseKey` honours a `jwk.alg` member over its default, so a proof
+  whose jwk said `"alg":"HS256"`, MACed with the (public) key bytes, verified and passed the
+  `cnf.jkt` check. The algorithm is now pinned to the one the key type fixes: a jwk `alg` that
+  differs, or a header `alg` that is not the derived one, is refused, `alg` is stripped before
+  the library parses the key, and the parsed key's algorithm is asserted.
+
 ## [1.6.0] - 2026-12-16
 
 ### Changed

@@ -132,18 +132,40 @@ final class DpopVerifier
             }
         }
 
-        // Check 2 — algorithm from the key, never from the header.
+        // Check 2 — algorithm from the key, never from the header, and never from the jwk's
+        // own `alg` member either. firebase/php-jwt's JWK::parseKey prefers a member `alg`
+        // over its default, so a jwk carrying "alg":"HS256" would turn the embedded public
+        // key into an HMAC secret and let anyone who has seen the key mint proofs for it
+        // (the thumbprint ignores `alg`, so `cnf.jkt` would still match).
         $alg = self::expectedAlg($jwk);
+        $jwkAlg = $jwk['alg'] ?? null;
+        if (array_key_exists('alg', $jwk) && $jwkAlg !== $alg) {
+            throw new AuthError(
+                "DPoP proof jwk alg does not match the algorithm its key type fixes ({$alg})"
+            );
+        }
+        if (($header['alg'] ?? null) !== $alg) {
+            throw new AuthError(
+                "DPoP proof header alg must be {$alg} for the embedded key type"
+            );
+        }
 
-        // Check 3 (second half) — the signature verifies under that key.
+        // Check 3 (second half) — the signature verifies under that key. `alg` is removed
+        // from the jwk handed to the library so the only algorithm it can see is the derived
+        // one, passed as its default.
         try {
             /** @var array<string,mixed> $jwk */
-            $key = JWK::parseKey($jwk, $alg);
+            $parseable = $jwk;
+            unset($parseable['alg']);
+            $key = JWK::parseKey($parseable, $alg);
         } catch (\Throwable $e) {
             throw new AuthError('DPoP proof jwk is not a usable public key: ' . $e->getMessage());
         }
         if ($key === null) {
             throw new AuthError('DPoP proof jwk is not a usable public key');
+        }
+        if ($key->getAlgorithm() !== $alg) {
+            throw new AuthError('DPoP proof key algorithm does not match its key type');
         }
 
         try {

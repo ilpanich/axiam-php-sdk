@@ -250,6 +250,112 @@ final class DpopProofTest extends TestCase
     }
 
     /**
+     * Check 2 (SB-29, N6) — a jwk that carries its own `alg: HS256` must not steer
+     * firebase/php-jwt into HMAC-verifying with the public key.
+     *
+     * `JWK::parseKey($jwk, $default)` takes the jwk's own `alg` member over the default, so
+     * the attacker-supplied jwk — not the key type — would choose the algorithm. The proof
+     * is MACed with every encoding of the public key a library could plausibly hand to
+     * `hash_hmac`. Every one must be refused.
+     *
+     * @dataProvider hmacSecretEncodings
+     *
+     * @param string $encoding Which encoding of the public key is the HMAC secret.
+     */
+    public function testCheck2JwkAlgHs256WithPublicKeyAsHmacSecretIsRefused(string $encoding): void
+    {
+        $jwk = $this->key[1] + ['alg' => 'HS256'];
+        $raw = (string) base64_decode(strtr($jwk['x'], '-_', '+/'), false);
+        $secret = match ($encoding) {
+            'raw' => $raw,
+            'base64-padded' => base64_encode($raw),
+            'base64url' => $jwk['x'],
+            default => throw new \LogicException($encoding),
+        };
+        $forged = JWT::encode(self::claims(), $secret, 'HS256', null, ['typ' => 'dpop+jwt', 'jwk' => $jwk]);
+
+        $this->expectException(AuthError::class);
+        DpopVerifier::verifyProof($forged, $this->request(), $this->store);
+    }
+
+    /**
+     * @return array<string,array{0:string}> Encodings of the public key used as HMAC secret.
+     */
+    public static function hmacSecretEncodings(): array
+    {
+        return [
+            'raw bytes' => ['raw'],
+            'padded base64 (php-jwt OKP key text)' => ['base64-padded'],
+            'base64url member' => ['base64url'],
+        ];
+    }
+
+    /**
+     * Check 2 (SB-29, N6) — the same forgery against an EC P-256 jwk, with the PEM
+     * php-jwt would derive (and the raw point) as the HMAC secret.
+     */
+    public function testCheck2EcJwkAlgHs256WithPublicKeyAsHmacSecretIsRefused(): void
+    {
+        $ec = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        self::assertNotFalse($ec);
+        $details = openssl_pkey_get_details($ec);
+        self::assertIsArray($details);
+        $jwk = [
+            'kty' => 'EC',
+            'crv' => 'P-256',
+            'x' => self::b64u($details['ec']['x']),
+            'y' => self::b64u($details['ec']['y']),
+            'alg' => 'HS256',
+        ];
+        $secrets = [(string) $details['key'], $details['ec']['x'] . $details['ec']['y'], $jwk['x'] . $jwk['y']];
+        foreach ($secrets as $secret) {
+            $forged = JWT::encode(self::claims(), $secret, 'HS256', null, ['typ' => 'dpop+jwt', 'jwk' => $jwk]);
+            try {
+                DpopVerifier::verifyProof($forged, $this->request(), $this->store);
+                self::fail('an HS256 proof over an EC jwk must be refused');
+            } catch (AuthError) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /**
+     * Check 2 (SB-29, N6) — a jwk `alg` that disagrees with the key type is refused even
+     * when the signature is a genuine EdDSA one: the jwk is never allowed to contradict
+     * the algorithm the key type fixes.
+     */
+    public function testCheck2JwkAlgThatContradictsKeyTypeIsRefused(): void
+    {
+        $jwk = $this->key[1] + ['alg' => 'HS256'];
+        $proof = self::sign($this->key[0], self::header($jwk), self::claims());
+
+        $this->expectException(AuthError::class);
+        DpopVerifier::verifyProof($proof, $this->request(), $this->store);
+    }
+
+    /**
+     * Check 2 (SB-29, N6) — a header `alg` other than the one the key type derives is refused.
+     */
+    public function testCheck2HeaderAlgThatDiffersFromKeyTypeIsRefused(): void
+    {
+        $proof = self::sign($this->key[0], self::header($this->key[1], ['alg' => 'ES256']), self::claims());
+
+        $this->expectException(AuthError::class);
+        DpopVerifier::verifyProof($proof, $this->request(), $this->store);
+    }
+
+    /**
+     * Check 2 (SB-29, N6) — a jwk `alg` that agrees with the key type is harmless and accepted.
+     */
+    public function testCheck2JwkAlgMatchingKeyTypeIsAccepted(): void
+    {
+        $jwk = $this->key[1] + ['alg' => 'EdDSA'];
+        $proof = self::sign($this->key[0], self::header($jwk), self::claims());
+
+        self::assertNotSame('', DpopVerifier::verifyProof($proof, $this->request(), $this->store));
+    }
+
+    /**
      * Check 2 — a key type outside the three permitted algorithms is refused.
      */
     public function testCheck2UnpermittedKeyTypeIsRefused(): void
