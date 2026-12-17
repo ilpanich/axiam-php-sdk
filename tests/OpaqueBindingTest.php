@@ -121,10 +121,116 @@ final class OpaqueBindingTest extends TestCase
         }
     }
 
-    public function testThePlatformDefaultNamesTheLibrary(): void
+    // -----------------------------------------------------------------
+    // Which file the loader may hand to FFI::cdef (SB-31, audit lead N26)
+    //
+    // FFI::cdef hands its argument to dlopen/LoadLibrary as-is. macOS dyld and
+    // Windows LoadLibrary may resolve a bare leaf name from the working
+    // directory, so on those platforms the loader must never pass a bare or
+    // relative name: it is AXIAM_OPAQUE_LIBRARY as an absolute path, or
+    // nothing. No CI runner of this repository is macOS or Windows, so the
+    // platform is injected through candidatePathsFor().
+    // -----------------------------------------------------------------
+
+    public function testARelativeOverrideIsRefusedNotResolvedAgainstTheWorkingDirectory(): void
     {
-        putenv(OpaqueLibrary::PATH_ENV);
-        self::assertStringContainsString('axiam_opaque_ffi', OpaqueLibrary::candidatePaths()[0]);
+        foreach (['libaxiam_opaque_ffi.so', './libaxiam_opaque_ffi.so', 'lib/x.so'] as $relative) {
+            putenv(OpaqueLibrary::PATH_ENV . '=' . $relative);
+
+            try {
+                self::assertSame([], OpaqueLibrary::candidatePaths(), $relative);
+            } finally {
+                putenv(OpaqueLibrary::PATH_ENV);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function absoluteOverrides(): iterable
+    {
+        yield 'Linux' => ['Linux', '/opt/axiam/libaxiam_opaque_ffi.so'];
+        yield 'Darwin' => ['Darwin', '/opt/axiam/libaxiam_opaque_ffi.dylib'];
+        yield 'Windows drive' => ['Windows', 'C:\\axiam\\axiam_opaque_ffi.dll'];
+        yield 'Windows drive, forward slash' => ['Windows', 'D:/axiam/axiam_opaque_ffi.dll'];
+        yield 'Windows UNC' => ['Windows', '\\\\server\\share\\axiam_opaque_ffi.dll'];
+    }
+
+    /**
+     * @dataProvider absoluteOverrides
+     */
+    public function testAnAbsoluteOverrideIsTheOnlyCandidate(string $osFamily, string $path): void
+    {
+        self::assertSame([$path], OpaqueLibrary::candidatePathsFor($osFamily, $path));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function relativeOverrides(): iterable
+    {
+        foreach (['Linux', 'Darwin', 'Windows'] as $os) {
+            yield "$os bare" => [$os, 'libaxiam_opaque_ffi.dylib'];
+            yield "$os dot" => [$os, './axiam_opaque_ffi.dll'];
+            yield "$os subdirectory" => [$os, 'lib\\axiam_opaque_ffi.dll'];
+            yield "$os drive-relative" => [$os, 'C:axiam_opaque_ffi.dll'];
+        }
+        // Rooted but relative to the current drive.
+        yield 'Windows rooted' => ['Windows', '\\axiam\\axiam_opaque_ffi.dll'];
+        yield 'Windows rooted, forward slash' => ['Windows', '/axiam/axiam_opaque_ffi.dll'];
+    }
+
+    /**
+     * @dataProvider relativeOverrides
+     */
+    public function testARelativeOverrideIsRefusedOnEveryPlatform(string $osFamily, string $path): void
+    {
+        self::assertSame([], OpaqueLibrary::candidatePathsFor($osFamily, $path));
+    }
+
+    public function testNoBareNameIsADefaultOnDarwinOrWindows(): void
+    {
+        self::assertSame([], OpaqueLibrary::candidatePathsFor('Darwin', null));
+        self::assertSame([], OpaqueLibrary::candidatePathsFor('Windows', null));
+        self::assertSame([], OpaqueLibrary::candidatePathsFor('Darwin', ''));
+    }
+
+    public function testLinuxKeepsTheBareNameWhenLdLibraryPathIsUnsetOrAbsolute(): void
+    {
+        foreach ([null, '', '/usr/local/lib', '/usr/local/lib:/opt/axiam/lib', '/a:/b:/c'] as $ld) {
+            self::assertSame(['libaxiam_opaque_ffi.so'], OpaqueLibrary::candidatePathsFor('Linux', null, $ld));
+            self::assertSame(['libaxiam_opaque_ffi.so'], OpaqueLibrary::candidatePathsFor('BSD', null, $ld));
+        }
+        self::assertSame(['libaxiam_opaque_ffi.so'], OpaqueLibrary::candidatePathsFor('Linux', null));
+    }
+
+    /**
+     * Review L1: an empty LD_LIBRARY_PATH element means "." and a relative one resolves against the
+     * working directory, so the bare name could find a planted library there.
+     */
+    public function testLinuxRefusesTheBareNameWhenLdLibraryPathHasAnEmptyOrRelativeElement(): void
+    {
+        foreach (['/usr/local/lib:', ':/usr/local/lib', '/a::/b', 'lib', '/a:rel/dir', '.', '/a:.', ':', '::'] as $ld) {
+            self::assertSame([], OpaqueLibrary::candidatePathsFor('Linux', null, $ld), $ld);
+            self::assertSame([], OpaqueLibrary::candidatePathsFor('BSD', '', $ld), $ld);
+        }
+        // An explicit absolute override never goes through the search.
+        self::assertSame(['/srv/lib.so'], OpaqueLibrary::candidatePathsFor('Linux', '/srv/lib.so', ':'));
+    }
+
+    public function testTheAbsentMessageAsksForAnAbsolutePath(): void
+    {
+        OpaqueLibrary::setForTests(null);
+
+        try {
+            OpaqueLibrary::require();
+            self::fail('expected a NetworkError');
+        } catch (NetworkError $e) {
+            self::assertStringContainsString('absolute path', $e->getMessage());
+        } finally {
+            OpaqueLibrary::resetForTests();
+        }
     }
 
     // -----------------------------------------------------------------

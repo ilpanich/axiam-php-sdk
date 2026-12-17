@@ -17,12 +17,13 @@ declare(strict_types=1);
  *   AXIAM_AMQP_TENANT_ID    - the tenant that secret belongs to (reported in discard events)
  *   AXIAM_AMQP_EVENT_TYPE   - the ONE signed type this worker consumes: AuthzRequest or
  *                             AuditEventMessage (run one worker per type)
- *   AMQP_HOST               - RabbitMQ host
- *   AMQP_PORT               - RabbitMQ port (default 5672)
- *   AMQP_USER               - RabbitMQ username
- *   AMQP_PASS               - RabbitMQ password
- *   AMQP_VHOST              - RabbitMQ vhost (default /)
+ *   AMQP_URL                - broker URL, which MUST be amqps://user:pass@host:5671/vhost
+ *                             (percent-encode reserved characters). amqp:// is refused,
+ *                             loopback included (CONTRACT.md §8b); there is no plaintext mode.
  *   AMQP_QUEUE              - queue name to consume
+ *
+ * Optional:
+ *   AMQP_CA_FILE            - PEM CA bundle for a privately issued broker certificate
  */
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -48,11 +49,12 @@ if ($type === null) {
     exit(1);
 }
 
-$host = getenv('AMQP_HOST') ?: 'localhost';
-$port = (int) (getenv('AMQP_PORT') ?: 5672);
-$user = getenv('AMQP_USER') ?: 'guest';
-$pass = getenv('AMQP_PASS') ?: 'guest';
-$vhost = getenv('AMQP_VHOST') ?: '/';
+$url = getenv('AMQP_URL');
+if ($url === false || $url === '') {
+    fwrite(STDERR, "axiam-amqp-worker: AMQP_URL is required and must be an amqps:// URL\n");
+    exit(1);
+}
+$caFile = getenv('AMQP_CA_FILE') ?: null;
 $queue = getenv('AMQP_QUEUE');
 if ($queue === false || $queue === '') {
     fwrite(STDERR, "axiam-amqp-worker: AMQP_QUEUE is required\n");
@@ -63,11 +65,7 @@ $consumer = new Consumer(signingKey: $signingKey, tenantId: $tenantId, type: $ty
 
 try {
     $consumer->consume(
-        host: $host,
-        port: $port,
-        user: $user,
-        pass: $pass,
-        vhost: $vhost,
+        url: $url,
         queue: $queue,
         handler: function (array $event): void {
             // Application-specific handling of the verified, HMAC-checked
@@ -77,7 +75,8 @@ try {
                 throw new AmqpDropMessage('event missing required "action" field');
             }
             fwrite(STDOUT, sprintf("[axiam-amqp-worker] handled event action=%s\n", $event['action']));
-        }
+        },
+        caFile: $caFile,
     );
 } catch (\Throwable $e) {
     // No in-SDK auto-reconnect (Pitfall 6) — exit non-zero so a process

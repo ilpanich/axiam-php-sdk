@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Contract 1.72: re-vendored `CONTRACT.md`. §12.8 now binds the Go SDK's login glue; no new rule, no
+  new operation. §8b's PHP row now names the amqps-enforcing `Consumer::consume` and
+  `AmqpLibAuthzTransport::connect` entry points (documentation only).
+
+### Security
+
+- The AMQP event consumer now requires `amqps://` (SB-30, N22; CONTRACT.md §8b rules 1, 5 and 7).
+  `Consumer::consume()` used to take `host, port, user, pass, vhost` and open php-amqplib's plain-TCP
+  `AMQPStreamConnection`, so broker credentials and every event crossed the network in clear against a broker
+  with a plaintext listener. **Breaking:** the signature is now
+  `consume(string $url, string $queue, callable $handler, ?string $caFile = null)`; an `amqp://` URL (loopback
+  included) is refused with `InvalidArgumentException` before any socket opens, with peer and name
+  verification always on. `bin/axiam-amqp-worker.php` reads `AMQP_URL` / `AMQP_CA_FILE` instead of
+  `AMQP_HOST`/`AMQP_PORT`/`AMQP_USER`/`AMQP_PASS`/`AMQP_VHOST`. New `AmqpLibAuthzTransport::connect($url, $caFile)`
+  is the amqps-enforcing constructor rule 7 requires for `AuthzRequester`.
+- `DpopVerifier::verifyProof` no longer lets the proof's own `jwk` choose the algorithm (SB-29, N6).
+  firebase/php-jwt's `JWK::parseKey` honours a `jwk.alg` member over its default, so a proof
+  whose jwk said `"alg":"HS256"`, MACed with the (public) key bytes, verified and passed the
+  `cnf.jkt` check. The algorithm is now pinned to the one the key type fixes: a jwk `alg` that
+  differs, or a header `alg` that is not the derived one, is refused, `alg` is stripped before
+  the library parses the key, and the parsed key's algorithm is asserted.
+- **The OPAQUE library is never handed to `FFI::cdef` by bare or relative name on macOS or
+  Windows (SB-31, audit lead N26).** With `AXIAM_OPAQUE_LIBRARY` unset, the loader passed
+  `libaxiam_opaque_ffi.dylib` (Darwin) or `axiam_opaque_ffi.dll` (Windows) as a leaf name, leaving
+  dlopen / LoadLibrary's search — which may include the working directory — to pick the image that
+  later receives the password. On macOS and Windows `AXIAM_OPAQUE_LIBRARY` is now required; without
+  it OPAQUE reports unavailable. Linux keeps the loader's search, which reads the working
+  directory only through an empty or relative `LD_LIBRARY_PATH` element (refused, see below) or a
+  relative `DT_RUNPATH`/`DT_RPATH` in the PHP binary (the deployer's). New: `OpaqueLibrary::candidatePathsFor(string $osFamily, ?string $override)`, the
+  rule with the platform injectable.
+- **Linux: an `LD_LIBRARY_PATH` with an empty or relative element is refused** when
+  `AXIAM_OPAQUE_LIBRARY` is unset (wave-7 review): the loader reads such an element as the working
+  directory, so the bare name could find a planted library. OPAQUE then reports unavailable, naming
+  both variables. `candidatePathsFor()` takes the `LD_LIBRARY_PATH` value as a third, optional
+  argument. Windows: PHP FFI cannot restrict the DLL's own dependency search; see the README note.
+- AMQP connections (`Consumer`, `AuthzRequester`, the reactor transport) now set the TLS crypto
+  method explicitly to TLS 1.2 or 1.3 as a client, so the stated floor is the real one
+  (SB-30 review, N22).
+- **`AXIAM_OPAQUE_LIBRARY` must be an absolute path** on every platform (on Windows,
+  drive-qualified or UNC). A relative value was resolved against the working directory; it is now
+  refused and OPAQUE reports unavailable. **Upgrade note (macOS, Windows):** a library found only
+  through the loader's default search is no longer loaded; set the variable to its absolute path.
+
 ## [1.6.0] - 2026-12-16
 
 ### Changed

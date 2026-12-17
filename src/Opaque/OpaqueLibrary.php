@@ -23,7 +23,7 @@ use Axiam\Sdk\Core\NetworkError;
  */
 final class OpaqueLibrary
 {
-    /** Overrides the search: an absolute path to the shared library. */
+    /** Overrides the search: an absolute path to the shared library. A relative one is refused. */
     public const PATH_ENV = 'AXIAM_OPAQUE_LIBRARY';
 
     private static ?OpaqueNativeInterface $library = null;
@@ -55,28 +55,92 @@ final class OpaqueLibrary
     }
 
     /**
-     * Where to look, most specific first.
-     *
-     * The environment variable wins when set — the escape hatch for a deployment that ships the
-     * artifact somewhere the loader would not look, which is the normal case for a container
-     * image carrying it alongside the application rather than installing it system-wide.
+     * The exact strings {@see load()} may hand to `FFI::cdef`, in order, for this host.
      *
      * @return list<string>
      */
     public static function candidatePaths(): array
     {
         $override = getenv(self::PATH_ENV);
-        if (\is_string($override) && $override !== '') {
-            return [$override];
+
+        $ldPath = getenv('LD_LIBRARY_PATH');
+
+        return self::candidatePathsFor(
+            \PHP_OS_FAMILY,
+            \is_string($override) ? $override : null,
+            \is_string($ldPath) ? $ldPath : null,
+        );
+    }
+
+    /**
+     * The candidate rule, with the platform injectable (SB-31, audit lead N26).
+     *
+     * `FFI::cdef` hands its argument to dlopen/LoadLibrary as-is. The environment variable wins
+     * when set — the normal case for a container image carrying the artifact alongside the
+     * application — but only as an absolute path: a relative one resolves against the working
+     * directory, and is refused.
+     *
+     * Without it, Linux and the other ELF platforms keep the bare `libaxiam_opaque_ffi.so`: their
+     * loader does not search the working directory, unless `LD_LIBRARY_PATH` (injected as
+     * `$ldLibraryPath`, read at resolution time) has an empty or relative element, which the loader
+     * reads against it; the bare name is then refused. (A relative `DT_RUNPATH` of the PHP binary is
+     * the deployer's to avoid.) Darwin and Windows get no default at all. A
+     * bare leaf name there is resolved by the platform loader's own search, which may consult the
+     * working directory, and this package's directory belongs to Composer, where no installer puts
+     * a native library. An empty list leaves OPAQUE unavailable with a message naming the variable.
+     *
+     * @param string      $osFamily a {@see \PHP_OS_FAMILY} value
+     * @param string|null $override the value of {@see self::PATH_ENV}, or null when unset
+     * @param string|null $ldLibraryPath the value of `LD_LIBRARY_PATH`, or null when unset
+     *
+     * @return list<string>
+     */
+    public static function candidatePathsFor(string $osFamily, ?string $override, ?string $ldLibraryPath = null): array
+    {
+        if ($override !== null && $override !== '') {
+            return self::isAbsolute($override, $osFamily) ? [$override] : [];
         }
 
-        // Bare names, so the platform's own loader resolves them from its search
-        // path -- PHP's FFI hands the string straight to dlopen/LoadLibrary.
-        return match (\PHP_OS_FAMILY) {
-            'Darwin' => ['libaxiam_opaque_ffi.dylib'],
-            'Windows' => ['axiam_opaque_ffi.dll'],
-            default => ['libaxiam_opaque_ffi.so'],
-        };
+        if ($osFamily === 'Darwin' || $osFamily === 'Windows') {
+            return [];
+        }
+
+        return self::ldLibraryPathIsSafe($ldLibraryPath) ? ['libaxiam_opaque_ffi.so'] : [];
+    }
+
+    /**
+     * Whether every element of an `LD_LIBRARY_PATH` value is absolute. An empty element (`a::b`,
+     * a leading or trailing `:`) is read as the working directory and a relative one resolves
+     * against it. Unset or empty has no elements, which is safe.
+     */
+    public static function ldLibraryPathIsSafe(?string $value): bool
+    {
+        if ($value === null || $value === '') {
+            return true;
+        }
+        foreach (explode(':', $value) as $element) {
+            if (!str_starts_with($element, '/')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether `$path` is absolute on `$osFamily`, judged without touching the host.
+     *
+     * On Windows only a drive-qualified (`C:\…`, `C:/…`) or UNC (`\\server\share\…`) path
+     * counts: `\x.dll` is relative to the current drive and `C:x.dll` to that drive's current
+     * directory.
+     */
+    private static function isAbsolute(string $path, string $osFamily): bool
+    {
+        if ($osFamily === 'Windows') {
+            return preg_match('~^(?:[A-Za-z]:[\\\\/]|[\\\\/]{2})~', $path) === 1;
+        }
+
+        return str_starts_with($path, '/');
     }
 
     /**
@@ -98,8 +162,10 @@ final class OpaqueLibrary
 
         throw NetworkError::fromMessage(
             'OPAQUE is not available: ' . $reason . '. Enable ext-ffi if it is missing, then ' .
-            'download the asset for your platform from the axiam release page and either put it ' .
-            'on the system library path or set ' . self::PATH_ENV . ' to its full path.'
+            'download the asset for your platform from the axiam release page and set ' .
+            self::PATH_ENV . ' to its absolute path (required on macOS and Windows; on Linux the ' .
+            'system library path also works unless LD_LIBRARY_PATH has an empty or relative ' .
+            'element, which is refused: fix it or set ' . self::PATH_ENV . ').'
         );
     }
 

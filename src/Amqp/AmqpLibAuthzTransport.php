@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Amqp;
 
 use PhpAmqpLib\Channel\AMQPChannel;
+use PhpAmqpLib\Connection\AbstractConnection;
 use PhpAmqpLib\Exception\AMQPTimeoutException;
 use PhpAmqpLib\Message\AMQPMessage;
 
@@ -16,9 +17,33 @@ final class AmqpLibAuthzTransport implements AuthzTransport
 {
     private bool $closed = false;
 
-    /** @param AMQPChannel $channel An open channel; the caller owns the connection. */
-    public function __construct(private readonly AMQPChannel $channel)
+    /**
+     * @param AMQPChannel             $channel    An open channel; the caller owns the connection unless
+     *                                            `$connection` is given.
+     * @param AbstractConnection|null $connection The connection this transport owns and closes
+     *                                            ({@see self::connect()} sets it).
+     */
+    public function __construct(
+        private readonly AMQPChannel $channel,
+        private readonly ?AbstractConnection $connection = null,
+    ) {
+    }
+
+    /**
+     * Connects over TLS and returns a transport that owns the connection (CONTRACT.md §8b rule 7:
+     * the constructor that applies rules 1-4 for callers who would otherwise hand in a channel).
+     *
+     * @param string      $url    An `amqps://` URL; anything else is refused before a socket is opened.
+     * @param string|null $caFile PEM CA bundle for a privately issued broker certificate; null uses
+     *                            the host's trust store. There is no verification-skip option.
+     *
+     * @throws \InvalidArgumentException when `$url` is not an `amqps://` URL.
+     */
+    public static function connect(string $url, ?string $caFile = null): self
     {
+        $connection = AmqpsConnection::open($url, $caFile);
+
+        return new self($connection->channel(), $connection);
     }
 
     /** Declares the private, exclusive, auto-delete, broker-named reply queue and consumes it with manual ack. */
@@ -75,7 +100,7 @@ final class AmqpLibAuthzTransport implements AuthzTransport
         return true;
     }
 
-    /** Closes the channel (idempotent); the connection stays the caller's. */
+    /** Closes the channel (idempotent), and the connection only when {@see self::connect()} opened it. */
     public function close(): void
     {
         if ($this->closed) {
@@ -87,6 +112,12 @@ final class AmqpLibAuthzTransport implements AuthzTransport
             $this->channel->close();
         } catch (\Throwable) {
             // A channel the broker already closed is not worth surfacing from a cleanup path.
+        }
+
+        try {
+            $this->connection?->close();
+        } catch (\Throwable) {
+            // As above, for the connection this transport opened itself.
         }
     }
 }

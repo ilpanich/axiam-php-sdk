@@ -200,7 +200,12 @@ it, token verification and the SSF receiver fail with a typed `AxiamException` n
 - **The AMQP consumer** (`Axiam\Sdk\Amqp\Consumer`, run via
   [`bin/axiam-amqp-worker.php`](bin/axiam-amqp-worker.php)) is a standalone CLI-oriented
   blocking consume loop — **it is not a web-request path at all** and must never be invoked
-  from an FPM worker. It verifies each message's HMAC over the **received bytes** (the body with its
+  from an FPM worker. **TLS is mandatory (CONTRACT.md §8b):** `consume(string $url, string $queue, callable $handler, ?string $caFile = null)`
+  takes an `amqps://user:pass@host:5671/vhost` URL and refuses anything else, `amqp://` and loopback hosts included,
+  with an `InvalidArgumentException` before a socket is opened. `$caFile` is a PEM bundle for a privately issued
+  broker certificate; peer and name verification are always on and there is no way to turn them off. The worker reads
+  `AMQP_URL` (and optionally `AMQP_CA_FILE`) instead of `AMQP_HOST`/`AMQP_PORT`/`AMQP_USER`/`AMQP_PASS`/`AMQP_VHOST`.
+  It verifies each message's HMAC over the **received bytes** (the body with its
   trailing `hmac_signature` member cut out), never over a re-serialization, and hands your handler
   the value parsed from those same verified bytes (axiam#882): a genuine message whose fields contain
   `<`, `>`, `&`, non-ASCII text or `\u` escapes verifies, and a body with a duplicate key, content after
@@ -244,9 +249,16 @@ the requester half of §8's "Signed authorization responses"; the consumer half
 use Axiam\Sdk\Amqp\AmqpLibAuthzTransport;
 use Axiam\Sdk\Amqp\AuthzRequester;
 
-// $channel is an open PhpAmqpLib\Channel\AMQPChannel (use amqps:// — §8b).
+// AmqpLibAuthzTransport::connect() opens the TLS connection itself (§8b rules 1-5, 7): an amqps:// URL
+// only, an optional PEM CA bundle, no verification-skip switch; amqp:// is refused before any socket opens.
+// (Passing your own open AMQPChannel to `new AmqpLibAuthzTransport($channel)` still works, but then the
+// connection's TLS is yours to get right.)
 // $subkey is the tenant's AMQP SUBKEY for key_version 2, as raw bytes, from the AXIAM management API.
-$requester = new AuthzRequester(new AmqpLibAuthzTransport($channel), $tenantUuid, $subkey);
+$requester = new AuthzRequester(
+    AmqpLibAuthzTransport::connect('amqps://user:pass@broker.example:5671/', $caPath),
+    $tenantUuid,
+    $subkey,
+);
 
 $decision = $requester->check($subjectUuid, 'documents:read', $resourceUuid, scope: 'confidential');
 if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason, reasonCode
@@ -295,7 +307,7 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.71**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
+This SDK conforms to **contract 1.72**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
 §15, §17, §19, §20, §21, §22, §23, §24, §25, §26, §27 (§27.6.2 included), §28, §28.12, §29, §30, §31, §32, §33,
 §36 and §37,
 with §32.7 and §33.2 signed (ES256, EdDSA) — the signed form for those two algorithms;
@@ -381,7 +393,7 @@ transport — see [Post-quantum key exchange](#post-quantum-key-exchange-contrac
 
 This SDK conforms to **contract 1.71 §34.15** (ECDSA P-384 and P-521 keys): `KeyAlgorithm` gains `EcdsaP384`
 and `EcdsaP521`, and a §6.1 client identity may be a P-384 or a P-521 key. The headline claim above follows the
-version line of the vendored `CONTRACT.md` (§34.4 C-14), which is 1.71: it covers 1.70 §6.2 and 1.71 §34.15. The table headed "Contract 1.71" below says what 1.71
+version line of the vendored `CONTRACT.md` (§34.4 C-14), which is 1.72: it covers 1.70 §6.2, 1.71 §34.15 and 1.72 (§12.8 for Go only). The table headed "Contract 1.71" below says what 1.71
 changed here.
 
 ### Contract 1.70 — what changed here
@@ -1510,11 +1522,27 @@ What remains is having the library, which is two things that are really one:
 
 **2. `libaxiam_opaque_ffi`.** A Rust `cdylib` published as a per-platform asset on the
 [axiam release page](https://github.com/ilpanich/axiam/releases), **not** a Composer package —
-there is no cross-language registry to put it on. Put it on the system library path, or:
+there is no cross-language registry to put it on. Point `AXIAM_OPAQUE_LIBRARY` at it, by
+**absolute** path:
 
 ```bash
 export AXIAM_OPAQUE_LIBRARY=/opt/axiam/libaxiam_opaque_ffi.so
 ```
+
+- A relative value is refused on every platform: it would resolve against the working directory.
+- **macOS and Windows:** the variable is required. `FFI::cdef` hands its argument to dlopen /
+  LoadLibrary as-is, and a bare file name there may be resolved from the working directory, so the
+  SDK never passes one.
+- **Linux:** without the variable, `libaxiam_opaque_ffi.so` is also found on the system library
+  path. That search does not include the working directory, with two caveats: an **empty or
+  relative element in `LD_LIBRARY_PATH`** (`a::b`, a leading or trailing `:`, `lib`) is read against
+  it, so the SDK **refuses** the bare name then — OPAQUE is unavailable, with an error naming both
+  variables, until you fix `LD_LIBRARY_PATH` or set `AXIAM_OPAQUE_LIBRARY`; and a **relative
+  `DT_RUNPATH` / `DT_RPATH`** in the PHP binary is outside the SDK's control.
+- **Windows dependency search:** PHP's FFI cannot pass `LoadLibraryEx` flags, so the DLL's *own*
+  dependencies (for example the C runtime) are resolved by the legacy search order, which may
+  include the working directory. Install the Visual C++ redistributable system-wide, or use a
+  build of the library with a statically linked CRT, so nothing is left to resolve.
 
 `opaqueAvailable()` reports both as one answer, and reports rather than throwing — so an
 application chooses the login path before attempting one rather than discovering the gap

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Amqp;
 
 use PhpAmqpLib\Channel\AMQPChannel;
-use PhpAmqpLib\Connection\AMQPStreamConnection;
+use PhpAmqpLib\Connection\AbstractConnection;
 use PhpAmqpLib\Message\AMQPMessage;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -65,7 +65,7 @@ final class Consumer
     private const STALE = 'stale';
     private const REPLAY = 'replay';
 
-    private ?AMQPStreamConnection $connection = null;
+    private ?AbstractConnection $connection = null;
     private ?AMQPChannel $channel = null;
 
     /**
@@ -102,19 +102,31 @@ final class Consumer
     }
 
     /**
+     * Connects over TLS and consumes `$queue` until the connection ends.
+     *
+     * TLS is mandatory (CONTRACT.md §8b rules 1, 5 and 7): `$url` MUST be an `amqps://` URL and
+     * anything else, `amqp://` on a loopback host included, is refused with an
+     * {@see \InvalidArgumentException} before a socket is opened. There is no option that skips
+     * certificate verification and no fallback to plaintext. HMAC (§8) is verified on every
+     * delivery regardless of transport.
+     *
+     * @param string $url An `amqps://[user:pass@]host[:5671][/vhost]` URL (percent-encode
+     *        reserved characters; the vhost `/` is the path `/` or none).
+     * @param string $queue The queue to consume.
      * @param callable(array<string, mixed>): void $handler Throws AmqpDropMessage
      *        for poison messages that must never be requeued.
+     * @param string|null $caFile PEM CA bundle for a privately issued broker certificate
+     *        (§8b rule 2); null uses the host's trust store.
+     *
+     * @throws \InvalidArgumentException when `$url` is not an `amqps://` URL.
      */
     public function consume(
-        string $host,
-        int $port,
-        string $user,
-        string $pass,
-        string $vhost,
+        string $url,
         string $queue,
         callable $handler,
+        ?string $caFile = null,
     ): void {
-        $this->connection = new AMQPStreamConnection($host, $port, $user, $pass, $vhost);
+        $this->connection = AmqpsConnection::open($url, $caFile);
         $this->channel = $this->connection->channel();
         $this->channel->basic_qos(0, 10, false);
 
