@@ -13,6 +13,10 @@
 // other protocol (AMQP, HTTP/2) simply sees the connection close. Requires Go 1.24 or later
 // (tls.X25519MLKEM768).
 //
+// -tls 1.2 caps the server at TLS 1.2 (with -group x25519 only: the hybrid group is TLS 1.3's),
+// for tests/Contract173/TlsMinimumTest.php (CONTRACT.md §6.3): a client that enforces the
+// TLS 1.3 floor makes every handshake against it a HANDSHAKE FAIL.
+//
 // The server's certificate is generated at start-up: a self-signed ECDSA P-256 certificate for
 // 127.0.0.1 and localhost, whose key exists only in this process's memory. Only the
 // certificate (public) is written, to -ca-out, for the client to trust through customCa.
@@ -73,6 +77,7 @@ func selfSigned(caOut string) (tls.Certificate, error) {
 func main() {
 	group := flag.String("group", "", "hybrid | x25519")
 	caOut := flag.String("ca-out", "", "where to write the server certificate (PEM) the client trusts")
+	version := flag.String("tls", "1.3", "1.3 | 1.2 (1.2 caps the server at TLS 1.2)")
 	flag.Parse()
 
 	var curve tls.CurveID
@@ -87,13 +92,28 @@ func main() {
 		os.Exit(2)
 	}
 
+	minVersion, maxVersion := uint16(tls.VersionTLS13), uint16(tls.VersionTLS13)
+	switch *version {
+	case "1.3":
+	case "1.2":
+		if *group != "x25519" {
+			fmt.Fprintln(os.Stderr, "-tls 1.2 needs -group x25519")
+			os.Exit(2)
+		}
+		minVersion, maxVersion = tls.VersionTLS12, tls.VersionTLS12
+	default:
+		fmt.Fprintln(os.Stderr, "-tls must be 1.3 or 1.2")
+		os.Exit(2)
+	}
+
 	cert, err := selfSigned(*caOut)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	config := &tls.Config{
-		MinVersion:       tls.VersionTLS13,
+		MinVersion:       minVersion,
+		MaxVersion:       maxVersion,
 		CurvePreferences: []tls.CurveID{curve},
 		Certificates:     []tls.Certificate{cert},
 		NextProtos:       []string{"h2", "http/1.1", "amqp"},

@@ -108,6 +108,12 @@ use Psr\Log\NullLogger;
  * handshake offers `X25519MLKEM768` first, with X25519, P-256 and P-384 behind it. Nothing
  * process-global is changed, and nothing fails where the group cannot be offered; see
  * {@see self::postQuantumKexAvailable()} and {@see PostQuantumKex}.
+ *
+ * §6.3 (TLS 1.3 minimum, contract 1.73): this client's own Guzzle clients carry Guzzle's
+ * `crypto_method` option set to `STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT`, so a peer that offers
+ * only TLS 1.2 or older fails the handshake (surfaced as {@see NetworkError}). There is no
+ * option that lowers the floor. A caller-supplied `transportHandler` that is neither Guzzle's
+ * cURL nor its stream handler owns its own TLS and is outside this guarantee.
  */
 final class AxiamClient
 {
@@ -432,6 +438,11 @@ final class AxiamClient
             'base_uri' => $baseUrl,
             'cookies' => $cookieJar, // §4: the ONE cookie jar every REST-facing client shares
             'verify' => $verify,
+            // §6.3: TLS 1.3 is the floor on every handle THIS client creates — Guzzle maps it
+            // to `CURLOPT_SSLVERSION` = `CURL_SSLVERSION_TLSv1_3` on cURL and to the stream
+            // context's crypto method on its stream handler. Per client, never global, and
+            // no constructor parameter lowers it.
+            'crypto_method' => \STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
         ];
         // §6.1.4: apply the client identity to BOTH Guzzle clients alongside (never in place
         // of) `verify` — mutual TLS is additive to strict server verification (§6.1.2).

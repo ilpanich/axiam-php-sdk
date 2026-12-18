@@ -114,7 +114,7 @@ final class AmqpLibReactorTransport implements ReactorTransport
         int $prefetch = 1,
     ): self {
         // §8b: verification is always on and there is no branch that turns it off; the crypto
-        // method is pinned to TLS 1.2|1.3 (client). One builder, shared with the event consumer.
+        // method is pinned to TLS 1.3 (client, §6.3). One builder, shared with the event consumer.
         $config = AmqpsConnection::config($url, $caFile, $heartbeat);
 
         $connection = AMQPConnectionFactory::create($config);

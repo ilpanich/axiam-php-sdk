@@ -30,7 +30,11 @@ final class ReactorRegistryTest extends TestCase
         foreach (ReactorEvents::all() as $spec) {
             self::assertTrue($spec->interceptable, $spec->name);
             self::assertNotSame('', $spec->description, $spec->name);
-            self::assertSame($spec, $spec, $spec->name);
+            // specFor() finds the same entry, as a fresh copy: a caller holding one spec
+            // cannot edit the registry's allow-lists in place.
+            $lookedUp = ReactorEvents::specFor($spec->name);
+            self::assertEquals($spec, $lookedUp, $spec->name);
+            self::assertNotSame($spec, $lookedUp, $spec->name);
         }
 
         self::assertNull(ReactorEvents::specFor('nope.not_an_event'));

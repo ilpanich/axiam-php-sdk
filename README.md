@@ -307,7 +307,7 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.72**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
+This SDK conforms to **contract 1.73**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
 §15, §17, §19, §20, §21, §22, §23, §24, §25, §26, §27 (§27.6.2 included), §28, §28.12, §29, §30, §31, §32, §33,
 §36 and §37,
 with §32.7 and §33.2 signed (ES256, EdDSA) — the signed form for those two algorithms;
@@ -393,8 +393,23 @@ transport — see [Post-quantum key exchange](#post-quantum-key-exchange-contrac
 
 This SDK conforms to **contract 1.71 §34.15** (ECDSA P-384 and P-521 keys): `KeyAlgorithm` gains `EcdsaP384`
 and `EcdsaP521`, and a §6.1 client identity may be a P-384 or a P-521 key. The headline claim above follows the
-version line of the vendored `CONTRACT.md` (§34.4 C-14), which is 1.72: it covers 1.70 §6.2, 1.71 §34.15 and 1.72 (§12.8 for Go only). The table headed "Contract 1.71" below says what 1.71
+version line of the vendored `CONTRACT.md` (§34.4 C-14), which is 1.73: it covers 1.70 §6.2, 1.71 §34.15, 1.72 (§12.8 for Go only) and 1.73 §6.3. The table headed "Contract 1.71" below says what 1.71
 changed here.
+
+This SDK conforms to **contract 1.73 §6.3** (TLS 1.3 minimum): the REST transport (JWKS and discovery fetches and
+§6.1 mTLS included) and the AMQP connections the SDK opens refuse a peer that offers only TLS 1.2 or older, with no
+option that lowers the floor. The gRPC transport is the one exception, because `ext-grpc` has no minimum-version
+setting — see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63) below. The table headed "Contract 1.73" below says
+what 1.73 changed here.
+
+### Contract 1.73 — what changed here
+
+| Item (§34.17) | Here |
+|---|---|
+| (a) TLS 1.3 floor on every transport the SDK builds | REST: Guzzle's `crypto_method` = `STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT` on the three Guzzle clients `AxiamClient` builds (cURL: `CURLOPT_SSLVERSION` = `CURL_SSLVERSION_TLSv1_3`), which carry JWKS, discovery and every §6.1 mTLS call too. AMQP: `AmqpsConnection::config()` sets the stream crypto method to `STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT` (was TLS 1.2 or 1.3) for the reactor, the §8 consumer and `AmqpLibAuthzTransport::connect()`. gRPC: not enforceable, `ext-grpc` has no setting for it (recorded below) |
+| (b) no opt-out | No constructor parameter or option lowers the floor; a TLS ≤ 1.2 peer is a `NetworkError` whose cause names the protocol version, as cURL reports it |
+| (c) caller- or platform-owned TLS | A `transportHandler` that is not Guzzle's cURL or stream handler, a channel you open yourself and hand to `AmqpLibAuthzTransport`, and the gRPC channel's TLS stack: floor enforced by the caller/`ext-grpc` |
+| (d) tests | `tests/Contract173/TlsMinimumTest.php`: REST (with and without a client identity) and both AMQP entry points against `tests/Contract170/pq_tls_server/main.go` run with `-tls 1.2` (refused) and `-tls 1.3` (reached), plus the §6.2 no-global-state check; skipped where no Go ≥ 1.24 is on the PATH (CI installs it) |
 
 ### Contract 1.70 — what changed here
 
@@ -2712,6 +2727,23 @@ $pq = $client->postQuantumKexAvailable();
   `ext-grpc` give PHP no way to read it.
 - Ubuntu 24.04 and Debian 12 ship OpenSSL 3.0 (classical only); Debian 13 ("trixie") ships OpenSSL 3.5, as do
   the official `php:*-trixie` images.
+
+### TLS 1.3 minimum (CONTRACT.md §6.3)
+
+Every TLS connection this SDK opens itself requires **TLS 1.3**; TLS 1.2 and older are never offered, so a TLS 1.2
+terminator between the SDK and AXIAM (a load balancer, an ingress, an AMQP broker) is a handshake failure, not a
+silent downgrade. The floor is set per client, on the SDK's own handles, and there is no option that lowers it.
+
+| Transport | Where the floor is set |
+|---|---|
+| REST (all calls, JWKS and discovery fetches, §6.1 mTLS) | Guzzle's `crypto_method` = `STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT` on the SDK's own Guzzle clients — `CURLOPT_SSLVERSION` = `CURL_SSLVERSION_TLSv1_3` on cURL. A refused handshake is a `NetworkError` |
+| AMQP (`AmqpLibReactorTransport::connect()`, `Consumer::consume()`, `AmqpLibAuthzTransport::connect()`) | The connection's stream crypto method, `STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT` |
+| gRPC | **Floor enforced by `ext-grpc`, not by this SDK.** `ChannelCredentials::createSsl()` takes no protocol-version setting, so the channel accepts whatever the extension's bundled TLS stack allows (TLS 1.2 and up). AXIAM's own gRPC listener refuses anything below TLS 1.3, so a direct connection is TLS 1.3; a TLS 1.2 terminator in front of it would not be refused by this transport |
+
+Also outside the SDK's reach, and so enforced by the caller: a `transportHandler` you pass to `AxiamClient` that is
+neither Guzzle's cURL nor its stream handler, and an AMQP channel you open yourself and hand to
+`AmqpLibAuthzTransport`. The SDK sets no `OPENSSL_CONF`, `openssl.cnf`, ini setting or default stream context for
+this either.
 
 ### mTLS / client certificates (CONTRACT.md §6.1)
 
