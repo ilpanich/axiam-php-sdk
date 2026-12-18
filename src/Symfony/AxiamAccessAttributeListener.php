@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Symfony;
 
 use Axiam\Sdk\AccessEnforcer;
+use Axiam\Sdk\Attributes\AttributeResolver;
 use Axiam\Sdk\Attributes\RequireAccess;
 use Axiam\Sdk\Attributes\RequireAuth;
 use Axiam\Sdk\Attributes\RequireRole;
@@ -81,10 +82,10 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             }
             [$method, $class] = $reflected;
 
-            $requireAuth = $this->findAttribute($method, $class, RequireAuth::class);
-            $requireRole = $this->findAttribute($method, $class, RequireRole::class);
-            $requireScopes = $this->findAttributes($method, $class, RequireScope::class);
-            $requireAccess = $this->findAttribute($method, $class, RequireAccess::class);
+            $requireAuth = AttributeResolver::findAttribute($method, $class, RequireAuth::class);
+            $requireRole = AttributeResolver::findAttribute($method, $class, RequireRole::class);
+            $requireScopes = AttributeResolver::findAttributes($method, $class, RequireScope::class);
+            $requireAccess = AttributeResolver::findAttribute($method, $class, RequireAccess::class);
 
             if ($requireAuth === null && $requireRole === null && $requireScopes === [] && $requireAccess === null) {
                 return;
@@ -155,60 +156,5 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             }
         }
 
-        /**
-         * Reads a single instance of `$attributeClass` off `$method`, falling back to
-         * `$class` when the method carries none — method-level attributes take
-         * precedence over class-level ones.
-         *
-         * @template T of object
-         * @param class-string<T> $attributeClass
-         * @param \ReflectionClass<object> $class
-         *
-         * @return T|null
-         */
-        private function findAttribute(\ReflectionMethod $method, \ReflectionClass $class, string $attributeClass): ?object
-        {
-            $methodAttributes = $method->getAttributes($attributeClass);
-            if ($methodAttributes !== []) {
-                /** @var T */
-                return $methodAttributes[0]->newInstance();
-            }
-
-            $classAttributes = $class->getAttributes($attributeClass);
-            if ($classAttributes !== []) {
-                /** @var T */
-                return $classAttributes[0]->newInstance();
-            }
-
-            return null;
-        }
-
-        /**
-         * Reads EVERY instance of a repeatable `$attributeClass` off `$method`, falling back to
-         * `$class` when the method carries none — method-level attributes replace class-level
-         * ones, the same rule {@see self::findAttribute()} applies to single-instance attributes.
-         *
-         * @template T of object
-         * @param class-string<T> $attributeClass
-         * @param \ReflectionClass<object> $class
-         *
-         * @return list<T>
-         */
-        private function findAttributes(\ReflectionMethod $method, \ReflectionClass $class, string $attributeClass): array
-        {
-            $reflected = $method->getAttributes($attributeClass);
-            if ($reflected === []) {
-                $reflected = $class->getAttributes($attributeClass);
-            }
-
-            $instances = [];
-            foreach ($reflected as $attribute) {
-                /** @var T $instance */
-                $instance = $attribute->newInstance();
-                $instances[] = $instance;
-            }
-
-            return $instances;
-        }
     }
 }

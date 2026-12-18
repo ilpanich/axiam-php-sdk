@@ -1109,28 +1109,9 @@ final class OidcClient
                 }
                 $attempt['n'] = $n;
                 $attempt['status'] = null;
-                try {
-                    $response = $this->http->post($url, self::oauth2PostOptions($form, ['http_errors' => false]));
-                } catch (GuzzleException $e) {
-                    throw $attempt['last'] = NetworkError::fromException($e, 'token request failed');
-                }
-                $status = $response->getStatusCode();
-                $attempt['status'] = $status;
-                // §12.1 rule 3: a 3xx is the poll's decided answer, never §16-retried (not a 5xx, not a
-                // transport failure); the Location is not followed and not carried into the error.
-                if ($status >= 300 && $status < 400) {
-                    throw $attempt['last'] = self::redirectRefused($response, 'token request failed');
-                }
-                if ($status >= 500) {
-                    throw $attempt['last'] = NetworkError::fromResponse($response, 'token request failed');
-                }
-                if ($status < 200 || $status >= 300) {
-                    // An OAuth body is an OAuthProtocolError, which §16 never retries; a bodiless
-                    // status maps per §2.
-                    throw ErrorMapper::fromOAuth2Response($response, 'token request failed');
-                }
-
-                return $response;
+                return $this->postTokenPoll($url, $form, 'token request failed', $attempt, static function (int $status) use ($attempt): void {
+                    $attempt['status'] = $status;
+                });
             },
             null,
             $retrySleep,
@@ -1739,50 +1720,7 @@ final class OidcClient
         ?string $orgId = null,
         ?string $orgSlug = null,
     ): SsoStartResult {
-        $resolvedTenantId = $tenantId ?? $this->tenantId;
-        $resolvedTenantSlug = $tenantSlug ?? $this->tenantSlugForSso ?? $this->session->tenant();
-        $resolvedOrgId = $orgId ?? $this->orgId;
-        $resolvedOrgSlug = $orgSlug ?? $this->orgSlug;
-
-        if ($resolvedTenantId === null && $resolvedTenantSlug === '') {
-            throw new AuthError(
-                'ssoStart requires tenant context: pass tenantId or tenantSlug, or construct the client with one (CONTRACT.md §5.1).',
-            );
-        }
-        if ($resolvedOrgId === null && $resolvedOrgSlug === null) {
-            throw new AuthError(
-                'ssoStart requires organization context: pass orgId or orgSlug, or construct the client with one (CONTRACT.md §5.1).',
-            );
-        }
-
-        $body = [
-            'federation_config_id' => $federationConfigId,
-            'redirect_uri' => $redirectUri,
-        ];
-        // One tenant form AND one org form (§5.1) — the UUID form wins when both are
-        // present, mirroring how a slug/UUID pair already resolves elsewhere in §5.
-        if ($resolvedTenantId !== null) {
-            $body['tenant_id'] = $resolvedTenantId;
-        } else {
-            $body['tenant_slug'] = $resolvedTenantSlug;
-        }
-        if ($resolvedOrgId !== null) {
-            $body['org_id'] = $resolvedOrgId;
-        } else {
-            $body['org_slug'] = $resolvedOrgSlug;
-        }
-
-        $response = $this->postJson(self::SSO_START_PATH, $body, 'ssoStart request failed');
-        $wire = json_decode((string) $response->getBody(), true);
-        if (!is_array($wire) || !is_string($wire['authorize_url'] ?? null) || !is_string($wire['state'] ?? null)) {
-            throw NetworkError::fromResponse($response, 'ssoStart: malformed response body');
-        }
-
-        return new SsoStartResult(
-            authorizeUrl: $wire['authorize_url'],
-            state: $wire['state'],
-            expiresInSecs: (int) ($wire['expires_in_secs'] ?? 0),
-        );
+        return $this->ssoStartVia('ssoStart', self::SSO_START_PATH, $federationConfigId, $redirectUri, $tenantId, $tenantSlug, $orgId, $orgSlug);
     }
 
     // -------------------------------------------------------------------------
@@ -2527,29 +2465,9 @@ final class OidcClient
                 }
                 $attempt['n'] = $n;
                 $status = null;
-                try {
-                    $response = $this->http->post($url, self::oauth2PostOptions($form, ['http_errors' => false]));
-                } catch (GuzzleException $e) {
-                    throw $attempt['last'] = NetworkError::fromException($e, 'ciba_poll request failed');
-                }
-                $status = $response->getStatusCode();
-                if ($status >= 300 && $status < 400) {
-                    // §12.1 rule 3: refused, not followed, not §16-retried (see the retryable check above).
-                    throw $attempt['last'] = self::redirectRefused($response, 'ciba_poll request failed');
-                }
-                if ($status >= 500) {
-                    // §33.4, §33.7 rule 5, §34.2 P8: on ciba_poll a 5xx is transient whatever
-                    // its body — AXIAM's own token endpoint answers 500 {"error":"server_error"}
-                    // — so it is a NetworkError, which §16 retries and cibaAwait outlives.
-                    throw $attempt['last'] = NetworkError::fromResponse($response, 'ciba_poll request failed');
-                }
-                if ($status < 200 || $status >= 300) {
-                    // A body carrying `error` is an OAuthProtocolError — an AuthError, which
-                    // §16 never retries; a bodiless status maps per §2.
-                    throw ErrorMapper::fromOAuth2Response($response, 'ciba_poll request failed');
-                }
-
-                return $response;
+                return $this->postTokenPoll($url, $form, 'ciba_poll request failed', $attempt, static function (int $code) use (&$status): void {
+                    $status = $code;
+                });
             },
             null,
             $retrySleep,
@@ -2560,6 +2478,48 @@ final class OidcClient
         $wire = self::decodeJsonObject($response, 'ciba_poll: response body is not a JSON object');
 
         return $this->toTokenSet($wire, $configuration, null);
+    }
+
+    /**
+     * One token-endpoint poll attempt, shared by `deviceToken`'s and `cibaPoll`'s retry loops:
+     * POST the form, record the status, and map the answer. A transport failure, a 3xx
+     * (§12.1 rule 3: decided, not followed, not §16-retried) and a 5xx (transient, so a
+     * {@see NetworkError} which §16 retries) are remembered in `$attempt['last']` for the
+     * deadline check of the next attempt; any other non-2xx is the endpoint's own answer
+     * ({@see ErrorMapper::fromOAuth2Response()} — an OAuthProtocolError when the body carries
+     * `error`, which §16 never retries) and is thrown without being remembered.
+     *
+     * @param array<string, string> $form
+     * @param \ArrayObject<string, mixed> $attempt
+     * @param callable(int): void $recordStatus Told the HTTP status once there is one.
+     */
+    private function postTokenPoll(string $url, array $form, string $label, \ArrayObject $attempt, callable $recordStatus): ResponseInterface
+    {
+        try {
+            $response = $this->http->post($url, self::oauth2PostOptions($form, ['http_errors' => false]));
+        } catch (GuzzleException $e) {
+            throw $attempt['last'] = NetworkError::fromException($e, $label);
+        }
+        $status = $response->getStatusCode();
+        $recordStatus($status);
+        // §12.1 rule 3: a 3xx is the poll's decided answer, never §16-retried (not a 5xx, not a
+        // transport failure); the Location is not followed and not carried into the error.
+        if ($status >= 300 && $status < 400) {
+            throw $attempt['last'] = self::redirectRefused($response, $label);
+        }
+        if ($status >= 500) {
+            // §33.4, §33.7 rule 5, §34.2 P8: a 5xx is transient whatever its body — AXIAM's own
+            // token endpoint answers 500 {"error":"server_error"} — so it is a NetworkError,
+            // which §16 retries.
+            throw $attempt['last'] = NetworkError::fromResponse($response, $label);
+        }
+        if ($status < 200 || $status >= 300) {
+            // An OAuth body is an OAuthProtocolError, which §16 never retries; a bodiless
+            // status maps per §2.
+            throw ErrorMapper::fromOAuth2Response($response, $label);
+        }
+
+        return $response;
     }
 
     /**
@@ -3107,6 +3067,27 @@ final class OidcClient
         ?string $orgId = null,
         ?string $orgSlug = null,
     ): SsoStartResult {
+        // No PKCE anywhere in this body, and there must not be (§12.1 note 11).
+        return $this->ssoStartVia('ssoStartOauth2', self::SSO_OAUTH2_START_PATH, $federationConfigId, $redirectUri, $tenantId, $tenantSlug, $orgId, $orgSlug);
+    }
+
+    /**
+     * The shared body of {@see self::ssoStart()} and {@see self::ssoStartOauth2()}: the two
+     * differ only in the endpoint and the operation name their error messages carry.
+     *
+     * @throws AuthError client-side, without a wire call, when tenant or org context
+     *                    cannot be resolved.
+     */
+    private function ssoStartVia(
+        string $operation,
+        string $path,
+        string $federationConfigId,
+        string $redirectUri,
+        ?string $tenantId,
+        ?string $tenantSlug,
+        ?string $orgId,
+        ?string $orgSlug,
+    ): SsoStartResult {
         $resolvedTenantId = $tenantId ?? $this->tenantId;
         $resolvedTenantSlug = $tenantSlug ?? $this->tenantSlugForSso ?? $this->session->tenant();
         $resolvedOrgId = $orgId ?? $this->orgId;
@@ -3114,12 +3095,12 @@ final class OidcClient
 
         if ($resolvedTenantId === null && $resolvedTenantSlug === '') {
             throw new AuthError(
-                'ssoStartOauth2 requires tenant context: pass tenantId or tenantSlug, or construct the client with one (CONTRACT.md §5.1).',
+                $operation . ' requires tenant context: pass tenantId or tenantSlug, or construct the client with one (CONTRACT.md §5.1).',
             );
         }
         if ($resolvedOrgId === null && $resolvedOrgSlug === null) {
             throw new AuthError(
-                'ssoStartOauth2 requires organization context: pass orgId or orgSlug, or construct the client with one (CONTRACT.md §5.1).',
+                $operation . ' requires organization context: pass orgId or orgSlug, or construct the client with one (CONTRACT.md §5.1).',
             );
         }
 
@@ -3127,6 +3108,8 @@ final class OidcClient
             'federation_config_id' => $federationConfigId,
             'redirect_uri' => $redirectUri,
         ];
+        // One tenant form AND one org form (§5.1) — the UUID form wins when both are
+        // present, mirroring how a slug/UUID pair already resolves elsewhere in §5.
         if ($resolvedTenantId !== null) {
             $body['tenant_id'] = $resolvedTenantId;
         } else {
@@ -3137,12 +3120,11 @@ final class OidcClient
         } else {
             $body['org_slug'] = $resolvedOrgSlug;
         }
-        // No PKCE anywhere in this body, and there must not be (§12.1 note 11).
 
-        $response = $this->postJson(self::SSO_OAUTH2_START_PATH, $body, 'ssoStartOauth2 request failed');
+        $response = $this->postJson($path, $body, $operation . ' request failed');
         $wire = json_decode((string) $response->getBody(), true);
         if (!is_array($wire) || !is_string($wire['authorize_url'] ?? null) || !is_string($wire['state'] ?? null)) {
-            throw NetworkError::fromResponse($response, 'ssoStartOauth2: malformed response body');
+            throw NetworkError::fromResponse($response, $operation . ': malformed response body');
         }
 
         return new SsoStartResult(

@@ -184,9 +184,13 @@ final class Hmac
      * before it closed with `}` and the signature hex, or `null` when `$body` does not end in
      * exactly that member.
      *
+     * Shared with {@see AuthzRequester}, which verifies the same trailing member on its replies.
+     *
+     * @internal
+     *
      * @return array{0: string, 1: string}|null
      */
-    private static function cutTrailingSignature(string $body): ?array
+    public static function cutTrailingSignature(string $body): ?array
     {
         $tail = '"}';
         $suffixLength = strlen(self::SIGNATURE_MEMBER) + self::SIGNATURE_HEX_LENGTH + strlen($tail);
