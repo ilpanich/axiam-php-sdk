@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Laravel;
 
 use Axiam\Sdk\AxiamClient;
+use Axiam\Sdk\Auth\CredentialExtractor;
 use Axiam\Sdk\Auth\IdentityClaims;
 use Axiam\Sdk\Mcp\McpGuardOptions;
 use Closure;
@@ -142,7 +143,7 @@ final class AxiamMiddleware
             return $next($request);
         }
 
-        $credential = $this->extractToken($request);
+        $credential = CredentialExtractor::extract((string) $request->headers->get('Authorization', ''), $request->cookies->get(CredentialExtractor::ACCESS_COOKIE_NAME));
         if ($credential === null) {
             return $this->unauthorized('missing authentication credentials', credentialPresented: false);
         }
@@ -197,35 +198,6 @@ final class AxiamMiddleware
         ]);
 
         return $next($request);
-    }
-
-    /**
-     * Bearer header first, cookie fallback second — the SAME ordering as every sibling
-     * SDK's own auth middleware (e.g. the Python SDK's `django/middleware.py`
-     * `_extract_token`, the Go SDK's `middleware/nethttp.go` `extractToken`), a Shared
-     * Pattern documented across every framework bridge in this repository.
-     *
-     * Returns which source the credential came from so {@see self::handle()} can gate
-     * state-changing cookie-sourced requests behind the CSRF double-submit check — a
-     * Bearer-header credential never needs that check (§3).
-     *
-     * @return array{token: string, fromCookie: bool}|null
-     */
-    private function extractToken(Request $request): ?array
-    {
-        $header = (string) $request->headers->get('Authorization', '');
-        if ($header !== '') {
-            [$scheme, $credentials] = array_pad(explode(' ', $header, 2), 2, '');
-            if (strtolower($scheme) === 'bearer' && trim($credentials) !== '') {
-                return ['token' => trim($credentials), 'fromCookie' => false];
-            }
-
-            return null;
-        }
-
-        $cookie = $request->cookies->get('axiam_access');
-
-        return is_string($cookie) && $cookie !== '' ? ['token' => $cookie, 'fromCookie' => true] : null;
     }
 
     /**

@@ -76,8 +76,6 @@ final class AuthzRequester
 
     private const SIGNATURE_MEMBER = ',"hmac_signature":"';
 
-    private const SIGNATURE_HEX_LENGTH = 64;
-
     private const UUID_PATTERN = '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/';
 
     /**
@@ -369,7 +367,7 @@ final class AuthzRequester
         // The canonical bytes: `$body` with the final `,"hmac_signature":"<64 hex>"` taken out of
         // the closing brace. A body not ending in that member is discarded (rule 1) — never
         // repaired by re-serializing.
-        $cut = self::cutTrailingSignature($body);
+        $cut = Hmac::cutTrailingSignature($body);
         if ($cut === null) {
             return self::REASON_MALFORMED;
         }
@@ -433,32 +431,6 @@ final class AuthzRequester
         }
 
         return new AuthzDecision($resp['allowed'] === true, $reason, $reasonCode);
-    }
-
-    /**
-     * Removes the final `,"hmac_signature":"<64 hex>"` member from `$body`, returning the canonical
-     * bytes (the rest, closed with `}`) and the signature hex, or `null` when `$body` does not end
-     * in exactly that member.
-     *
-     * @return array{0: string, 1: string}|null
-     */
-    private static function cutTrailingSignature(string $body): ?array
-    {
-        $tail = '"}';
-        $suffixLength = strlen(self::SIGNATURE_MEMBER) + self::SIGNATURE_HEX_LENGTH + strlen($tail);
-        if (strlen($body) <= $suffixLength || !str_ends_with($body, $tail)) {
-            return null;
-        }
-        $start = strlen($body) - $suffixLength;
-        if (substr($body, $start, strlen(self::SIGNATURE_MEMBER)) !== self::SIGNATURE_MEMBER) {
-            return null;
-        }
-        $sigHex = substr($body, $start + strlen(self::SIGNATURE_MEMBER), self::SIGNATURE_HEX_LENGTH);
-        if (!ctype_xdigit($sigHex)) {
-            return null;
-        }
-
-        return [substr($body, 0, $start) . '}', $sigHex];
     }
 
     /**

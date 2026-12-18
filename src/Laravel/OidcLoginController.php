@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Laravel;
 
+use Axiam\Sdk\Oidc\OidcHttpFoundationBridge;
 use Axiam\Sdk\Oidc\OidcLoginFlow;
 use Axiam\Sdk\Oidc\OidcLoginOutcome;
 
@@ -40,9 +41,7 @@ if (class_exists(\Symfony\Component\HttpFoundation\Request::class)) {
         /** Handles the login GET request and returns the mapped HTTP response (a redirect to the IdP, or a 503 error body). */
         public function __invoke(\Symfony\Component\HttpFoundation\Request $request): \Symfony\Component\HttpFoundation\Response
         {
-            $returnTo = $request->query->get('return_to');
-
-            return self::toResponse($this->flow->begin(is_string($returnTo) ? $returnTo : null));
+            return OidcHttpFoundationBridge::login($this->flow, $request);
         }
 
         /**
@@ -53,20 +52,7 @@ if (class_exists(\Symfony\Component\HttpFoundation\Request::class)) {
          */
         public static function toResponse(OidcLoginOutcome $outcome): \Symfony\Component\HttpFoundation\Response
         {
-            $response = match ($outcome->kind) {
-                OidcLoginOutcome::KIND_REDIRECT => new \Symfony\Component\HttpFoundation\RedirectResponse(OidcLoginOutcome::encodeLocation((string) $outcome->redirectUrl)),
-                OidcLoginOutcome::KIND_JSON => new \Symfony\Component\HttpFoundation\JsonResponse($outcome->jsonBody()),
-                default => new \Symfony\Component\HttpFoundation\JsonResponse($outcome->errorBody(), (int) $outcome->status),
-            };
-
-            // CONTRACT.md §12.8 rule 1: the login response SETS the browser-binding cookie and
-            // every callback response CLEARS it. The flow builds the whole header, so the two
-            // framework controllers cannot drift on its attributes.
-            if ($outcome->setCookie !== null) {
-                $response->headers->set('Set-Cookie', $outcome->setCookie, false);
-            }
-
-            return $response;
+            return OidcHttpFoundationBridge::toResponse($outcome);
         }
     }
 }
