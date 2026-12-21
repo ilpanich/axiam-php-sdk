@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
 ### Added
 
 - Contract 1.74 (§34.18, §27.16, §38): the browser provider-link operations on `AxiamClient`
@@ -15,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   operations `users.list_lock_reports`, `get_lock_report`, `resolve_lock_report` and `invite_provider_link`
   (206 operations); optional `current_password` on `mfaConfirm`, `webauthnRegisterFinish`, `deleteMfaMethod` and
   `resetMfa`. The native link (§38 row 3, a MAY) is not implemented.
+
+- Implement contract 1.74 — provider linking, lock reports, role sources, step-up
 
 ### Changed
 
@@ -30,6 +34,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Contract 1.72: re-vendored `CONTRACT.md`. §12.8 now binds the Go SDK's login glue; no new rule, no
   new operation. §8b's PHP row now names the amqps-enforcing `Consumer::consume` and
   `AmqpLibAuthzTransport::connect` entry points (documentation only).
+
+- Share gRPC, bridge, SSO and poll helpers to remove duplicated code
+
+- Leave generated code out of duplication detection
+
+- Import coverage into SonarQube analysis
+
+- Add SonarQube Cloud analysis with secretless (OIDC) authentication
+
+- re-sync CONTRACT.md to 1.72 (SB-05)
+
+### Fixed
+
+- TLS 1.3 minimum (contract 1.73 §6.3) and SonarQube findings
+
+- wave-7 review follow-ups (SB-30/SB-31, N22/N26/N27)
+
+- Load the OPAQUE library by absolute path (SB-31, N26/N27)
+
+- Stop presenting the tag gate as a release control (SB-25, N10)
+
+- Resolve origin/main unambiguously in the tag-on-main gate (SB-23, N9)
+
+- Require amqps for the AMQP event consumer (SB-30, N22)
+
+- Pin the DPoP proof algorithm to the key type (SB-29, N6)
 
 ### Security
 
