@@ -307,9 +307,9 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.73**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
+This SDK conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
 §15, §17, §19, §20, §21, §22, §23, §24, §25, §26, §27 (§27.6.2 included), §28, §28.12, §29, §30, §31, §32, §33,
-§36 and §37,
+§36, §37 and §38 (the browser link; the native link is a MAY, not implemented),
 with §32.7 and §33.2 signed (ES256, EdDSA) — the signed form for those two algorithms;
 **`PS256` is not shipped**, see [CIBA](#ciba-contractmd-33) below for why — including
 §6.1 mTLS, contract 1.3; §12 OIDC/SSO helpers, contract 1.4; §13 webhook-signature
@@ -393,7 +393,7 @@ transport — see [Post-quantum key exchange](#post-quantum-key-exchange-contrac
 
 This SDK conforms to **contract 1.71 §34.15** (ECDSA P-384 and P-521 keys): `KeyAlgorithm` gains `EcdsaP384`
 and `EcdsaP521`, and a §6.1 client identity may be a P-384 or a P-521 key. The headline claim above follows the
-version line of the vendored `CONTRACT.md` (§34.4 C-14), which is 1.73: it covers 1.70 §6.2, 1.71 §34.15, 1.72 (§12.8 for Go only) and 1.73 §6.3. The table headed "Contract 1.71" below says what 1.71
+version line of the vendored `CONTRACT.md` (§34.4 C-14), which is 1.74: it covers 1.70 §6.2, 1.71 §34.15, 1.72 (§12.8 for Go only), 1.73 §6.3 and 1.74 §34.18. The table headed "Contract 1.71" below says what 1.71
 changed here.
 
 This SDK conforms to **contract 1.73 §6.3** (TLS 1.3 minimum): the REST transport (JWKS and discovery fetches and
@@ -401,6 +401,24 @@ This SDK conforms to **contract 1.73 §6.3** (TLS 1.3 minimum): the REST transpo
 option that lowers the floor. The gRPC transport is the one exception, because `ext-grpc` has no minimum-version
 setting — see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63) below. The table headed "Contract 1.73" below says
 what 1.73 changed here.
+
+### Contract 1.74 — what changed here
+
+This SDK conforms to **contract 1.74 §34.18** (security audit 2026-12-16 remediation).
+
+| Item (§34.18) | Here |
+|---|---|
+| (a) `users.list_roles` role sources (§27.16 (a)) | `UsersApi::listRoles()` returns `list<UserRoleAssignment>`: the `RoleAssignment` members plus `source` (`UserRoleSource`, an open enumeration: an unknown value decodes to `Unknown`, its text on `unknownEnumValue('source')`), `groupId` and `groupName` (nullable) |
+| (b) own-account step-up (§5.2 rule 4, §27.16 (b)) | `UpdateUserRequest::$currentPassword` (`Sensitive`, never rendered by `json_encode`, `print_r` or a log), sent only when set; `AxiamClient::mfaConfirm($totpCode, $currentPassword = null)` and `webauthnRegisterFinish(..., $currentPassword = null)` send `current_password` only when given. These requests go through the plain client, which has no §9 refresh guard, so none is re-sent after a `401` |
+| (c) lock reports (§27.16 (c)) | `UsersApi::listLockReports()`, `getLockReport()`, `resolveLockReport(UnlockRequest)`; `AccountLockReportStatus` and `UnlockOutcome` are open enumerations |
+| (d) `delete_mfa_method`, `reset_mfa` | Take an optional trailing `?Sensitive $currentPassword`; the body `{"current_password": …}` is sent only when it is given, otherwise no body and no `Content-Type` |
+| (e), (f) legacy OIDC link pair | `OidcAuthorizeRequest::$currentPassword` (`Sensitive`), `OidcAuthorizeResponse::$state`, `OidcCallbackResponse::$externalAccount`; the request's `state` is ignored by the server |
+| `users.invite_provider_link` (§38 row 2) | `UsersApi::inviteProviderLink()` (generated) |
+| §38 row 1, browser link | `AxiamClient::listMyProviderLinks()`, `startProviderLink()`, `completeProviderLink()`, `unlinkProvider()`; one `AxiamClient` (its one cookie jar) must run start and complete; console sign-in only, a `403` is final; one attempt, no retry |
+| §38 row 3, native link | **Not implemented** (MAY) |
+| Tests | `tests/Management/Contract174Test.php` (§27.16, §5.2 rule 4, §38.5) and the generated §27.9 surface test (206 operations) |
+
+§38.6 posture: PHP | row 1 MUST, implemented | row 3 MAY, not implemented | row 2 MUST, implemented.
 
 ### Contract 1.73 — what changed here
 
@@ -1989,7 +2007,7 @@ Worked end to end in [`examples/par_login.php`](examples/par_login.php).
 
 ## Management API (`Axiam\Sdk\Management`, CONTRACT.md §27)
 
-The administrative surface: **202 operations across 29 namespaces**, generated from the
+The administrative surface: **206 operations across 29 namespaces**, generated from the
 vendored `management-registry.json` and `openapi.json` by `scripts/gen_management.py` and
 committed, so building this package needs no Python. CI re-runs the generator with
 `--check` on every PR, which is what stops the committed surface from drifting away from
@@ -2005,7 +2023,7 @@ rather than by two code paths agreeing, and the suite asserts it by comparing th
 path and query each actually puts on the wire.
 
 ```php
-// §27.2 — namespace handles, not 202 flat methods.
+// §27.2 — namespace handles, not 206 flat methods.
 $page = $client->users()->listItems(new PageRequest(0, 50));
 
 // Or reach the same handles behind one accessor.

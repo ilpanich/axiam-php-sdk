@@ -15,11 +15,15 @@ final class OidcCallbackResponse implements \JsonSerializable
 {
     /**
      * Constructs a OidcCallbackResponse.
+     * @param string $externalAccount The provider account that was linked, as its owner can
+     *     recognise it: the email the provider reported, or its subject masked to the last four
+     *     characters (U-bundle review M2).
      * @param string $federationLinkId the server's `federation_link_id` field
      * @param bool $newlyProvisioned the server's `newly_provisioned` field
-     * @param string $userId the server's `user_id` field
+     * @param string $userId The caller, to whose account the identity is linked (U-2b).
      */
     public function __construct(
+        public readonly string $externalAccount,
         public readonly string $federationLinkId,
         public readonly bool $newlyProvisioned,
         public readonly string $userId,
@@ -33,6 +37,7 @@ final class OidcCallbackResponse implements \JsonSerializable
     public static function fromArray(array $data): self
     {
         return new self(
+            (string) ModelDecode::need($data, 'external_account', self::class),
             (string) ModelDecode::need($data, 'federation_link_id', self::class),
             (bool) ModelDecode::need($data, 'newly_provisioned', self::class),
             (string) ModelDecode::need($data, 'user_id', self::class),
@@ -50,6 +55,7 @@ final class OidcCallbackResponse implements \JsonSerializable
     public function toArray(): array
     {
         $out = [];
+        $out['external_account'] = $this->externalAccount;
         $out['federation_link_id'] = $this->federationLinkId;
         $out['newly_provisioned'] = $this->newlyProvisioned;
         $out['user_id'] = $this->userId;

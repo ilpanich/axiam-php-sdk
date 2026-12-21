@@ -29,12 +29,17 @@ final class UpdateUserRequest implements \JsonSerializable
 
     /**
      * Constructs a UpdateUserRequest.
+     * @param \Axiam\Sdk\Core\Sensitive|null $currentPassword The caller's current password.
+     *     Required when a user changes their OWN email address — the address a password reset is
+     *     mailed to — as `POST /api/v1/auth/password/change` requires it (SB-08). Ignored on every
+     *     other update, and on an administrator's update of another user. (optional)
      * @param string|null $email the server's `email` field (optional)
      * @param mixed $metadata the server's `metadata` field (optional)
      * @param UserStatus|null $status the server's `status` field (optional)
      * @param string|null $username the server's `username` field (optional)
      */
     public function __construct(
+        public readonly ?\Axiam\Sdk\Core\Sensitive $currentPassword = null,
         public readonly ?string $email = null,
         public readonly mixed $metadata = null,
         public readonly ?UserStatus $status = null,
@@ -49,6 +54,7 @@ final class UpdateUserRequest implements \JsonSerializable
     public static function fromArray(array $data): self
     {
         $model = new self(
+            isset($data['current_password']) ? new \Axiam\Sdk\Core\Sensitive((string) $data['current_password']) : null,
             isset($data['email']) ? (string) $data['email'] : null,
             isset($data['metadata']) ? $data['metadata'] : null,
             isset($data['status']) ? UserStatus::fromWire((string) $data['status']) : null,
@@ -117,6 +123,9 @@ final class UpdateUserRequest implements \JsonSerializable
     private function render(bool $log): array
     {
         $out = [];
+        if ($this->currentPassword !== null) {
+            $out['current_password'] = $this->currentPassword;
+        }
         if ($this->email !== null) {
             $out['email'] = $this->email;
         }

@@ -8,12 +8,17 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Management;
 
+use Axiam\Sdk\Management\Models\AccountLockReport;
+use Axiam\Sdk\Management\Models\CreateFederationLinkInvitationRequest;
 use Axiam\Sdk\Management\Models\CreateUserRequest;
+use Axiam\Sdk\Management\Models\FederationLinkInvitationResponse;
 use Axiam\Sdk\Management\Models\MfaMethodResponse;
-use Axiam\Sdk\Management\Models\RoleAssignment;
 use Axiam\Sdk\Management\Models\SessionResponse;
+use Axiam\Sdk\Management\Models\UnlockRequest;
+use Axiam\Sdk\Management\Models\UnlockResponse;
 use Axiam\Sdk\Management\Models\UpdateUserRequest;
 use Axiam\Sdk\Management\Models\UserResponse;
+use Axiam\Sdk\Management\Models\UserRoleAssignment;
 
 /**
  * Users within the client's tenant, and the administrative side of their second factor and
@@ -170,10 +175,14 @@ final class UsersApi extends ManagementSupport
      * \Axiam\Sdk\Management\NotFoundError} rather than succeeding quietly.
      * @param string $userId the `{user_id}` path parameter
      * @param string $methodId the `{method_id}` path parameter
+     * @param \Axiam\Sdk\Core\Sensitive|null $currentPassword the caller's own current password
+     *     (§5.2 rule 4); sent as the body `{"current_password": ...}` only when given, otherwise
+     *     no body at all
      */
     public function deleteMfaMethod(
         string $userId,
         string $methodId,
+        ?\Axiam\Sdk\Core\Sensitive $currentPassword = null,
     ): void {
         $this->transport->send(
             'users.delete_mfa_method',
@@ -181,7 +190,7 @@ final class UsersApi extends ManagementSupport
             '/api/v1/users/{user_id}/mfa-methods/{method_id}',
             ['user_id' => $userId, 'method_id' => $methodId],
             [],
-            null,
+            $currentPassword === null ? null : ['current_password' => $currentPassword],
         );
     }
 
@@ -190,9 +199,13 @@ final class UsersApi extends ManagementSupport
      *
      * Returns nothing; the server answers with an empty body.
      * @param string $userId the `{user_id}` path parameter
+     * @param \Axiam\Sdk\Core\Sensitive|null $currentPassword the caller's own current password
+     *     (§5.2 rule 4); sent as the body `{"current_password": ...}` only when given, otherwise
+     *     no body at all
      */
     public function resetMfa(
         string $userId,
+        ?\Axiam\Sdk\Core\Sensitive $currentPassword = null,
     ): void {
         $this->transport->send(
             'users.reset_mfa',
@@ -200,7 +213,7 @@ final class UsersApi extends ManagementSupport
             '/api/v1/users/{user_id}/reset-mfa',
             ['user_id' => $userId],
             [],
-            null,
+            $currentPassword === null ? null : ['current_password' => $currentPassword],
         );
     }
 
@@ -230,7 +243,7 @@ final class UsersApi extends ManagementSupport
      * Returns the server's complete list. This endpoint is NOT paginated, so the result is a
      * plain list and never a `Page` (§27.4 rule 4).
      * @param string $userId the `{user_id}` path parameter
-     * @return list<RoleAssignment>
+     * @return list<UserRoleAssignment>
      */
     public function listRoles(
         string $userId,
@@ -247,7 +260,7 @@ final class UsersApi extends ManagementSupport
         $items = [];
         foreach ($decoded ?? [] as $item) {
             if (is_array($item)) {
-                $items[] = RoleAssignment::fromArray($item);
+                $items[] = UserRoleAssignment::fromArray($item);
             }
         }
 
@@ -282,5 +295,92 @@ final class UsersApi extends ManagementSupport
         }
 
         return $items;
+    }
+
+    /**
+     * `GET /api/v1/account-lock-reports`
+     *
+     * Returns ONE page. `Page::$total` is the server's count across all pages and is not
+     * `count($page)` — see §27.4 rule 4.
+     * @param PageRequest|null $page which page to fetch; defaults to the first
+     * @param string|null $status the optional `status` query parameter
+     * @return Page<AccountLockReport>
+     */
+    public function listLockReports(
+        ?PageRequest $page = null,
+        ?string $status = null,
+    ): Page {
+        return $this->transport->sendPage(
+            'users.list_lock_reports',
+            '/api/v1/account-lock-reports',
+            [],
+            ['status' => $status],
+            $page ?? new PageRequest(),
+            static fn (array $item): AccountLockReport => AccountLockReport::fromArray($item),
+        );
+    }
+
+    /**
+     * `GET /api/v1/account-lock-reports/{report_id}`
+     * @param string $reportId the `{report_id}` path parameter
+     * @return AccountLockReport
+     */
+    public function getLockReport(
+        string $reportId,
+    ): AccountLockReport {
+        $decoded = $this->transport->send(
+            'users.get_lock_report',
+            'GET',
+            '/api/v1/account-lock-reports/{report_id}',
+            ['report_id' => $reportId],
+            [],
+            null,
+        );
+
+        return AccountLockReport::fromArray($decoded ?? []);
+    }
+
+    /**
+     * `POST /api/v1/account-lock-reports/{report_id}/unlock`
+     * @param string $reportId the `{report_id}` path parameter
+     * @param UnlockRequest $body the request body
+     * @return UnlockResponse
+     */
+    public function resolveLockReport(
+        string $reportId,
+        UnlockRequest $body,
+    ): UnlockResponse {
+        $decoded = $this->transport->send(
+            'users.resolve_lock_report',
+            'POST',
+            '/api/v1/account-lock-reports/{report_id}/unlock',
+            ['report_id' => $reportId],
+            [],
+            $body->toArray(),
+        );
+
+        return UnlockResponse::fromArray($decoded ?? []);
+    }
+
+    /**
+     * `POST /api/v1/users/{user_id}/federation-link-invitations`
+     * @param string $userId the `{user_id}` path parameter
+     * @param CreateFederationLinkInvitationRequest $body the request body
+     * @return FederationLinkInvitationResponse
+     */
+    public function inviteProviderLink(
+        string $userId,
+        CreateFederationLinkInvitationRequest $body,
+    ): FederationLinkInvitationResponse {
+        $decoded = $this->transport->send(
+            'users.invite_provider_link',
+            'POST',
+            '/api/v1/users/{user_id}/federation-link-invitations',
+            ['user_id' => $userId],
+            [],
+            $body->toArray(),
+        );
+
+        return FederationLinkInvitationResponse::fromArray($decoded ?? []);
     }
 }

@@ -24,6 +24,45 @@ use PHPUnit\Framework\TestCase;
  */
 final class ManagementModelRoundTripGeneratedTest extends TestCase
 {
+    /** `AccountLockReport`: a full wire object survives decode and re-render. */
+    public function testAccountLockReportRoundTrips(): void
+    {
+        $wire = [
+            'change_id' => '11111111-1111-4111-8111-111111111111',
+            'changed_at' => '2026-08-26T00:00:00Z',
+            'current_email' => 'example',
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'lock_incomplete' => true,
+            'new_email' => 'example',
+            'old_email' => 'example',
+            'outcome' => 'restore_previous',
+            'previous_address_restored' => true,
+            'reported_at' => '2026-08-26T00:00:00Z',
+            'resolution_note' => 'example',
+            'resolved_at' => '2026-08-26T00:00:00Z',
+            'resolved_by' => '11111111-1111-4111-8111-111111111111',
+            'status' => 'open',
+            'tenant_id' => '11111111-1111-4111-8111-111111111111',
+            'user_id' => '11111111-1111-4111-8111-111111111111',
+        ];
+
+        $model = Models\AccountLockReport::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'AccountLockReport decoded a field it cannot render again',
+        );
+    }
+
+    /** `AccountLockReportStatus`: every case survives wire -> enum -> wire. */
+    public function testAccountLockReportStatusRoundTrips(): void
+    {
+        self::assertSame('open', Models\AccountLockReportStatus::fromWire('open')->value);
+        self::assertSame('resolved', Models\AccountLockReportStatus::fromWire('resolved')->value);
+    }
+
     /** `AcsEndpoint`: a full wire object survives decode and re-render. */
     public function testAcsEndpointRoundTrips(): void
     {
@@ -591,6 +630,26 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             [],
             array_values(array_diff(array_keys($wire), array_keys($rendered))),
             'CreateFederationConfigRequest decoded a field it cannot render again',
+        );
+    }
+
+    /**
+     * `CreateFederationLinkInvitationRequest`: a full wire object survives decode and
+     * re-render.
+     */
+    public function testCreateFederationLinkInvitationRequestRoundTrips(): void
+    {
+        $wire = [
+            'federation_config_id' => '11111111-1111-4111-8111-111111111111',
+        ];
+
+        $model = Models\CreateFederationLinkInvitationRequest::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'CreateFederationLinkInvitationRequest decoded a field it cannot render again',
         );
     }
 
@@ -1370,6 +1429,27 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             [],
             array_values(array_diff(array_keys($wire), array_keys($rendered))),
             'FederationConfigResponse decoded a field it cannot render again',
+        );
+    }
+
+    /** `FederationLinkInvitationResponse`: a full wire object survives decode and re-render. */
+    public function testFederationLinkInvitationResponseRoundTrips(): void
+    {
+        $wire = [
+            'expires_at' => '2026-08-26T00:00:00Z',
+            'federation_config_id' => '11111111-1111-4111-8111-111111111111',
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'mail_sent' => true,
+            'user_id' => '11111111-1111-4111-8111-111111111111',
+        ];
+
+        $model = Models\FederationLinkInvitationResponse::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'FederationLinkInvitationResponse decoded a field it cannot render again',
         );
     }
 
@@ -2227,6 +2307,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     {
         $wire = [
             'config_id' => '11111111-1111-4111-8111-111111111111',
+            'current_password' => 'example',
             'nonce' => 'example',
             'redirect_uri' => 'example',
             'state' => 'example',
@@ -2246,6 +2327,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     public function testOidcAuthorizeResponseRoundTrips(): void
     {
         $wire = [
+            'state' => 'example',
             'url' => 'example',
         ];
 
@@ -2284,6 +2366,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     public function testOidcCallbackResponseRoundTrips(): void
     {
         $wire = [
+            'external_account' => 'example',
             'federation_link_id' => '11111111-1111-4111-8111-111111111111',
             'newly_provisioned' => true,
             'user_id' => '11111111-1111-4111-8111-111111111111',
@@ -4413,6 +4496,67 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         self::assertSame('deny', Models\UnknownAaguidAction::fromWire('deny')->value);
     }
 
+    /** `UnlockOutcome`: every case survives wire -> enum -> wire. */
+    public function testUnlockOutcomeRoundTrips(): void
+    {
+        self::assertSame('restore_previous', Models\UnlockOutcome::fromWire('restore_previous')->value);
+        self::assertSame('reject_report', Models\UnlockOutcome::fromWire('reject_report')->value);
+    }
+
+    /** `UnlockRequest`: a full wire object survives decode and re-render. */
+    public function testUnlockRequestRoundTrips(): void
+    {
+        $wire = [
+            'outcome' => 'restore_previous',
+            'resolution_note' => 'example',
+        ];
+
+        $model = Models\UnlockRequest::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'UnlockRequest decoded a field it cannot render again',
+        );
+    }
+
+    /** `UnlockResponse`: a full wire object survives decode and re-render. */
+    public function testUnlockResponseRoundTrips(): void
+    {
+        $wire = [
+            'account_status' => 'Active',
+            'password_reset_sent' => true,
+            'report' => [
+                'change_id' => '11111111-1111-4111-8111-111111111111',
+                'changed_at' => '2026-08-26T00:00:00Z',
+                'current_email' => 'example',
+                'id' => '11111111-1111-4111-8111-111111111111',
+                'lock_incomplete' => true,
+                'new_email' => 'example',
+                'old_email' => 'example',
+                'outcome' => 'restore_previous',
+                'previous_address_restored' => true,
+                'reported_at' => '2026-08-26T00:00:00Z',
+                'resolution_note' => 'example',
+                'resolved_at' => '2026-08-26T00:00:00Z',
+                'resolved_by' => '11111111-1111-4111-8111-111111111111',
+                'status' => 'open',
+                'tenant_id' => '11111111-1111-4111-8111-111111111111',
+                'user_id' => '11111111-1111-4111-8111-111111111111',
+            ],
+        ];
+
+        $model = Models\UnlockResponse::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'UnlockResponse decoded a field it cannot render again',
+        );
+    }
+
     /** `UpdateDirectoryConfig`: a full wire object survives decode and re-render. */
     public function testUpdateDirectoryConfigRoundTrips(): void
     {
@@ -4780,6 +4924,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     public function testUpdateUserRequestRoundTrips(): void
     {
         $wire = [
+            'current_password' => 'example',
             'email' => 'example',
             'metadata' => [],
             'status' => 'Active',
@@ -4877,6 +5022,46 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             array_values(array_diff(array_keys($wire), array_keys($rendered))),
             'UserResponse decoded a field it cannot render again',
         );
+    }
+
+    /** `UserRoleAssignment`: a full wire object survives decode and re-render. */
+    public function testUserRoleAssignmentRoundTrips(): void
+    {
+        $wire = [
+            'inherit' => true,
+            'resource_id' => '11111111-1111-4111-8111-111111111111',
+            'role' => [
+                'created_at' => '2026-08-26T00:00:00Z',
+                'description' => 'example',
+                'id' => '11111111-1111-4111-8111-111111111111',
+                'is_global' => true,
+                'name' => 'example',
+                'tenant_id' => '11111111-1111-4111-8111-111111111111',
+                'updated_at' => '2026-08-26T00:00:00Z',
+            ],
+            'tenant_scope' => [
+                '11111111-1111-4111-8111-111111111111',
+            ],
+            'group_id' => '11111111-1111-4111-8111-111111111111',
+            'group_name' => 'example',
+            'source' => 'direct',
+        ];
+
+        $model = Models\UserRoleAssignment::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'UserRoleAssignment decoded a field it cannot render again',
+        );
+    }
+
+    /** `UserRoleSource`: every case survives wire -> enum -> wire. */
+    public function testUserRoleSourceRoundTrips(): void
+    {
+        self::assertSame('direct', Models\UserRoleSource::fromWire('direct')->value);
+        self::assertSame('group', Models\UserRoleSource::fromWire('group')->value);
     }
 
     /** `UserStatus`: every case survives wire -> enum -> wire. */
@@ -4978,6 +5163,6 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             static fn (\ReflectionMethod $m): bool => str_ends_with($m->getName(), 'RoundTrips'),
         );
 
-        self::assertCount(220, $cases);
+        self::assertCount(229, $cases);
     }
 }

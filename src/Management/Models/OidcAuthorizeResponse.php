@@ -15,9 +15,12 @@ final class OidcAuthorizeResponse implements \JsonSerializable
 {
     /**
      * Constructs a OidcAuthorizeResponse.
+     * @param string $state The `state` the server generated and put in `url` (U-bundle review
+     *     L4). The provider returns it; pass it to `oidc/callback`.
      * @param string $url The full authorization URL to redirect the user to.
      */
     public function __construct(
+        public readonly string $state,
         public readonly string $url,
     ) {
     }
@@ -29,6 +32,7 @@ final class OidcAuthorizeResponse implements \JsonSerializable
     public static function fromArray(array $data): self
     {
         return new self(
+            (string) ModelDecode::need($data, 'state', self::class),
             (string) ModelDecode::need($data, 'url', self::class),
         );
     }
@@ -44,6 +48,7 @@ final class OidcAuthorizeResponse implements \JsonSerializable
     public function toArray(): array
     {
         $out = [];
+        $out['state'] = $this->state;
         $out['url'] = $this->url;
 
         return $out;
