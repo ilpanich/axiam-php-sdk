@@ -171,7 +171,7 @@ login is a per-request filesystem walk for a file that is not going to appear.</
     <span>
         &nbsp;: mixed&nbsp;= &#039;AXIAM_OPAQUE_LIBRARY&#039;                            </span>
 </dt>
-<dd>Overrides the search: an absolute path to the shared library.</dd>
+<dd>Overrides the search: an absolute path to the shared library. A relative one is refused.</dd>
 
     </dl>
 
@@ -188,7 +188,23 @@ login is a per-request filesystem walk for a file that is not going to appear.</
     <span>
                                 &nbsp;: array&lt;int, string&gt;    </span>
 </dt>
-<dd>Where to look, most specific first.</dd>
+<dd>The exact strings {@see load()} may hand to `FFI::cdef`, in order, for this host.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_candidatePathsFor">candidatePathsFor()</a>
+    <span>
+                                &nbsp;: array&lt;int, string&gt;    </span>
+</dt>
+<dd>The candidate rule, with the platform injectable (SB-31, audit lead N26).</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_ldLibraryPathIsSafe">ldLibraryPathIsSafe()</a>
+    <span>
+                                &nbsp;: bool    </span>
+</dt>
+<dd>Whether every element of an `LD_LIBRARY_PATH` value is absolute. An empty element (`a::b`,
+a leading or trailing `:`) is read as the working directory and a relative one resolves
+against it. Unset or empty has no elements, which is safe.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_load">load()</a>
@@ -243,7 +259,7 @@ login is a per-request filesystem walk for a file that is not going to appear.</
 
     </aside>
 
-        <p class="phpdocumentor-summary">Overrides the search: an absolute path to the shared library.</p>
+        <p class="phpdocumentor-summary">Overrides the search: an absolute path to the shared library. A relative one is refused.</p>
 
     
     <code class="phpdocumentor-signature phpdocumentor-code ">
@@ -284,11 +300,11 @@ login is a per-request filesystem walk for a file that is not going to appear.</
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Opaque/OpaqueLibrary.php"><a href="files/src-opaque-opaquelibrary.html"><abbr title="src/Opaque/OpaqueLibrary.php">OpaqueLibrary.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">66</span>
+    <span class="phpdocumentor-element-found-in__line">62</span>
 
     </aside>
 
-        <p class="phpdocumentor-summary">Where to look, most specific first.</p>
+        <p class="phpdocumentor-summary">The exact strings {@see load()} may hand to `FFI::cdef`, in order, for this host.</p>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
@@ -297,11 +313,7 @@ login is a per-request filesystem walk for a file that is not going to appear.</
     <div class="phpdocumentor-label-line">
         </div>
     
-        <section class="phpdocumentor-description"><p>The environment variable wins when set — the escape hatch for a deployment that ships the
-artifact somewhere the loader would not look, which is the normal case for a container
-image carrying it alongside the application rather than installing it system-wide.</p>
-</section>
-
+    
     
     
 
@@ -310,6 +322,139 @@ image carrying it alongside the application rather than installing it system-wid
             <section>
         <h5 class="phpdocumentor-return-value__heading">Return values</h5>
         <span class="phpdocumentor-signature__response_type">array&lt;int, string&gt;</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                    -static                    "
+>
+    <h4 class="phpdocumentor-element__name" id="method_candidatePathsFor">
+        candidatePathsFor()
+        <a href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_candidatePathsFor" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Opaque/OpaqueLibrary.php"><a href="files/src-opaque-opaquelibrary.html"><abbr title="src/Opaque/OpaqueLibrary.php">OpaqueLibrary.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">98</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The candidate rule, with the platform injectable (SB-31, audit lead N26).</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">candidatePathsFor</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$osFamily</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$override</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$ldLibraryPath</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">array&lt;int, string&gt;</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+        <section class="phpdocumentor-description"><p><code class="prettyprint">FFI::cdef</code> hands its argument to dlopen/LoadLibrary as-is. The environment variable wins
+when set — the normal case for a container image carrying the artifact alongside the
+application — but only as an absolute path: a relative one resolves against the working
+directory, and is refused.</p>
+<p>Without it, Linux and the other ELF platforms keep the bare <code class="prettyprint">libaxiam_opaque_ffi.so</code>: their
+loader does not search the working directory, unless <code class="prettyprint">LD_LIBRARY_PATH</code> (injected as
+<code class="prettyprint">$ldLibraryPath</code>, read at resolution time) has an empty or relative element, which the loader
+reads against it; the bare name is then refused. (A relative <code class="prettyprint">DT_RUNPATH</code> of the PHP binary is
+the deployer's to avoid.) Darwin and Windows get no default at all. A
+bare leaf name there is resolved by the platform loader's own search, which may consult the
+working directory, and this package's directory belongs to Composer, where no installer puts
+a native library. An empty list leaves OPAQUE unavailable with a message naming the variable.</p>
+</section>
+
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$osFamily</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>a <abbr title="\PHP_OS_FAMILY">PHP_OS_FAMILY</abbr> value</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$override</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>the value of <abbr title="\Axiam\Sdk\Opaque\self::PATH_ENV">self::PATH_ENV</abbr>, or null when unset</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$ldLibraryPath</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>the value of <code class="prettyprint">LD_LIBRARY_PATH</code>, or null when unset</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">array&lt;int, string&gt;</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                    -static                    "
+>
+    <h4 class="phpdocumentor-element__name" id="method_ldLibraryPathIsSafe">
+        ldLibraryPathIsSafe()
+        <a href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_ldLibraryPathIsSafe" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Opaque/OpaqueLibrary.php"><a href="files/src-opaque-opaquelibrary.html"><abbr title="src/Opaque/OpaqueLibrary.php">OpaqueLibrary.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">116</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Whether every element of an `LD_LIBRARY_PATH` value is absolute. An empty element (`a::b`,
+a leading or trailing `:`) is read as the working directory and a relative one resolves
+against it. Unset or empty has no elements, which is safe.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">ldLibraryPathIsSafe</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$value</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">bool</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$value</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">bool</span>
             </section>
 
 </article>
@@ -366,7 +511,7 @@ image carrying it alongside the application rather than installing it system-wid
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Opaque/OpaqueLibrary.php"><a href="files/src-opaque-opaquelibrary.html"><abbr title="src/Opaque/OpaqueLibrary.php">OpaqueLibrary.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">88</span>
+    <span class="phpdocumentor-element-found-in__line">152</span>
 
     </aside>
 
@@ -408,7 +553,7 @@ a credential failure would send a user off to reset a password that works.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Opaque/OpaqueLibrary.php"><a href="files/src-opaque-opaquelibrary.html"><abbr title="src/Opaque/OpaqueLibrary.php">OpaqueLibrary.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">114</span>
+    <span class="phpdocumentor-element-found-in__line">180</span>
 
     </aside>
 
@@ -443,7 +588,7 @@ a credential failure would send a user off to reset a password that works.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Opaque/OpaqueLibrary.php"><a href="files/src-opaque-opaquelibrary.html"><abbr title="src/Opaque/OpaqueLibrary.php">OpaqueLibrary.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">107</span>
+    <span class="phpdocumentor-element-found-in__line">173</span>
 
     </aside>
 
@@ -504,6 +649,8 @@ a credential failure would send a user off to reset a password that works.</p>
             <li>
                 <ul class="phpdocumentor-list -clean">
                                             <li class=""><a href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_candidatePaths">candidatePaths()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_candidatePathsFor">candidatePathsFor()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_ldLibraryPathIsSafe">ldLibraryPathIsSafe()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_load">load()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_require">require()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_resetForTests">resetForTests()</a></li>

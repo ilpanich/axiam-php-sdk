@@ -127,7 +127,7 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AmqpLibAuthzTransport.php"><a href="files/src-amqp-amqplibauthztransport.html"><abbr title="src/Amqp/AmqpLibAuthzTransport.php">AmqpLibAuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">15</span>
+    <span class="phpdocumentor-element-found-in__line">16</span>
 
     </aside>
 
@@ -181,7 +181,15 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
     <span>
                                 &nbsp;: void    </span>
 </dt>
-<dd>Closes the channel (idempotent); the connection stays the caller&#039;s.</dd>
+<dd>Closes the channel (idempotent), and the connection only when {@see self::connect()} opened it.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_connect">connect()</a>
+    <span>
+                                &nbsp;: self    </span>
+</dt>
+<dd>Connects over TLS and returns a transport that owns the connection (CONTRACT.md §8b rule 7:
+the constructor that applies rules 1-4 for callers who would otherwise hand in a channel).</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_declareReplyQueue">declareReplyQueue()</a>
@@ -232,14 +240,14 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AmqpLibAuthzTransport.php"><a href="files/src-amqp-amqplibauthztransport.html"><abbr title="src/Amqp/AmqpLibAuthzTransport.php">AmqpLibAuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">20</span>
+    <span class="phpdocumentor-element-found-in__line">26</span>
 
     </aside>
 
     
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
-                    <span class="phpdocumentor-signature__name">__construct</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><abbr title="\PhpAmqpLib\Channel\AMQPChannel">AMQPChannel</abbr>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$channel</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
+                    <span class="phpdocumentor-signature__name">__construct</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><abbr title="\PhpAmqpLib\Channel\AMQPChannel">AMQPChannel</abbr>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$channel</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type"><abbr title="\PhpAmqpLib\Connection\AbstractConnection">AbstractConnection</abbr>|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$connection</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
@@ -252,7 +260,18 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
                 : <span class="phpdocumentor-argument-list__argument__type"><abbr title="\PhpAmqpLib\Channel\AMQPChannel">AMQPChannel</abbr></span>
                             </dt>
             <dd class="phpdocumentor-argument-list__definition">
-                    <section class="phpdocumentor-description"><p>An open channel; the caller owns the connection.</p>
+                    <section class="phpdocumentor-description"><p>An open channel; the caller owns the connection unless
+<code class="prettyprint">$connection</code> is given.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$connection</span>
+                : <span class="phpdocumentor-argument-list__argument__type"><abbr title="\PhpAmqpLib\Connection\AbstractConnection">AbstractConnection</abbr>|null</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>The connection this transport owns and closes
+(<abbr title="\Axiam\Sdk\Amqp\self::connect()">self::connect()</abbr> sets it).</p>
 </section>
 
             </dd>
@@ -278,11 +297,11 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AmqpLibAuthzTransport.php"><a href="files/src-amqp-amqplibauthztransport.html"><abbr title="src/Amqp/AmqpLibAuthzTransport.php">AmqpLibAuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">79</span>
+    <span class="phpdocumentor-element-found-in__line">104</span>
 
     </aside>
 
-        <p class="phpdocumentor-summary">Closes the channel (idempotent); the connection stays the caller&#039;s.</p>
+        <p class="phpdocumentor-summary">Closes the channel (idempotent), and the connection only when {@see self::connect()} opened it.</p>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
@@ -303,6 +322,84 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
         class="phpdocumentor-element
             -method
             -public
+                                    -static                    "
+>
+    <h4 class="phpdocumentor-element__name" id="method_connect">
+        connect()
+        <a href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_connect" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AmqpLibAuthzTransport.php"><a href="files/src-amqp-amqplibauthztransport.html"><abbr title="src/Amqp/AmqpLibAuthzTransport.php">AmqpLibAuthzTransport.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">42</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Connects over TLS and returns a transport that owns the connection (CONTRACT.md §8b rule 7:
+the constructor that applies rules 1-4 for callers who would otherwise hand in a channel).</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">connect</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$url</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$caFile</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">self</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$url</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>An <code class="prettyprint">amqps://</code> URL; anything else is refused before a socket is opened.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$caFile</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>PEM CA bundle for a privately issued broker certificate; null uses
+the host's trust store. There is no verification-skip option.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+    <h5 class="phpdocumentor-tag-list__heading" id="method_connect_tags">
+        Tags
+        <a href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_connect_tags" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h5>
+    <dl class="phpdocumentor-tag-list">
+                    <dt class="phpdocumentor-tag-list__entry">
+                <span class="phpdocumentor-tag__name">throws</span>
+            </dt>
+                            <dd class="phpdocumentor-tag-list__definition">
+                                                                <span class="phpdocumentor-tag-link"><abbr title="\InvalidArgumentException">InvalidArgumentException</abbr></span>
+                                                                                        <section class="phpdocumentor-description"><p>when <code class="prettyprint">$url</code> is not an <code class="prettyprint">amqps://</code> URL.</p>
+</section>
+
+                                    </dd>
+                        </dl>
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">self</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
                                                         "
 >
     <h4 class="phpdocumentor-element__name" id="method_declareReplyQueue">
@@ -313,7 +410,7 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AmqpLibAuthzTransport.php"><a href="files/src-amqp-amqplibauthztransport.html"><abbr title="src/Amqp/AmqpLibAuthzTransport.php">AmqpLibAuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">25</span>
+    <span class="phpdocumentor-element-found-in__line">50</span>
 
     </aside>
 
@@ -362,7 +459,7 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AmqpLibAuthzTransport.php"><a href="files/src-amqp-amqplibauthztransport.html"><abbr title="src/Amqp/AmqpLibAuthzTransport.php">AmqpLibAuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">49</span>
+    <span class="phpdocumentor-element-found-in__line">74</span>
 
     </aside>
 
@@ -428,7 +525,7 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AmqpLibAuthzTransport.php"><a href="files/src-amqp-amqplibauthztransport.html"><abbr title="src/Amqp/AmqpLibAuthzTransport.php">AmqpLibAuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">61</span>
+    <span class="phpdocumentor-element-found-in__line">86</span>
 
     </aside>
 
@@ -487,6 +584,7 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
                 <ul class="phpdocumentor-list -clean">
                                             <li class=""><a href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method___construct">__construct()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_close">close()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_connect">connect()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_declareReplyQueue">declareReplyQueue()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_publishRequest">publishRequest()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_wait">wait()</a></li>

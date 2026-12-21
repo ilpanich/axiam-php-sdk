@@ -31,6 +31,101 @@ Search.appendIndex(
             "summary": "\u0060require_access\u0060\u0020\u0028CONTRACT.md\u0020\u00A711.1\u0029\u003A\u0020the\u0020endpoint\u0020requires\u0020the\u0020authenticated\ncaller\u0020to\u0020pass\u0020an\u0020AXIAM\u0020authorization\u0020check\u0020for\u0020\u0060\u0024attribute\u002D\u003Eaction\u0060\u0020on\u0020a\nresource\u0020resolved\u0020from\u0020the\u0020request.\u0020This\u0020is\u0020the\u0020ONE\u0020codepath\u0020both\u0020framework\nbridges\u0020call\u0020for\u0020\u0060\u0023\u005BRequireAccess\u005D\u0060\u0020enforcement\u0020\u2014\u0020see\u0020this\u0020class\u0027s\u0020own\u0020docblock\nfor\u0020the\u0020full\u0020resource\u002Dresolution\u0020and\u0020error\u002Dmapping\u0020tables.",
             "url": "classes/Axiam-Sdk-AccessEnforcer.html#method_enforceAccess"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkableProvider",
+            "name": "LinkableProvider",
+            "summary": "A\u0020provider\u0020the\u0020caller\u0020could\u0020link\u0020\u0028CONTRACT.md\u0020\u00A738,\u0020\u0060LinkableProviderResponse\u0060\u0029.",
+            "url": "classes/Axiam-Sdk-Account-LinkableProvider.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkableProvider\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkableProvider.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkableProvider\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkableProvider.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkableProvider\u003A\u003A\u0024id",
+            "name": "id",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkableProvider.html#property_id"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkableProvider\u003A\u003A\u0024providerName",
+            "name": "providerName",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkableProvider.html#property_providerName"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkableProvider\u003A\u003A\u0024providerKind",
+            "name": "providerKind",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkableProvider.html#property_providerKind"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkableProvider\u003A\u003A\u0024protocol",
+            "name": "protocol",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkableProvider.html#property_protocol"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkableProvider\u003A\u003A\u0024linkableInBrowser",
+            "name": "linkableInBrowser",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkableProvider.html#property_linkableInBrowser"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkableProvider\u003A\u003A\u0024linkableWithNativeToken",
+            "name": "linkableWithNativeToken",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkableProvider.html#property_linkableWithNativeToken"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider",
+            "name": "LinkedProvider",
+            "summary": "One\u0020sign\u002Din\u0020provider\u0020already\u0020linked\u0020to\u0020the\u0020caller\u0027s\u0020account\u0020\u0028CONTRACT.md\u0020\u00A738,\u0020\u0060LinkedProviderResponse\u0060\u0029.",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003A\u0024id",
+            "name": "id",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#property_id"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003A\u0024federationConfigId",
+            "name": "federationConfigId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#property_federationConfigId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003A\u0024providerName",
+            "name": "providerName",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#property_providerName"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003A\u0024providerKind",
+            "name": "providerKind",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#property_providerKind"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003A\u0024externalAccount",
+            "name": "externalAccount",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#property_externalAccount"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003A\u0024externalEmail",
+            "name": "externalEmail",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#property_externalEmail"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003A\u0024createdAt",
+            "name": "createdAt",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#property_createdAt"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Account\\MfaEnrollment",
             "name": "MfaEnrollment",
             "summary": "A\u0020TOTP\u0020factor\u0020offered\u0020but\u0020not\u0020yet\u0020active\u0020\u0028CONTRACT.md\u0020\u00A725.1\u0029.",
@@ -50,6 +145,31 @@ Search.appendIndex(
             "name": "totpUri",
             "summary": "",
             "url": "classes/Axiam-Sdk-Account-MfaEnrollment.html#property_totpUri"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\MyProviderLinks",
+            "name": "MyProviderLinks",
+            "summary": "\u0060GET\u0020\/api\/v1\/users\/me\/federation\u002Dlinks\u0060\u0020\u0028CONTRACT.md\u0020\u00A738,\u0020\u0060MyFederationLinksResponse\u0060\u0029\u003A\u0020the\nproviders\u0020already\u0020linked\u0020to\u0020the\u0020caller\u0020and\u0020the\u0020ones\u0020still\u0020available\u0020to\u0020link.",
+            "url": "classes/Axiam-Sdk-Account-MyProviderLinks.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\MyProviderLinks\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-MyProviderLinks.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\MyProviderLinks\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-MyProviderLinks.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\MyProviderLinks\u003A\u003A\u0024links",
+            "name": "links",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-MyProviderLinks.html#property_links"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\MyProviderLinks\u003A\u003A\u0024providers",
+            "name": "providers",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-MyProviderLinks.html#property_providers"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Account\\PasswordResetConfirmation",
             "name": "PasswordResetConfirmation",
@@ -126,6 +246,61 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Account-PasswordResetRequest.html#property_tenantSlug"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkResult",
+            "name": "ProviderLinkResult",
+            "summary": "A\u0020provider\u0020link\u0020that\u0020succeeded\u0020\u0028CONTRACT.md\u0020\u00A738,\u0020\u0060FederationLinkResultResponse\u0060\u0029.",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkResult.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkResult\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkResult.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkResult\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkResult.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkResult\u003A\u003A\u0024link",
+            "name": "link",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkResult.html#property_link"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkResult\u003A\u003A\u0024alreadyLinked",
+            "name": "alreadyLinked",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkResult.html#property_alreadyLinked"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStart",
+            "name": "ProviderLinkStart",
+            "summary": "The\u0020answer\u0020to\u0020\u007B\u0040see\u0020\\Axiam\\Sdk\\AxiamClient\u003A\u003AstartProviderLink\u0028\u0029\u007D\u0020\u0028CONTRACT.md\u0020\u00A738,\n\u0060StartFederationLinkResponse\u0060\u0029.",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStart.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStart\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStart.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStart\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStart.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStart\u003A\u003A\u0024authorizeUrl",
+            "name": "authorizeUrl",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStart.html#property_authorizeUrl"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStart\u003A\u003A\u0024state",
+            "name": "state",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStart.html#property_state"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStart\u003A\u003A\u0024expiresInSecs",
+            "name": "expiresInSecs",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStart.html#property_expiresInSecs"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Amqp\\AmqpDropMessage",
             "name": "AmqpDropMessage",
             "summary": "Poison\u002Dmessage\u0020sentinel.\u0020Application\u0020handlers\u0020throw\u0020this\u0020to\u0020signal\u0020that\u0020a\nmessage\u0020is\u0020unprocessable\u0020and\u0020must\u0020NOT\u0020be\u0020requeued\u0020\u0028e.g.\u0020a\u0020permanently\nmalformed\u0020or\u0020unsupported\u0020event\u0029\u0020\u2014\u0020distinct\u0020from\u0020a\u0020transient\u0020failure,\u0020which\nshould\u0020be\u0020requeued\u0020for\u0020retry.",
@@ -166,6 +341,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method___construct"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Amqp\\AmqpLibAuthzTransport\u003A\u003Aconnect\u0028\u0029",
+            "name": "connect",
+            "summary": "Connects\u0020over\u0020TLS\u0020and\u0020returns\u0020a\u0020transport\u0020that\u0020owns\u0020the\u0020connection\u0020\u0028CONTRACT.md\u0020\u00A78b\u0020rule\u00207\u003A\nthe\u0020constructor\u0020that\u0020applies\u0020rules\u00201\u002D4\u0020for\u0020callers\u0020who\u0020would\u0020otherwise\u0020hand\u0020in\u0020a\u0020channel\u0029.",
+            "url": "classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_connect"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Amqp\\AmqpLibAuthzTransport\u003A\u003AdeclareReplyQueue\u0028\u0029",
             "name": "declareReplyQueue",
             "summary": "Declares\u0020the\u0020private,\u0020exclusive,\u0020auto\u002Ddelete,\u0020broker\u002Dnamed\u0020reply\u0020queue\u0020and\u0020consumes\u0020it\u0020with\u0020manual\u0020ack.",
@@ -183,8 +363,23 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Amqp\\AmqpLibAuthzTransport\u003A\u003Aclose\u0028\u0029",
             "name": "close",
-            "summary": "Closes\u0020the\u0020channel\u0020\u0028idempotent\u0029\u003B\u0020the\u0020connection\u0020stays\u0020the\u0020caller\u0027s.",
+            "summary": "Closes\u0020the\u0020channel\u0020\u0028idempotent\u0029,\u0020and\u0020the\u0020connection\u0020only\u0020when\u0020\u007B\u0040see\u0020self\u003A\u003Aconnect\u0028\u0029\u007D\u0020opened\u0020it.",
             "url": "classes/Axiam-Sdk-Amqp-AmqpLibAuthzTransport.html#method_close"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Amqp\\AmqpsConnection",
+            "name": "AmqpsConnection",
+            "summary": "The\u0020one\u0020place\u0020the\u0020\u00A78\u0020event\u0020\u007B\u0040see\u0020Consumer\u007D\u0020and\u0020the\u0020\u00A78\u0020\u007B\u0040see\u0020AmqpLibAuthzTransport\u007D\u0020open\u0020a\nbroker\u0020connection\u0020\u0028CONTRACT.md\u0020\u00A78b,\u0020rules\u00201,\u00202,\u00204,\u00205\u0020and\u00207\u0029.",
+            "url": "classes/Axiam-Sdk-Amqp-AmqpsConnection.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Amqp\\AmqpsConnection\u003A\u003Aopen\u0028\u0029",
+            "name": "open",
+            "summary": "Opens\u0020a\u0020TLS\u0020connection\u0020to\u0020the\u0020broker\u0020named\u0020by\u0020\u0060\u0024url\u0060.",
+            "url": "classes/Axiam-Sdk-Amqp-AmqpsConnection.html#method_open"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Amqp\\AmqpsConnection\u003A\u003Aconfig\u0028\u0029",
+            "name": "config",
+            "summary": "The\u0020connection\u0020configuration\u0020\u007B\u0040see\u0020self\u003A\u003Aopen\u0028\u0029\u007D\u0020and\n\u007B\u0040see\u0020AmqpLibReactorTransport\u003A\u003Aconnect\u0028\u0029\u007D\u0020both\u0020use,\u0020without\u0020opening\u0020a\u0020socket.",
+            "url": "classes/Axiam-Sdk-Amqp-AmqpsConnection.html#method_config"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Amqp\\AuthzDecision",
             "name": "AuthzDecision",
@@ -303,7 +498,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Amqp\\Consumer\u003A\u003Aconsume\u0028\u0029",
             "name": "consume",
-            "summary": "",
+            "summary": "Connects\u0020over\u0020TLS\u0020and\u0020consumes\u0020\u0060\u0024queue\u0060\u0020until\u0020the\u0020connection\u0020ends.",
             "url": "classes/Axiam-Sdk-Amqp-Consumer.html#method_consume"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Amqp\\Consumer\u003A\u003AverifyAndDispatch\u0028\u0029",
@@ -1796,6 +1991,26 @@ Search.appendIndex(
             "summary": "\u0060POST\u0020\/api\/v1\/auth\/mfa\/confirm\u0060\u0020\u0028CONTRACT.md\u0020\u00A725.1\u0029\u0020\u2014\u0020activate\u0020the\u0020factor\n\u007B\u0040see\u0020self\u003A\u003AmfaEnroll\u0028\u0029\u007D\u0020offered.\u0020Returns\u0020whether\u0020MFA\u0020is\u0020now\u0020enabled.",
             "url": "classes/Axiam-Sdk-AxiamClient.html#method_mfaConfirm"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AlistMyProviderLinks\u0028\u0029",
+            "name": "listMyProviderLinks",
+            "summary": "\u0060GET\u0020\/api\/v1\/users\/me\/federation\u002Dlinks\u0060\u0020\u0028CONTRACT.md\u0020\u00A738\u0029\u0020\u2014\u0020the\u0020providers\u0020linked\u0020to\u0020the\nsigned\u002Din\u0020caller\u0020and\u0020the\u0020providers\u0020still\u0020available\u0020to\u0020link.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_listMyProviderLinks"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AstartProviderLink\u0028\u0029",
+            "name": "startProviderLink",
+            "summary": "\u0060POST\u0020\/api\/v1\/users\/me\/federation\u002Dlinks\/start\u0060\u0020\u0028CONTRACT.md\u0020\u00A738.1\u0020rule\u00201,\u00202,\u002010,\u002011\u0029\u0020\u2014\nbegin\u0020linking\u0020\u0060\u0024federationConfigId\u0060\u0020to\u0020the\u0020signed\u002Din\u0020caller.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_startProviderLink"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AcompleteProviderLink\u0028\u0029",
+            "name": "completeProviderLink",
+            "summary": "\u0060POST\u0020\/api\/v1\/users\/me\/federation\u002Dlinks\/complete\u0060\u0020\u0028CONTRACT.md\u0020\u00A738.1\u0029\u0020\u2014\u0020finish\u0020a\u0020link\u0020at\nthe\u0020\u0060redirect_uri\u0060\u0020callback,\u0020with\u0020the\u0020\u0060state\u0060\u0020\u007B\u0040see\u0020self\u003A\u003AstartProviderLink\u0028\u0029\u007D\u0020returned\u0020and\nthe\u0020provider\u0027s\u0020\u0060code\u0060.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_completeProviderLink"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AunlinkProvider\u0028\u0029",
+            "name": "unlinkProvider",
+            "summary": "\u0060DELETE\u0020\/api\/v1\/users\/me\/federation\u002Dlinks\/\u007Blink_id\u007D\u0060\u0020\u0028CONTRACT.md\u0020\u00A738\u0029\u0020\u2014\u0020remove\u0020one\u0020of\u0020the\ncaller\u0027s\u0020own\u0020provider\u0020links.\u0020The\u0020body\u0020\u0060\u007B\u0022current_password\u0022\u003A\u0020\u2026\u007D\u0060\u0020rides\u0020on\u0020the\u0020\u0060DELETE\u0060.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_unlinkProvider"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AmfaSetupEnroll\u0028\u0029",
             "name": "mfaSetupEnroll",
             "summary": "\u0060POST\u0020\/api\/v1\/auth\/mfa\/setup\/enroll\u0060\u0020\u0028CONTRACT.md\u0020\u00A725.1\u0029\u0020\u2014\u0020start\u0020the\u0020enrolment\u0020a\n\u007B\u0040see\u0020self\u003A\u003Alogin\u0028\u0029\u007D\u0020demanded.",
@@ -2868,7 +3083,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementApi",
             "name": "ManagementApi",
-            "summary": "The\u0020CONTRACT.md\u0020\u00A727\u0020management\u0020surface\u003A\u0020202\u0020operations\u0020across\u002029\u0020namespaces.",
+            "summary": "The\u0020CONTRACT.md\u0020\u00A727\u0020management\u0020surface\u003A\u0020206\u0020operations\u0020across\u002029\u0020namespaces.",
             "url": "classes/Axiam-Sdk-Management-ManagementApi.html"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementApi\u003A\u003A__construct\u0028\u0029",
@@ -3555,6 +3770,146 @@ Search.appendIndex(
             "name": "inherit",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Manifest-RoleBinding.html#property_inherit"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport",
+            "name": "AccountLockReport",
+            "summary": "A\u0020report\u0020filed\u0020by\u0020the\u0020owner\u0020of\u0020an\u0020old\u0020address\u0020through\u0020an\u0020email\u002Dchange\u0020notice\u003A\u0020\u0022this\u0020change\nwas\u0020not\u0020me,\u0020lock\u0020the\u0020account\u0022.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020AccountLockReport.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020AccountLockReport\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003AunknownEnumValue\u0028\u0029",
+            "name": "unknownEnumValue",
+            "summary": "The\u0020string\u0020the\u0020server\u0020sent\u0020for\u0020an\u0020open\u002Denum\u0020member\u0020this\u0020SDK\u0020has\u0020no\u0020name\u0020for,\u0020or\u0020\u0060null\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#method_unknownEnumValue"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024changeId",
+            "name": "changeId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_changeId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024changedAt",
+            "name": "changedAt",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_changedAt"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024id",
+            "name": "id",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_id"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024lockIncomplete",
+            "name": "lockIncomplete",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_lockIncomplete"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024newEmail",
+            "name": "newEmail",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_newEmail"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024oldEmail",
+            "name": "oldEmail",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_oldEmail"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024previousAddressRestored",
+            "name": "previousAddressRestored",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_previousAddressRestored"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024reportedAt",
+            "name": "reportedAt",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_reportedAt"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024status",
+            "name": "status",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_status"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024tenantId",
+            "name": "tenantId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_tenantId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024userId",
+            "name": "userId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_userId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024currentEmail",
+            "name": "currentEmail",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_currentEmail"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024outcome",
+            "name": "outcome",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_outcome"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024resolutionNote",
+            "name": "resolutionNote",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_resolutionNote"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024resolvedAt",
+            "name": "resolvedAt",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_resolvedAt"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024resolvedBy",
+            "name": "resolvedBy",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_resolvedBy"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReportStatus",
+            "name": "AccountLockReportStatus",
+            "summary": "Whether\u0020a\u0020report\u0020still\u0020waits\u0020for\u0020a\u0020reviewer.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReportStatus.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReportStatus\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "Parses\u0020a\u0020wire\u0020value\u0020into\u0020a\u0020AccountLockReportStatus,\u0020mapping\u0020an\u0020unrecognised\u0020one\u0020to\u0020\u007B\u0040see\nself\u003A\u003AUnknown\u007D.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReportStatus.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReportStatus\u003A\u003AtoWire\u0028\u0029",
+            "name": "toWire",
+            "summary": "The\u0020wire\u0020spelling\u0020of\u0020this\u0020case,\u0020for\u0020a\u0020request\u0020body.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReportStatus.html#method_toWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReportStatus\u003A\u003AOpen",
+            "name": "Open",
+            "summary": "The\u0020wire\u0020value\u0020\u0060open\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReportStatus.html#enumcase_Open"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReportStatus\u003A\u003AResolved",
+            "name": "Resolved",
+            "summary": "The\u0020wire\u0020value\u0020\u0060resolved\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReportStatus.html#enumcase_Resolved"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReportStatus\u003A\u003AUnknown",
+            "name": "Unknown",
+            "summary": "A\u0020value\u0020this\u0020SDK\u0027s\u0020copy\u0020of\u0020the\u0020spec\u0020does\u0020not\u0020list\u003B\u0020see\u0020the\u0020type\u0027s\u0020summary.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReportStatus.html#enumcase_Unknown"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AcsEndpoint",
             "name": "AcsEndpoint",
@@ -5155,6 +5510,36 @@ Search.appendIndex(
             "name": "userinfoEndpoint",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-CreateFederationConfigRequest.html#property_userinfoEndpoint"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\CreateFederationLinkInvitationRequest",
+            "name": "CreateFederationLinkInvitationRequest",
+            "summary": "\u0060POST\u0020\/api\/v1\/users\/\u007Buser_id\u007D\/federation\u002Dlink\u002Dinvitations\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-CreateFederationLinkInvitationRequest.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\CreateFederationLinkInvitationRequest\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020CreateFederationLinkInvitationRequest.",
+            "url": "classes/Axiam-Sdk-Management-Models-CreateFederationLinkInvitationRequest.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\CreateFederationLinkInvitationRequest\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020CreateFederationLinkInvitationRequest\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-CreateFederationLinkInvitationRequest.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\CreateFederationLinkInvitationRequest\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-CreateFederationLinkInvitationRequest.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\CreateFederationLinkInvitationRequest\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-CreateFederationLinkInvitationRequest.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\CreateFederationLinkInvitationRequest\u003A\u003A\u0024federationConfigId",
+            "name": "federationConfigId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-CreateFederationLinkInvitationRequest.html#property_federationConfigId"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\CreateGroupRequest",
             "name": "CreateGroupRequest",
@@ -6965,6 +7350,56 @@ Search.appendIndex(
             "name": "userinfoEndpoint",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-FederationConfigResponse.html#property_userinfoEndpoint"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse",
+            "name": "FederationLinkInvitationResponse",
+            "summary": "An\u0020invitation\u0020that\u0020was\u0020mailed.\u0020The\u0020secret\u0020is\u0020never\u0020returned.",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020FederationLinkInvitationResponse.",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020FederationLinkInvitationResponse\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse\u003A\u003A\u0024expiresAt",
+            "name": "expiresAt",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html#property_expiresAt"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse\u003A\u003A\u0024federationConfigId",
+            "name": "federationConfigId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html#property_federationConfigId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse\u003A\u003A\u0024id",
+            "name": "id",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html#property_id"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse\u003A\u003A\u0024mailSent",
+            "name": "mailSent",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html#property_mailSent"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkInvitationResponse\u003A\u003A\u0024userId",
+            "name": "userId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationLinkInvitationResponse.html#property_userId"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationLinkResponse",
             "name": "FederationLinkResponse",
@@ -9256,6 +9691,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-OidcAuthorizeRequest.html#property_redirectUri"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\OidcAuthorizeRequest\u003A\u003A\u0024currentPassword",
+            "name": "currentPassword",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-OidcAuthorizeRequest.html#property_currentPassword"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\OidcAuthorizeRequest\u003A\u003A\u0024state",
             "name": "state",
             "summary": "",
@@ -9285,6 +9725,11 @@ Search.appendIndex(
             "name": "jsonSerialize",
             "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
             "url": "classes/Axiam-Sdk-Management-Models-OidcAuthorizeResponse.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\OidcAuthorizeResponse\u003A\u003A\u0024state",
+            "name": "state",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-OidcAuthorizeResponse.html#property_state"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\OidcAuthorizeResponse\u003A\u003A\u0024url",
             "name": "url",
@@ -9365,6 +9810,11 @@ Search.appendIndex(
             "name": "jsonSerialize",
             "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
             "url": "classes/Axiam-Sdk-Management-Models-OidcCallbackResponse.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\OidcCallbackResponse\u003A\u003A\u0024externalAccount",
+            "name": "externalAccount",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-OidcCallbackResponse.html#property_externalAccount"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\OidcCallbackResponse\u003A\u003A\u0024federationLinkId",
             "name": "federationLinkId",
@@ -14426,6 +14876,121 @@ Search.appendIndex(
             "summary": "A\u0020value\u0020this\u0020SDK\u0027s\u0020copy\u0020of\u0020the\u0020spec\u0020does\u0020not\u0020list\u003B\u0020see\u0020the\u0020type\u0027s\u0020summary.",
             "url": "classes/Axiam-Sdk-Management-Models-UnknownAaguidAction.html#enumcase_Unknown"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockOutcome",
+            "name": "UnlockOutcome",
+            "summary": "Where\u0020the\u0020unlock\u0027s\u0020password\u002Dreset\u0020mail\u0020goes\u003A\u0020the\u0020reviewer\u0027s\u0020decision\u0020\u0028O\u002D7b,\u0020maintainer\ndecision\u0020D\u002Db\u0029,\u0020recorded\u0020on\u0020the\u0020report.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockOutcome.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockOutcome\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "Parses\u0020a\u0020wire\u0020value\u0020into\u0020a\u0020UnlockOutcome,\u0020mapping\u0020an\u0020unrecognised\u0020one\u0020to\u0020\u007B\u0040see\nself\u003A\u003AUnknown\u007D.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockOutcome.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockOutcome\u003A\u003AtoWire\u0028\u0029",
+            "name": "toWire",
+            "summary": "The\u0020wire\u0020spelling\u0020of\u0020this\u0020case,\u0020for\u0020a\u0020request\u0020body.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockOutcome.html#method_toWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockOutcome\u003A\u003ARestorePrevious",
+            "name": "RestorePrevious",
+            "summary": "The\u0020wire\u0020value\u0020\u0060restore_previous\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockOutcome.html#enumcase_RestorePrevious"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockOutcome\u003A\u003ARejectReport",
+            "name": "RejectReport",
+            "summary": "The\u0020wire\u0020value\u0020\u0060reject_report\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockOutcome.html#enumcase_RejectReport"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockOutcome\u003A\u003AUnknown",
+            "name": "Unknown",
+            "summary": "A\u0020value\u0020this\u0020SDK\u0027s\u0020copy\u0020of\u0020the\u0020spec\u0020does\u0020not\u0020list\u003B\u0020see\u0020the\u0020type\u0027s\u0020summary.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockOutcome.html#enumcase_Unknown"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockRequest",
+            "name": "UnlockRequest",
+            "summary": "Body\u0020of\u0020\u0060POST\u0020\/api\/v1\/account\u002Dlock\u002Dreports\/\u007Breport_id\u007D\/unlock\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockRequest.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockRequest\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020UnlockRequest.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockRequest.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockRequest\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020UnlockRequest\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockRequest.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockRequest\u003A\u003AunknownEnumValue\u0028\u0029",
+            "name": "unknownEnumValue",
+            "summary": "The\u0020string\u0020the\u0020server\u0020sent\u0020for\u0020an\u0020open\u002Denum\u0020member\u0020this\u0020SDK\u0020has\u0020no\u0020name\u0020for,\u0020or\u0020\u0060null\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockRequest.html#method_unknownEnumValue"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockRequest\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockRequest.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockRequest\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockRequest.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockRequest\u003A\u003A\u0024outcome",
+            "name": "outcome",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockRequest.html#property_outcome"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockRequest\u003A\u003A\u0024resolutionNote",
+            "name": "resolutionNote",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockRequest.html#property_resolutionNote"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockResponse",
+            "name": "UnlockResponse",
+            "summary": "What\u0020the\u0020unlock\u0020did.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockResponse.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockResponse\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020UnlockResponse.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockResponse.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockResponse\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020UnlockResponse\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockResponse.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockResponse\u003A\u003AunknownEnumValue\u0028\u0029",
+            "name": "unknownEnumValue",
+            "summary": "The\u0020string\u0020the\u0020server\u0020sent\u0020for\u0020an\u0020open\u002Denum\u0020member\u0020this\u0020SDK\u0020has\u0020no\u0020name\u0020for,\u0020or\u0020\u0060null\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockResponse.html#method_unknownEnumValue"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockResponse\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockResponse.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockResponse\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockResponse.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockResponse\u003A\u003A\u0024accountStatus",
+            "name": "accountStatus",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockResponse.html#property_accountStatus"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockResponse\u003A\u003A\u0024passwordResetSent",
+            "name": "passwordResetSent",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockResponse.html#property_passwordResetSent"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UnlockResponse\u003A\u003A\u0024report",
+            "name": "report",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UnlockResponse.html#property_report"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UpdateDirectoryConfig",
             "name": "UpdateDirectoryConfig",
             "summary": "\u0060PATCH\u0020\/api\/v1\/tenants\/\u007Btenant_id\u007D\/directory\u0060\u0020\u2014\u0020a\u0020\u002A\u002Asparse\u002A\u002A\u0020update.\u0020Every\u0020member\u0020optional\u003A\nabsent\u0020leaves\u0020the\u0020stored\u0020value,\u0020and\u0020for\u0020the\u0020two\u0020nullable\u0020members\u0020an\u0020explicit\u0020\u0060null\u0060\u0020clears\nit.",
@@ -15326,6 +15891,11 @@ Search.appendIndex(
             "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
             "url": "classes/Axiam-Sdk-Management-Models-UpdateUserRequest.html#method_jsonSerialize"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UpdateUserRequest\u003A\u003A\u0024currentPassword",
+            "name": "currentPassword",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UpdateUserRequest.html#property_currentPassword"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UpdateUserRequest\u003A\u003A\u0024email",
             "name": "email",
             "summary": "",
@@ -15565,6 +16135,101 @@ Search.appendIndex(
             "name": "lockedUntil",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-UserResponse.html#property_lockedUntil"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment",
+            "name": "UserRoleAssignment",
+            "summary": "One\u0020row\u0020of\u0020\u0060GET\u0020\/users\/\u007Buser_id\u007D\/roles\u0060\u003A\u0020the\u0020assignment\u0020plus\u0020its\u0020origin.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020UserRoleAssignment.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020UserRoleAssignment\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003AunknownEnumValue\u0028\u0029",
+            "name": "unknownEnumValue",
+            "summary": "The\u0020string\u0020the\u0020server\u0020sent\u0020for\u0020an\u0020open\u002Denum\u0020member\u0020this\u0020SDK\u0020has\u0020no\u0020name\u0020for,\u0020or\u0020\u0060null\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#method_unknownEnumValue"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003A\u0024role",
+            "name": "role",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#property_role"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003A\u0024source",
+            "name": "source",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#property_source"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003A\u0024inherit",
+            "name": "inherit",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#property_inherit"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003A\u0024resourceId",
+            "name": "resourceId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#property_resourceId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003A\u0024tenantScope",
+            "name": "tenantScope",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#property_tenantScope"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003A\u0024groupId",
+            "name": "groupId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#property_groupId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleAssignment\u003A\u003A\u0024groupName",
+            "name": "groupName",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleAssignment.html#property_groupName"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleSource",
+            "name": "UserRoleSource",
+            "summary": "Where\u0020a\u0020user\u0027s\u0020role\u0020assignment\u0020comes\u0020from.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleSource.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleSource\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "Parses\u0020a\u0020wire\u0020value\u0020into\u0020a\u0020UserRoleSource,\u0020mapping\u0020an\u0020unrecognised\u0020one\u0020to\u0020\u007B\u0040see\nself\u003A\u003AUnknown\u007D.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleSource.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleSource\u003A\u003AtoWire\u0028\u0029",
+            "name": "toWire",
+            "summary": "The\u0020wire\u0020spelling\u0020of\u0020this\u0020case,\u0020for\u0020a\u0020request\u0020body.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleSource.html#method_toWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleSource\u003A\u003ADirect",
+            "name": "Direct",
+            "summary": "The\u0020wire\u0020value\u0020\u0060direct\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleSource.html#enumcase_Direct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleSource\u003A\u003AGroup",
+            "name": "Group",
+            "summary": "The\u0020wire\u0020value\u0020\u0060group\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleSource.html#enumcase_Group"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserRoleSource\u003A\u003AUnknown",
+            "name": "Unknown",
+            "summary": "A\u0020value\u0020this\u0020SDK\u0027s\u0020copy\u0020of\u0020the\u0020spec\u0020does\u0020not\u0020list\u003B\u0020see\u0020the\u0020type\u0027s\u0020summary.",
+            "url": "classes/Axiam-Sdk-Management-Models-UserRoleSource.html#enumcase_Unknown"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UserStatus",
             "name": "UserStatus",
@@ -16745,6 +17410,26 @@ Search.appendIndex(
             "name": "listSessions",
             "summary": "\u0060GET\u0020\/api\/v1\/users\/\u007Buser_id\u007D\/sessions\u0060",
             "url": "classes/Axiam-Sdk-Management-UsersApi.html#method_listSessions"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\UsersApi\u003A\u003AlistLockReports\u0028\u0029",
+            "name": "listLockReports",
+            "summary": "\u0060GET\u0020\/api\/v1\/account\u002Dlock\u002Dreports\u0060",
+            "url": "classes/Axiam-Sdk-Management-UsersApi.html#method_listLockReports"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\UsersApi\u003A\u003AgetLockReport\u0028\u0029",
+            "name": "getLockReport",
+            "summary": "\u0060GET\u0020\/api\/v1\/account\u002Dlock\u002Dreports\/\u007Breport_id\u007D\u0060",
+            "url": "classes/Axiam-Sdk-Management-UsersApi.html#method_getLockReport"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\UsersApi\u003A\u003AresolveLockReport\u0028\u0029",
+            "name": "resolveLockReport",
+            "summary": "\u0060POST\u0020\/api\/v1\/account\u002Dlock\u002Dreports\/\u007Breport_id\u007D\/unlock\u0060",
+            "url": "classes/Axiam-Sdk-Management-UsersApi.html#method_resolveLockReport"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\UsersApi\u003A\u003AinviteProviderLink\u0028\u0029",
+            "name": "inviteProviderLink",
+            "summary": "\u0060POST\u0020\/api\/v1\/users\/\u007Buser_id\u007D\/federation\u002Dlink\u002Dinvitations\u0060",
+            "url": "classes/Axiam-Sdk-Management-UsersApi.html#method_inviteProviderLink"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ValidationError",
             "name": "ValidationError",
@@ -18913,8 +19598,18 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Opaque\\OpaqueLibrary\u003A\u003AcandidatePaths\u0028\u0029",
             "name": "candidatePaths",
-            "summary": "Where\u0020to\u0020look,\u0020most\u0020specific\u0020first.",
+            "summary": "The\u0020exact\u0020strings\u0020\u007B\u0040see\u0020load\u0028\u0029\u007D\u0020may\u0020hand\u0020to\u0020\u0060FFI\u003A\u003Acdef\u0060,\u0020in\u0020order,\u0020for\u0020this\u0020host.",
             "url": "classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_candidatePaths"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Opaque\\OpaqueLibrary\u003A\u003AcandidatePathsFor\u0028\u0029",
+            "name": "candidatePathsFor",
+            "summary": "The\u0020candidate\u0020rule,\u0020with\u0020the\u0020platform\u0020injectable\u0020\u0028SB\u002D31,\u0020audit\u0020lead\u0020N26\u0029.",
+            "url": "classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_candidatePathsFor"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Opaque\\OpaqueLibrary\u003A\u003AldLibraryPathIsSafe\u0028\u0029",
+            "name": "ldLibraryPathIsSafe",
+            "summary": "Whether\u0020every\u0020element\u0020of\u0020an\u0020\u0060LD_LIBRARY_PATH\u0060\u0020value\u0020is\u0020absolute.\u0020An\u0020empty\u0020element\u0020\u0028\u0060a\u003A\u003Ab\u0060,\na\u0020leading\u0020or\u0020trailing\u0020\u0060\u003A\u0060\u0029\u0020is\u0020read\u0020as\u0020the\u0020working\u0020directory\u0020and\u0020a\u0020relative\u0020one\u0020resolves\nagainst\u0020it.\u0020Unset\u0020or\u0020empty\u0020has\u0020no\u0020elements,\u0020which\u0020is\u0020safe.",
+            "url": "classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#method_ldLibraryPathIsSafe"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Opaque\\OpaqueLibrary\u003A\u003Arequire\u0028\u0029",
             "name": "require",
@@ -18933,7 +19628,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Opaque\\OpaqueLibrary\u003A\u003APATH_ENV",
             "name": "PATH_ENV",
-            "summary": "Overrides\u0020the\u0020search\u003A\u0020an\u0020absolute\u0020path\u0020to\u0020the\u0020shared\u0020library.",
+            "summary": "Overrides\u0020the\u0020search\u003A\u0020an\u0020absolute\u0020path\u0020to\u0020the\u0020shared\u0020library.\u0020A\u0020relative\u0020one\u0020is\u0020refused.",
             "url": "classes/Axiam-Sdk-Opaque-OpaqueLibrary.html#constant_PATH_ENV"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Opaque\\OpaqueMode",

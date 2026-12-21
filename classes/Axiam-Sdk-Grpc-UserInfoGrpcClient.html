@@ -115,6 +115,9 @@
         </div>
     
     
+            <span class="phpdocumentor-element__extends">
+            uses
+                            <abbr title="\Axiam\Sdk\Grpc\GrpcUnaryTransport">GrpcUnaryTransport</abbr>                    </span>
     </h2>
 
 <div class="phpdocumentor-label-line">
@@ -127,7 +130,7 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Grpc/UserInfoGrpcClient.php"><a href="files/src-grpc-userinfogrpcclient.html"><abbr title="src/Grpc/UserInfoGrpcClient.php">UserInfoGrpcClient.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">59</span>
+    <span class="phpdocumentor-element-found-in__line">56</span>
 
     </aside>
 
@@ -156,7 +159,7 @@ committed message stubs in <abbr title="\Axiam\Sdk\Grpc\Gen">Gen</abbr>.</p>
 <p>§1.1.4 (refresh): this class NEVER re-implements token refresh. <code class="prettyprint">$tokenAccessor</code> is a
 non-blocking closure that reads the CURRENT access token live (the exact same &quot;read
 live, never cache a second copy&quot; discipline <a href="classes/Axiam-Sdk-Session.html#method_accessToken"><abbr title="\Axiam\Sdk\Session::accessToken()">Session::accessToken()</abbr></a>
-follows for REST). On an UNAUTHENTICATED gRPC status it surfaces <a href="classes/Axiam-Sdk-Core-AuthError.html"><abbr title="\Axiam\Sdk\Core\AuthError">AuthError</abbr></a> and
+follows for REST). On an UNAUTHENTICATED gRPC status it surfaces <abbr title="\Axiam\Sdk\Grpc\AuthError">AuthError</abbr> and
 lets the caller (<a href="classes/Axiam-Sdk-AuthzDispatcher.html#method_getUserInfo"><abbr title="\Axiam\Sdk\AuthzDispatcher::getUserInfo()">AuthzDispatcher::getUserInfo()</abbr></a>) drive the §9
 single-flight refresh and retry the RPC once — mirroring the REST 401 path exactly.</p>
 <p>§6/D-12: the channel is ALWAYS constructed via <code class="prettyprint">\Grpc\ChannelCredentials::createSsl()</code>
@@ -243,7 +246,7 @@ on the &quot;email&quot;/&quot;profile&quot; token scopes respectively.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Grpc/UserInfoGrpcClient.php"><a href="files/src-grpc-userinfogrpcclient.html"><abbr title="src/Grpc/UserInfoGrpcClient.php">UserInfoGrpcClient.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">79</span>
+    <span class="phpdocumentor-element-found-in__line">78</span>
 
     </aside>
 
@@ -352,7 +355,7 @@ set by this constructor and cannot be overridden via <code class="prettyprint">$
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Grpc/UserInfoGrpcClient.php"><a href="files/src-grpc-userinfogrpcclient.html"><abbr title="src/Grpc/UserInfoGrpcClient.php">UserInfoGrpcClient.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">108</span>
+    <span class="phpdocumentor-element-found-in__line">97</span>
 
     </aside>
 
