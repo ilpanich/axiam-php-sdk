@@ -43,14 +43,14 @@ final class ManagementSparseBodiesGeneratedTest extends ManagementTestCase
         self::assertSame(['metadata'], array_keys($rendered));
     }
 
-    /** `UpdateUserRequest`: naming only `email` sends only `email`. */
+    /** `UpdateUserRequest`: naming only `current_password` sends only `current_password`. */
     public function testUpdateUserRequestOmitsWhatYouDidNotName(): void
     {
-        $body = new Models\UpdateUserRequest(email: 'example');
+        $body = new Models\UpdateUserRequest(currentPassword: new \Axiam\Sdk\Core\Sensitive('s3cret'));
 
         $rendered = $body->toArray();
 
-        self::assertSame(['email'], array_keys($rendered));
+        self::assertSame(['current_password'], array_keys($rendered));
     }
 
     /** `UpdateGroup`: naming only `description` sends only `description`. */

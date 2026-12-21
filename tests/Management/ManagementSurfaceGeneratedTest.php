@@ -12,7 +12,7 @@ use Axiam\Sdk\Management\Models;
 use Axiam\Sdk\Management\Page;
 
 /**
- * One case per CONTRACT.md §27 operation — all 202 of them.
+ * One case per CONTRACT.md §27 operation — all 206 of them.
  *
  * Each asserts three things about one operation: it issues the METHOD the registry names,
  * against the PATH the registry names, and — where the operation returns a body — that every
@@ -449,6 +449,9 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'tenant_scope' => [
                     '11111111-1111-4111-8111-111111111111',
                 ],
+                'group_id' => '11111111-1111-4111-8111-111111111111',
+                'group_name' => 'example',
+                'source' => 'direct',
             ],
         ];
         $client = $this->signedInClient(200, $mounted);
@@ -491,6 +494,135 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
         self::assertIsArray($result);
         self::assertCount(1, $result);
         $this->assertDecodedEveryField($mounted[0], $result[0]);
+    }
+
+    /** `GET /api/v1/account-lock-reports` — the `users.list_lock_reports` operation. */
+    public function testUsersListLockReportsReachesItsRoute(): void
+    {
+        $mounted = [
+            'items' => [
+                [
+                    'change_id' => '11111111-1111-4111-8111-111111111111',
+                    'changed_at' => '2026-08-26T00:00:00Z',
+                    'current_email' => 'example',
+                    'id' => '11111111-1111-4111-8111-111111111111',
+                    'lock_incomplete' => true,
+                    'new_email' => 'example',
+                    'old_email' => 'example',
+                    'outcome' => 'restore_previous',
+                    'previous_address_restored' => true,
+                    'reported_at' => '2026-08-26T00:00:00Z',
+                    'resolution_note' => 'example',
+                    'resolved_at' => '2026-08-26T00:00:00Z',
+                    'resolved_by' => '11111111-1111-4111-8111-111111111111',
+                    'status' => 'open',
+                    'tenant_id' => '11111111-1111-4111-8111-111111111111',
+                    'user_id' => '11111111-1111-4111-8111-111111111111',
+                ],
+            ],
+            'total' => 1,
+            'offset' => 0,
+            'limit' => 50,
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->users()->listLockReports();
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('/api/v1/account-lock-reports', $request->getUri()->getPath());
+        self::assertInstanceOf(Page::class, $result);
+        self::assertSame(1, $result->total);
+        self::assertCount(1, $result->items);
+        $this->assertDecodedEveryField($mounted['items'][0], $result->items[0]);
+    }
+
+    /** `GET /api/v1/account-lock-reports/{report_id}` — the `users.get_lock_report` operation. */
+    public function testUsersGetLockReportReachesItsRoute(): void
+    {
+        $mounted = [
+            'change_id' => '11111111-1111-4111-8111-111111111111',
+            'changed_at' => '2026-08-26T00:00:00Z',
+            'current_email' => 'example',
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'lock_incomplete' => true,
+            'new_email' => 'example',
+            'old_email' => 'example',
+            'outcome' => 'restore_previous',
+            'previous_address_restored' => true,
+            'reported_at' => '2026-08-26T00:00:00Z',
+            'resolution_note' => 'example',
+            'resolved_at' => '2026-08-26T00:00:00Z',
+            'resolved_by' => '11111111-1111-4111-8111-111111111111',
+            'status' => 'open',
+            'tenant_id' => '11111111-1111-4111-8111-111111111111',
+            'user_id' => '11111111-1111-4111-8111-111111111111',
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->users()->getLockReport('11111111-1111-4111-8111-111111111111');
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('/api/v1/account-lock-reports/11111111-1111-4111-8111-111111111111', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
+    }
+
+    /**
+     * `POST /api/v1/account-lock-reports/{report_id}/unlock` — the `users.resolve_lock_report`
+     * operation.
+     */
+    public function testUsersResolveLockReportReachesItsRoute(): void
+    {
+        $mounted = [
+            'account_status' => 'Active',
+            'password_reset_sent' => true,
+            'report' => [
+                'change_id' => '11111111-1111-4111-8111-111111111111',
+                'changed_at' => '2026-08-26T00:00:00Z',
+                'current_email' => 'example',
+                'id' => '11111111-1111-4111-8111-111111111111',
+                'lock_incomplete' => true,
+                'new_email' => 'example',
+                'old_email' => 'example',
+                'outcome' => 'restore_previous',
+                'previous_address_restored' => true,
+                'reported_at' => '2026-08-26T00:00:00Z',
+                'resolution_note' => 'example',
+                'resolved_at' => '2026-08-26T00:00:00Z',
+                'resolved_by' => '11111111-1111-4111-8111-111111111111',
+                'status' => 'open',
+                'tenant_id' => '11111111-1111-4111-8111-111111111111',
+                'user_id' => '11111111-1111-4111-8111-111111111111',
+            ],
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->users()->resolveLockReport('11111111-1111-4111-8111-111111111111', new Models\UnlockRequest(Models\UnlockOutcome::RestorePrevious));
+
+        $request = $this->lastRequest();
+        self::assertSame('POST', $request->getMethod());
+        self::assertSame('/api/v1/account-lock-reports/11111111-1111-4111-8111-111111111111/unlock', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
+    }
+
+    /**
+     * `POST /api/v1/users/{user_id}/federation-link-invitations` — the
+     * `users.invite_provider_link` operation.
+     */
+    public function testUsersInviteProviderLinkReachesItsRoute(): void
+    {
+        $mounted = [
+            'expires_at' => '2026-08-26T00:00:00Z',
+            'federation_config_id' => '11111111-1111-4111-8111-111111111111',
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'mail_sent' => true,
+            'user_id' => '11111111-1111-4111-8111-111111111111',
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->users()->inviteProviderLink('11111111-1111-4111-8111-111111111111', new Models\CreateFederationLinkInvitationRequest('11111111-1111-4111-8111-111111111111'));
+
+        $request = $this->lastRequest();
+        self::assertSame('POST', $request->getMethod());
+        self::assertSame('/api/v1/users/11111111-1111-4111-8111-111111111111/federation-link-invitations', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
     }
 
     /** `GET /api/v1/groups` — the `groups.list` operation. */
@@ -2994,10 +3126,11 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
     public function testFederationOidcAuthorizeReachesItsRoute(): void
     {
         $mounted = [
+            'state' => 'example',
             'url' => 'example',
         ];
         $client = $this->signedInClient(200, $mounted);
-        $result = $client->management()->federation()->oidcAuthorize(new Models\OidcAuthorizeRequest('11111111-1111-4111-8111-111111111111', 'example', 'example', 'example'));
+        $result = $client->management()->federation()->oidcAuthorize(new Models\OidcAuthorizeRequest('11111111-1111-4111-8111-111111111111', 'example', 'example'));
 
         $request = $this->lastRequest();
         self::assertSame('POST', $request->getMethod());
@@ -3009,6 +3142,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
     public function testFederationOidcCallbackReachesItsRoute(): void
     {
         $mounted = [
+            'external_account' => 'example',
             'federation_link_id' => '11111111-1111-4111-8111-111111111111',
             'newly_provisioned' => true,
             'user_id' => '11111111-1111-4111-8111-111111111111',
@@ -5798,10 +5932,10 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
     }
 
     /**
-     * §27.9: all 202 registry operations are covered by a case above.
+     * §27.9: all 206 registry operations are covered by a case above.
      *
-     * Counted reflectively rather than written as a literal on both sides — `assertSame(202,
-     * 202)` is a tautology, and a case removed by a bad regeneration would still pass it.
+     * Counted reflectively rather than written as a literal on both sides — `assertSame(206,
+     * 206)` is a tautology, and a case removed by a bad regeneration would still pass it.
      */
     public function testEveryRegistryOperationHasACase(): void
     {
@@ -5811,6 +5945,6 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             static fn (\ReflectionMethod $m): bool => str_ends_with($m->getName(), 'ReachesItsRoute'),
         );
 
-        self::assertCount(202, $cases);
+        self::assertCount(206, $cases);
     }
 }

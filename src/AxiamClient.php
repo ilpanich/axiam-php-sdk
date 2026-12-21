@@ -11,6 +11,9 @@ use Axiam\Sdk\Account\MfaEnrollment;
 use Axiam\Sdk\Account\PasswordResetConfirmation;
 use Axiam\Sdk\Account\PasswordResetContext;
 use Axiam\Sdk\Account\PasswordResetRequest;
+use Axiam\Sdk\Account\MyProviderLinks;
+use Axiam\Sdk\Account\ProviderLinkResult;
+use Axiam\Sdk\Account\ProviderLinkStart;
 use Axiam\Sdk\Webauthn\WebauthnChallenge;
 use Axiam\Sdk\Webauthn\WebauthnCredential;
 use Axiam\Sdk\Webauthn\WebauthnLoginResult;
@@ -142,6 +145,7 @@ final class AxiamClient
 
     private const MFA_ENROLL_PATH = '/api/v1/auth/mfa/enroll';
     private const MFA_CONFIRM_PATH = '/api/v1/auth/mfa/confirm';
+    private const FEDERATION_LINKS_PATH = '/api/v1/users/me/federation-links';
     private const MFA_SETUP_ENROLL_PATH = '/api/v1/auth/mfa/setup/enroll';
     private const MFA_SETUP_CONFIRM_PATH = '/api/v1/auth/mfa/setup/confirm';
     private const VERIFY_EMAIL_PATH = '/api/v1/auth/verify-email';
@@ -3072,11 +3076,20 @@ final class AxiamClient
     /**
      * `POST /api/v1/auth/mfa/confirm` (CONTRACT.md §25.1) — activate the factor
      * {@see self::mfaEnroll()} offered. Returns whether MFA is now enabled.
+     *
+     * `$currentPassword` (CONTRACT.md §5.2 rule 4) is the caller's own password, sent as
+     * `current_password` only when given. The server requires it once the account already has a
+     * confirmed factor (`400 validation_error` without it, `401` when wrong — and a wrong one
+     * counts toward lockout). This request is never re-sent after that `401`.
      */
-    public function mfaConfirm(string $totpCode): bool
+    public function mfaConfirm(string $totpCode, Sensitive|string|null $currentPassword = null): bool
     {
         $this->ensureOpen();
-        $http = $this->postAllowingErrorStatus(self::MFA_CONFIRM_PATH, ['totp_code' => $totpCode]);
+        $body = ['totp_code' => $totpCode];
+        if ($currentPassword !== null) {
+            $body['current_password'] = $this->reveal($currentPassword);
+        }
+        $http = $this->postAllowingErrorStatus(self::MFA_CONFIRM_PATH, $body);
         if ($http->getStatusCode() !== 200) {
             throw ErrorMapper::fromResponse($http, 'mfaConfirm failed');
         }
@@ -3084,6 +3097,170 @@ final class AxiamClient
         $wire = json_decode((string) $http->getBody(), true);
 
         return is_array($wire) && ($wire['mfa_enabled'] ?? false) === true;
+    }
+
+    // ------------------------------------------------------------------
+    // §38 Linking a sign-in provider to an existing account
+    // ------------------------------------------------------------------
+
+    /**
+     * `GET /api/v1/users/me/federation-links` (CONTRACT.md §38) — the providers linked to the
+     * signed-in caller and the providers still available to link.
+     *
+     * Every §38 operation needs the token of a **console sign-in** ({@see self::login()} and the
+     * other first-party sign-ins). A token minted for an OAuth2 client — from the §12, §14, §33
+     * or §37 flows, a native sign-in's included — is refused `403` ({@see AuthzError}); this
+     * SDK does not try another credential it holds. An app that signed its user in with §37
+     * cannot link a second provider here: it sends the user to the AXIAM console (§38.1 rule 9).
+     *
+     * @throws AuthError no session (raised with no wire call), or `401`
+     * @throws \Axiam\Sdk\Core\AuthzError `403`
+     */
+    public function listMyProviderLinks(): MyProviderLinks
+    {
+        $this->ensureOpen();
+        $this->requireLinkSession('listMyProviderLinks');
+
+        return MyProviderLinks::fromWire(
+            $this->federationLinkCall('GET', self::FEDERATION_LINKS_PATH, null, 'listMyProviderLinks'),
+        );
+    }
+
+    /**
+     * `POST /api/v1/users/me/federation-links/start` (CONTRACT.md §38.1 rule 1, 2, 10, 11) —
+     * begin linking `$federationConfigId` to the signed-in caller.
+     *
+     * The application sends the browser to the returned `authorizeUrl`; the SDK neither opens it,
+     * follows a redirect, nor generates PKCE or a nonce. `$redirectUri` must be on the
+     * deployment's SPA origin list and is passed verbatim, unvalidated. `$currentPassword` is the
+     * caller's own password (a directory account's is verified by the server against its
+     * directory); `$invitationToken` is the token from an administrator's invitation.
+     *
+     * The response sets the `__Host-axiam_fed_bind` cookie in THIS client's cookie jar and
+     * {@see self::completeProviderLink()} is refused `401` without it: start and complete one link
+     * through the same `AxiamClient`. The request is not retried and not re-sent by the §9 guard
+     * (it does not pass through it). Console sign-in only, see {@see self::listMyProviderLinks()}.
+     *
+     * @throws NetworkError `400` (a {@see \Axiam\Sdk\Management\ValidationError}) or `429`
+     * @throws AuthError `401` (wrong password)
+     * @throws \Axiam\Sdk\Core\AuthzError `403`; `404` is a {@see \Axiam\Sdk\Management\NotFoundError}
+     */
+    public function startProviderLink(
+        string $federationConfigId,
+        string $redirectUri,
+        Sensitive|string $currentPassword,
+        Sensitive|string|null $invitationToken = null,
+    ): ProviderLinkStart {
+        $this->ensureOpen();
+        $this->requireLinkSession('startProviderLink');
+
+        $body = [
+            'federation_config_id' => $federationConfigId,
+            'redirect_uri' => $redirectUri,
+            'current_password' => $this->reveal($currentPassword),
+        ];
+        if ($invitationToken !== null) {
+            $body['invitation_token'] = $this->reveal($invitationToken);
+        }
+
+        return ProviderLinkStart::fromWire(
+            $this->federationLinkCall('POST', self::FEDERATION_LINKS_PATH . '/start', $body, 'startProviderLink'),
+        );
+    }
+
+    /**
+     * `POST /api/v1/users/me/federation-links/complete` (CONTRACT.md §38.1) — finish a link at
+     * the `redirect_uri` callback, with the `state` {@see self::startProviderLink()} returned and
+     * the provider's `code`.
+     *
+     * Must run on the client that started the link: the binding cookie is in its jar (rule 10).
+     * `already_linked: true` is a success; the result's `link->externalAccount` is what the
+     * person should be shown (rule 13). A `409` (the identity belongs to another account) is not
+     * turned into an unlink and re-link.
+     *
+     * @throws AuthError `401`, including a missing binding cookie, a spent, foreign or expired state
+     * @throws \Axiam\Sdk\Core\AuthzError `403` or `409` ({@see \Axiam\Sdk\Management\ConflictError})
+     */
+    public function completeProviderLink(string $state, Sensitive|string $code): ProviderLinkResult
+    {
+        $this->ensureOpen();
+        $this->requireLinkSession('completeProviderLink');
+
+        return ProviderLinkResult::fromWire($this->federationLinkCall(
+            'POST',
+            self::FEDERATION_LINKS_PATH . '/complete',
+            ['state' => $state, 'code' => $this->reveal($code)],
+            'completeProviderLink',
+        ));
+    }
+
+    /**
+     * `DELETE /api/v1/users/me/federation-links/{link_id}` (CONTRACT.md §38) — remove one of the
+     * caller's own provider links. The body `{"current_password": …}` rides on the `DELETE`.
+     *
+     * A `409` means the unlink would remove the account's last way in. Never retried.
+     *
+     * @throws NetworkError `400`
+     * @throws AuthError `401` (wrong password)
+     * @throws \Axiam\Sdk\Core\AuthzError `403` or `409`; `404` is a {@see \Axiam\Sdk\Management\NotFoundError}
+     */
+    public function unlinkProvider(string $linkId, Sensitive|string $currentPassword): void
+    {
+        $this->ensureOpen();
+        $this->requireLinkSession('unlinkProvider');
+        if (preg_match(self::UUID_RE, $linkId) !== 1) {
+            throw NetworkError::fromMessage('unlinkProvider: the link id is not a UUID');
+        }
+
+        $this->federationLinkCall(
+            'DELETE',
+            self::FEDERATION_LINKS_PATH . '/' . $linkId,
+            ['current_password' => $this->reveal($currentPassword)],
+            'unlinkProvider',
+        );
+    }
+
+    /**
+     * The one request path of the §38 operations: the shared cookie-jar client (so the binding
+     * cookie is stored on start and sent on complete), exactly one attempt, no refresh, and every
+     * non-2xx mapped once through the §27 mapper (§38.2). The context string names the
+     * operation only — never a request field.
+     *
+     * @param array<string,mixed>|null $body
+     * @return array<string,mixed>
+     */
+    private function federationLinkCall(string $method, string $path, ?array $body, string $operation): array
+    {
+        $options = ['http_errors' => false];
+        if ($body !== null) {
+            $options['json'] = $body;
+        }
+
+        try {
+            $http = $this->plainHttp->request($method, $path, $options);
+        } catch (GuzzleException $e) {
+            throw NetworkError::fromException($e, $operation . ' failed');
+        }
+
+        $status = $http->getStatusCode();
+        if ($status < 200 || $status >= 300) {
+            throw \Axiam\Sdk\Management\ManagementErrorMapper::fromResponse($http, $operation . ' failed');
+        }
+
+        $wire = json_decode((string) $http->getBody(), true);
+
+        return is_array($wire) ? $wire : [];
+    }
+
+    /** §38: every operation needs a signed-in caller; refused client-side, with no wire call, without one. */
+    private function requireLinkSession(string $operation): void
+    {
+        if ($this->session->accessToken() === null) {
+            throw new AuthError(sprintf(
+                '%s requires a console sign-in (CONTRACT.md §38.1 rule 9): sign in with login() first.',
+                $operation,
+            ));
+        }
     }
 
     /**
@@ -3357,20 +3534,30 @@ final class AxiamClient
      * Credential Manager relayed by a mobile client. It reaches the wire byte for byte,
      * because re-encoding a signed buffer is three chances to corrupt it in service of
      * nothing.
+     *
+     * `$currentPassword` (CONTRACT.md §5.2 rule 4) is the caller's own password, sent as
+     * `current_password` only when given. The server requires it when the account already has a
+     * confirmed factor (`400 validation_error` without it, `401` when wrong, counted toward
+     * lockout); this request is never re-sent after that `401`.
      */
     public function webauthnRegisterFinish(
         Sensitive|string $stateToken,
         string $credentialName,
         string $response,
+        Sensitive|string|null $currentPassword = null,
     ): WebauthnCredential {
         $this->ensureOpen();
         $this->requireWebauthnSession('webauthnRegisterFinish');
 
+        $extra = ['credential_name' => $credentialName];
+        if ($currentPassword !== null) {
+            $extra['current_password'] = $this->reveal($currentPassword);
+        }
         $body = $this->webauthnFinishBody(
             $stateToken,
             $response,
             'webauthnRegisterFinish',
-            ['credential_name' => $credentialName],
+            $extra,
         );
 
         $http = $this->postRawJson(self::WEBAUTHN_REGISTER_FINISH_PATH, $body);

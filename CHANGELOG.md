@@ -7,8 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Contract 1.74 (§34.18, §27.16, §38): the browser provider-link operations on `AxiamClient`
+  (`listMyProviderLinks`, `startProviderLink`, `completeProviderLink`, `unlinkProvider`) and the models
+  `MyProviderLinks`, `LinkedProvider`, `LinkableProvider`, `ProviderLinkStart`, `ProviderLinkResult`; management
+  operations `users.list_lock_reports`, `get_lock_report`, `resolve_lock_report` and `invite_provider_link`
+  (206 operations); optional `current_password` on `mfaConfirm`, `webauthnRegisterFinish`, `deleteMfaMethod` and
+  `resetMfa`. The native link (§38 row 3, a MAY) is not implemented.
+
 ### Changed
 
+- **Breaking (source), contract 1.74:** `UsersApi::listRoles()` returns `list<UserRoleAssignment>` (the role plus
+  `source`, `groupId`, `groupName`) instead of `list<RoleAssignment>`; `UpdateUserRequest` gains `currentPassword`
+  (a `Sensitive`), which, as the generated constructor orders members alphabetically, is now its FIRST positional
+  parameter — pass named arguments; `OidcAuthorizeResponse` and `OidcCallbackResponse` gain required members
+  (`state`, `externalAccount`). `deleteMfaMethod` and `resetMfa` gain an optional trailing `$currentPassword`.
+- Contract 1.74: re-vendored `CONTRACT.md`, `openapi.json` and `management-registry.json`.
+- Contract 1.74 (U-5): a sign-in refused for the account's status is `401` "invalid credentials"; a caller that
+  matched the old "account is locked" or "inactive" text must branch on the `AuthError` type instead.
 - Contract 1.73: re-vendored `CONTRACT.md`, which adds §6.3, the TLS 1.3 minimum (below, §34.17).
 - Contract 1.72: re-vendored `CONTRACT.md`. §12.8 now binds the Go SDK's login glue; no new rule, no
   new operation. §8b's PHP row now names the amqps-enforcing `Consumer::consume` and

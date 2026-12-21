@@ -176,6 +176,12 @@ PRECHECKS: dict[str, str] = {
 
 # The request body the generated surface test sends to a PRECHECKS operation: the
 # required-fields-only fixture every other operation gets would be refused locally.
+# CONTRACT.md §5.2 rule 4 / §27.16 (d): `DELETE .../mfa-methods/{id}` and `POST .../reset-mfa`
+# declare an `untyped` body in the registry (the spec's nullable `StepUpRequest`). The
+# generated method takes an OPTIONAL `Sensitive $currentPassword` and sends
+# `{"current_password": ...}` only when it is given -- no body and no Content-Type otherwise.
+STEP_UP_OPERATIONS: set[str] = {"users.delete_mfa_method", "users.reset_mfa"}
+
 PRECHECK_FIXTURES: dict[str, str] = {
     "saml.parse_sp_metadata": "Models\\ParseSamlSpMetadata::fromUrl('https://example.test/metadata')",
 }
@@ -1744,6 +1750,15 @@ def query_type(op: dict[str, Any], name: str) -> str:
     return "string"
 
 
+def op_name_of(op: dict[str, Any]) -> str:
+    """The operation's registry key, found by identity."""
+    for nsdef in REGISTRY["namespaces"].values():
+        for name, candidate in nsdef["operations"].items():
+            if candidate is op:
+                return name
+    return ""
+
+
 def operation_params(namespace: str, op: dict[str, Any]) -> list[dict[str, str]]:
     """The generated method's parameter list, required before optional."""
     implicit = implicit_params(namespace, op)
@@ -1771,6 +1786,15 @@ def operation_params(namespace: str, op: dict[str, Any]) -> list[dict[str, str]]
         params.append({
             "name": "body", "decl": model, "doc": model, "kind": "body", "wire": "",
             "required": "1", "text": "the request body",
+        })
+
+    if f"{namespace}.{op_name_of(op)}" in STEP_UP_OPERATIONS:
+        params.append({
+            "name": "currentPassword", "decl": "?\\Axiam\\Sdk\\Core\\Sensitive",
+            "doc": "\\Axiam\\Sdk\\Core\\Sensitive|null", "kind": "stepup", "wire": "current_password",
+            "required": "",
+            "text": "the caller's own current password (§5.2 rule 4); sent as the body "
+                    "`{\"current_password\": ...}` only when given, otherwise no body at all",
         })
 
     if op["paginated"]:
@@ -1915,7 +1939,10 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         f"            {pv},",
         f"            {qv},",
     ]
-    call.append(f"            ${body_param['name']}->toArray()," if body_param else "            null,")
+    if canonical in STEP_UP_OPERATIONS:
+        call.append("            $currentPassword === null ? null : ['current_password' => $currentPassword],")
+    else:
+        call.append(f"            ${body_param['name']}->toArray()," if body_param else "            null,")
     call.append("        );")
 
     if op["response"]["kind"] == "none":
