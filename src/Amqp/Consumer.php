@@ -38,7 +38,8 @@ use Psr\Log\NullLogger;
  *   - any discard (malformed, unsigned, signature, key_version, stale, replay) -> nack WITHOUT
  *     requeue (fail closed, poison-loop risk)
  *   - Handler throws AmqpDropMessage       -> nack WITHOUT requeue (application-declared poison message)
- *   - Handler throws any other \Throwable  -> nack WITH requeue (transient failure, retry)
+ *   - Handler throws any other \Throwable  -> nack WITH requeue (transient failure, retry); the
+ *     nonce is released, so the redelivery is not read as a replay
  *   - Handler completes successfully       -> ack
  *
  * The HMAC is verified over the RECEIVED BYTES (the body with its trailing
@@ -206,6 +207,8 @@ final class Consumer
         } catch (AmqpDropMessage) {
             $nackNoRequeue(); // poison -> no requeue
         } catch (\Throwable) {
+            // Give the nonce back first, or the redelivery is discarded as a replay.
+            $this->replayGuard->forget((string) $outcome['nonce']);
             $nackRequeue(); // transient -> requeue
         }
     }

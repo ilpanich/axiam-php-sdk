@@ -126,6 +126,17 @@ final class ReplayGuard
         return null;
     }
 
+    /**
+     * Releases `$nonce`: its delivery goes back to the broker unprocessed, so the redelivery
+     * must not read as a replay.
+     *
+     * @internal
+     */
+    public function forget(string $nonce): void
+    {
+        unset($this->seen[$nonce]);
+    }
+
     /** @return int Number of nonces currently tracked (test/introspection helper). */
     public function trackedNonceCount(): int
     {
