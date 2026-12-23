@@ -41,6 +41,7 @@ final class Opaque
      */
     public static function startRegistration(string $password): RegistrationExchange
     {
+        self::refuseNul($password);
         $lib = OpaqueLibrary::require();
         $started = $lib->registrationStart($password);
         if ($started === null) {
@@ -61,6 +62,7 @@ final class Opaque
      */
     public static function startLogin(string $password): LoginExchange
     {
+        self::refuseNul($password);
         $lib = OpaqueLibrary::require();
         $started = $lib->loginStart($password);
         if ($started === null) {
@@ -72,6 +74,23 @@ final class Opaque
         [$handle, $ke1] = $started;
 
         return new LoginExchange($lib, $handle, $ke1);
+    }
+
+    /**
+     * Refuses a password with a NUL byte: the C ABI takes NUL-terminated strings and would cut
+     * it there. The error never echoes the password.
+     *
+     * @internal
+     *
+     * @throws NetworkError
+     */
+    public static function refuseNul(string $password): void
+    {
+        if (str_contains($password, "\0")) {
+            throw NetworkError::fromMessage(
+                'OPAQUE: the password contains a NUL character, which is not supported'
+            );
+        }
     }
 
     /**

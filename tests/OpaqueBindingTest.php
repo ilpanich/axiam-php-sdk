@@ -575,4 +575,46 @@ final class OpaqueBindingTest extends TestCase
         self::assertSame('ke1:' . $accented, FakeOpaqueNative::decode($exchange->ke1()));
         $exchange->close();
     }
+
+    // -----------------------------------------------------------------
+    // H-054: the C ABI takes NUL-terminated strings, so a NUL would
+    // silently truncate the password
+    // -----------------------------------------------------------------
+
+    public function testStartRefusesAPasswordWithANul(): void
+    {
+        $secret = $this->password . "\0" . $this->otherPassword;
+
+        foreach ([Opaque::startLogin(...), Opaque::startRegistration(...)] as $start) {
+            try {
+                $start($secret);
+                self::fail('a password with a NUL must be refused');
+            } catch (NetworkError $e) {
+                self::assertStringContainsString('NUL', $e->getMessage());
+                self::assertStringNotContainsString($this->password, $e->getMessage());
+            }
+        }
+        self::assertSame(0, $this->lib->statesAlive());
+    }
+
+    public function testFinishRefusesAPasswordWithANulAndKeepsTheExchange(): void
+    {
+        $exchanges = [
+            [Opaque::startLogin($this->password), self::KE2],
+            [Opaque::startRegistration($this->password), self::REGISTRATION_RESPONSE],
+        ];
+
+        foreach ($exchanges as [$exchange, $reply]) {
+            try {
+                $exchange->finish($this->password . "\0", $reply, self::argon2id());
+                self::fail('a password with a NUL must be refused');
+            } catch (NetworkError $e) {
+                self::assertStringContainsString('NUL', $e->getMessage());
+                self::assertStringNotContainsString($this->password, $e->getMessage());
+            }
+            // The library was not called: the state is still unspent and finishes.
+            self::assertNotSame('', $exchange->finish($this->password, $reply, self::argon2id()));
+        }
+        self::assertSame(0, $this->lib->ksfAlive);
+    }
 }

@@ -31,6 +31,7 @@ final class RegistrationExchange extends OpaqueExchange
         // refused attempt, which is once per login against a misconfigured
         // tenant. Built first, a refusal leaves the exchange intact: `close()`
         // still releases it, and a caller who fixes the parameters can retry.
+        Opaque::refuseNul($password);
         $ksfHandle = $ksf->build($this->lib);
 
         try {
