@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- OPAQUE: reading the library's error message no longer raises a `TypeError`. A wrong password
+  now raises `AuthError`, so the password fallback of an `optional` tenant runs.
+
 ## [1.7.1] - 2026-12-22
 
 ### Changed

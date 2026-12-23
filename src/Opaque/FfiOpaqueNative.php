@@ -96,13 +96,9 @@ final class FfiOpaqueNative implements OpaqueNativeInterface
     /** The library's description of the last failure, borrowed and never freed here. */
     public function lastError(): string
     {
-        $raw = $this->ffi->axiam_opaque_last_error();
-        if ($raw === null) {
-            return '';
-        }
-
-        // Borrowed, not owned: library-allocated and NOT freed here.
-        return FFI::string($raw);
+        // Declared `const char *`, so FFI hands back a PHP string (a copy) or null, never a
+        // CData. The library's own string is borrowed and NOT freed here.
+        return $this->ffi->axiam_opaque_last_error() ?? '';
     }
 
     /** Builds an Argon2id key-stretching handle, or `null` when the parameters are refused. */
