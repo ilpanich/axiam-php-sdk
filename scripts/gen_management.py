@@ -2049,7 +2049,13 @@ def emit_api() -> str:
     )
     manifest_block.append("    public function manifest(): \\Axiam\\Sdk\\Management\\Manifest\\ManifestApi")
     manifest_block.append("    {")
-    manifest_block.append("        return new \\Axiam\\Sdk\\Management\\Manifest\\ManifestApi($this);")
+    manifest_block.append("        return new \\Axiam\\Sdk\\Management\\Manifest\\ManifestApi(")
+    manifest_block.append("            $this,")
+    manifest_block.append("            // One plan or apply: nothing is sent once the session has changed (§9 rule 10).")
+    manifest_block.append(
+        "            fn (): self => new self($this->transport->pinnedToSession(), $this->orgId, $this->tenantId),"
+    )
+    manifest_block.append("        );")
     manifest_block.append("    }")
     accessors = ["\n".join(manifest_block)]
     for namespace, nsdef in REGISTRY["namespaces"].items():

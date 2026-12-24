@@ -35,8 +35,10 @@ final class ManifestApi
     /**
      * @param ManagementApi $management The management surface to read and write through.
      */
-    public function __construct(private readonly ManagementApi $management)
-    {
+    public function __construct(
+        private readonly ManagementApi $management,
+        private readonly ?\Closure $pinned = null,
+    ) {
     }
 
     /**
@@ -55,6 +57,14 @@ final class ManifestApi
      * @throws ManifestException when the manifest is incoherent (checked before any read).
      */
     public function plan(ManagementManifest $manifest): ManagementPlan
+    {
+        // §9 rule 10: one operation of many requests, all under one session.
+        $pinned = $this->pinned === null ? $this : new self(($this->pinned)());
+
+        return $pinned->planPinned($manifest);
+    }
+
+    private function planPinned(ManagementManifest $manifest): ManagementPlan
     {
         // Validate BEFORE any read — a dangling reference or a cycle must be refused
         // with zero wire calls, and ordered()'s side effect (thrown or not) is exactly
@@ -438,6 +448,14 @@ final class ManifestApi
      * @throws ManifestException when the manifest is incoherent (checked before any write).
      */
     public function apply(ManagementManifest $manifest): ApplyReport
+    {
+        // §9 rule 10: one operation of many requests, all under one session.
+        $pinned = $this->pinned === null ? $this : new self(($this->pinned)());
+
+        return $pinned->applyPinned($manifest);
+    }
+
+    private function applyPinned(ManagementManifest $manifest): ApplyReport
     {
         // Validate before any read — see plan()'s identical guard.
         $manifest->ordered();

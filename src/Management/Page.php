@@ -31,6 +31,7 @@ final class Page implements \IteratorAggregate, \Countable
         public readonly array $items,
         public readonly int $total,
         public readonly PageRequest $request,
+        public readonly ?string $session = null,
     ) {
     }
 

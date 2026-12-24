@@ -44,7 +44,11 @@ final class ManagementApi
      */
     public function manifest(): \Axiam\Sdk\Management\Manifest\ManifestApi
     {
-        return new \Axiam\Sdk\Management\Manifest\ManifestApi($this);
+        return new \Axiam\Sdk\Management\Manifest\ManifestApi(
+            $this,
+            // One plan or apply: nothing is sent once the session has changed (§9 rule 10).
+            fn (): self => new self($this->transport->pinnedToSession(), $this->orgId, $this->tenantId),
+        );
     }
 
     /**

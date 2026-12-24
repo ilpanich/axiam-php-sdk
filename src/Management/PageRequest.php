@@ -26,6 +26,7 @@ final class PageRequest
         public readonly int $offset = 0,
         public readonly int $limit = self::DEFAULT_LIMIT,
         public readonly ?string $search = null,
+        public readonly ?string $session = null,
     ) {
     }
 
@@ -45,7 +46,7 @@ final class PageRequest
      */
     public function next(): self
     {
-        return new self($this->offset + $this->limit, $this->limit, $this->search);
+        return new self($this->offset + $this->limit, $this->limit, $this->search, $this->session);
     }
 
     /**
@@ -54,7 +55,7 @@ final class PageRequest
      */
     public function matching(?string $search): self
     {
-        return new self($this->offset, $this->limit, $search);
+        return new self($this->offset, $this->limit, $search, $this->session);
     }
 
     /**
@@ -94,5 +95,15 @@ final class PageRequest
         $trimmed = trim($search);
 
         return $trimmed === '' ? null : $trimmed;
+    }
+
+    /**
+     * This request, sendable only while the session an earlier page was read under lasts.
+     *
+     * @internal Set by {@see ManagementTransport::walk()}.
+     */
+    public function boundTo(?string $session): self
+    {
+        return new self($this->offset, $this->limit, $this->search, $session);
     }
 }

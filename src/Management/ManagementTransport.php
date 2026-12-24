@@ -56,7 +56,23 @@ final class ManagementTransport
         private readonly Session $session,
         private readonly TelemetryDispatcher $telemetry,
         private readonly bool $retryEnabled = true,
+        private readonly ?string $pinned = null,
     ) {
+    }
+
+    /**
+     * A transport for one operation of several requests: it sends none once the session or the
+     * acting tenant has changed (CONTRACT.md §9 rule 10).
+     */
+    public function pinnedToSession(): self
+    {
+        return new self(
+            $this->http,
+            $this->session,
+            $this->telemetry,
+            $this->retryEnabled,
+            $this->pinned ?? $this->session->requestGeneration(),
+        );
     }
 
     /**
@@ -77,7 +93,12 @@ final class ManagementTransport
         array $pathValues = [],
         array $query = [],
         ?array $body = null,
+        ?string $sessionPin = null,
     ): ?array {
+        $sessionPin ??= $this->pinned;
+        if ($sessionPin !== null) {
+            $this->session->assertSameRequestGeneration($sessionPin);
+        }
         $this->requireSession($operation);
 
         $path = self::substitute($pathTemplate, $pathValues);
@@ -137,7 +158,8 @@ final class ManagementTransport
         PageRequest $page,
         callable $decode,
     ): Page {
-        $decoded = $this->send($operation, 'GET', $pathTemplate, $pathValues, $query + $page->toQuery());
+        $generation = $page->session ?? $this->pinned ?? $this->session->requestGeneration();
+        $decoded = $this->send($operation, 'GET', $pathTemplate, $pathValues, $query + $page->toQuery(), sessionPin: $page->session);
 
         $rawItems = $decoded['items'] ?? $decoded['data'] ?? [];
         $items = [];
@@ -151,7 +173,7 @@ final class ManagementTransport
 
         $total = $decoded['total'] ?? $decoded['total_count'] ?? null;
 
-        return new Page($items, \is_int($total) ? $total : \count($items), $page);
+        return new Page($items, \is_int($total) ? $total : \count($items), $page, $generation);
     }
 
     /**
@@ -176,7 +198,8 @@ final class ManagementTransport
             foreach ($page->items as $item) {
                 yield $item;
             }
-            $request = $page->nextRequest();
+            // §9 rule 10: the listing stops once the session it started under is gone.
+            $request = $page->nextRequest()->boundTo($page->session);
         }
     }
 
