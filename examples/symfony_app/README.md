@@ -208,9 +208,10 @@ echo 'AXIAM_SA_CLIENT_ID=<service-account-client-id>' >> .env
 echo 'AXIAM_SA_CLIENT_SECRET=<service-account-secret>' >> .env
 
 symfony server:start
-curl -i http://127.0.0.1:8000/documents/doc-0001
+# The id in the path is the resource's UUID in AXIAM; any other value is refused.
+curl -i http://127.0.0.1:8000/documents/7d1f0c3a-9b2e-4f61-8a45-2c9d6e0b1a77
 # -> 401 AuthError (no token)
-curl -i -H "Authorization: Bearer <valid-access-token>" http://127.0.0.1:8000/documents/doc-0001
+curl -i -H "Authorization: Bearer <valid-access-token>" http://127.0.0.1:8000/documents/7d1f0c3a-9b2e-4f61-8a45-2c9d6e0b1a77
 # -> 200 (allowed) or 403 (denied) depending on the server's RBAC decision
 ```
 

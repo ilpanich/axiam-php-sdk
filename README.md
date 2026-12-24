@@ -655,6 +655,12 @@ the call, so its role must grant `authz:check_as`. In `can:axiam,...`, Laravel r
 a route parameter name (`id`) or a quoted literal (`'read'`, or a quoted resource UUID); an
 unquoted word that is neither arrives empty and is refused.
 
+They answer about that user only. `Gate::forUser($someone)->allows('axiam', ...)`,
+`$someone->can('axiam', ...)` and Symfony's `isGrantedForUser($someone, ...)` are refused without
+a call. The application's own Laravel user still gets answers: the user the Gate itself resolves
+(or a second copy of it, with the same class and `getAuthIdentifier()`), and any user whose
+identifier is the AXIAM user id. For Symfony the same holds for the current token's user.
+
 ### Symfony — MANUAL registration is required
 
 **Unlike Laravel, the Symfony bridge does NOT auto-discover itself.** Symfony has no
@@ -665,7 +671,12 @@ Symfony application must perform two manual steps:
 1. Add `Axiam\Sdk\Symfony\AxiamBundle::class => ['all' => true]` to `config/bundles.php`.
 2. Tag `Axiam\Sdk\Symfony\AxiamAuthSubscriber` (`kernel.event_subscriber`) and
    `Axiam\Sdk\Symfony\AxiamVoter` (`security.voter`) in `config/services.yaml`. The voter reads the
-   signed-in user from the `request_stack`, which the bundle passes to it.
+   signed-in user from the `request_stack`, and the current token from
+   `security.token_storage`; the bundle passes both to it.
+
+The voter also answers in `access_control` rules (`roles: '<resource UUID>:read'`): the
+subscriber records the user before the firewall and refuses after it, so your own login and
+logout are not affected.
 
 `AxiamBundle` itself ships no container extension — registering the bundle alone does
 **not** wire the subscriber or voter; both manual steps are required. This is a genuinely
@@ -2370,7 +2381,7 @@ controller" rather than "subscriber + route":
 use Axiam\Sdk\Symfony\AxiamAuthSubscriber;
 use Axiam\Sdk\Symfony\ProtectedResourceMetadataController;
 
-$subscriber = new AxiamAuthSubscriber($client, 'acme-tenant', $metadata->metadataUrl);
+$subscriber = new AxiamAuthSubscriber($client, $tenantUuid, $metadata->metadataUrl);
 // Tag $subscriber `kernel.event_subscriber` as usual (see "Framework integration" above).
 
 $controller = new ProtectedResourceMetadataController($metadata, $subscriber);
