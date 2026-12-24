@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: guard and token checks
+
+- **A guard with `resourceMetadataUrl` and several distinct audiences refuses to start.**
+- **A logout token or security event token with a future `nbf` is refused** (beyond the clock
+  skew, at most 60 s, and 300 s respectively).
+
 ### Fixed: sessions (CONTRACT.md §9 rules 8 and 9)
 
 - **A refresh that a login, logout or `close()` overtakes is discarded.** Its cookies and CSRF

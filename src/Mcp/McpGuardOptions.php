@@ -71,6 +71,13 @@ final class McpGuardOptions
             );
         }
 
+        // §28.5 rule 3: the document announces one resource, so the guard admits one audience.
+        if (\count(array_unique((array) $expectedAudience)) !== 1) {
+            $message = 'expectedAudience must be exactly one value when resourceMetadataUrl is set, the '
+                . 'document\'s resource (CONTRACT.md §28.5 rule 3)';
+            throw new ValidationError($message, [new FieldError('expectedAudience', $message)]);
+        }
+
         // Also validates §28.4's `resource_metadata` syntax as a side effect — the same
         // value is what every challenge below carries.
         $noCredential = Mcp::bearerChallenge($resourceMetadataUrl);
