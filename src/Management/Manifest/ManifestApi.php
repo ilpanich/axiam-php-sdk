@@ -7,6 +7,7 @@ namespace Axiam\Sdk\Management\Manifest;
 use Axiam\Sdk\Management\ConflictError;
 use Axiam\Sdk\Management\ManagementApi;
 use Axiam\Sdk\Management\Models;
+use Axiam\Sdk\Management\Page;
 use Axiam\Sdk\Management\PageRequest;
 use Axiam\Sdk\Management\ValidationError;
 
@@ -30,7 +31,6 @@ use Axiam\Sdk\Management\ValidationError;
 final class ManifestApi
 {
     /** Page size used when reading existing state; large enough to make one call usual. */
-    private const SCAN_LIMIT = 200;
 
     /**
      * @param ManagementApi $management The management surface to read and write through.
@@ -1054,19 +1054,28 @@ final class ManifestApi
             $kinds[$entity->kind->value] = $entity->kind;
         }
 
-        $page = new PageRequest(0, self::SCAN_LIMIT);
         $state = [];
         foreach ($kinds as $value => $kind) {
             $state[$value] = match ($kind) {
                 ManifestKind::Resource => self::matchResources(
-                    $this->management->resources()->listItems($page)->items,
+                    PlanReads::every(
+                        fn (PageRequest $page): Page => $this->management->resources()->listItems($page),
+                    ),
                     $manifest,
                 ),
-                ManifestKind::Permission => self::index($this->management->permissions()->listItems($page)->items),
-                ManifestKind::Role => self::index($this->management->roles()->listItems($page)->items),
-                ManifestKind::Group => self::index($this->management->groups()->listItems($page)->items),
+                ManifestKind::Permission => self::index(
+                    PlanReads::every(fn (PageRequest $page): Page => $this->management->permissions()->listItems($page)),
+                ),
+                ManifestKind::Role => self::index(
+                    PlanReads::every(fn (PageRequest $page): Page => $this->management->roles()->listItems($page)),
+                ),
+                ManifestKind::Group => self::index(
+                    PlanReads::every(fn (PageRequest $page): Page => $this->management->groups()->listItems($page)),
+                ),
                 ManifestKind::ServiceAccount => self::indexServiceAccounts(
-                    $this->management->serviceAccounts()->listItems($page)->items,
+                    PlanReads::every(
+                        fn (PageRequest $page): Page => $this->management->serviceAccounts()->listItems($page),
+                    ),
                     $manifest,
                 ),
                 // §27.6.2 item 3: `get_policy`, `list_segments`, `list_profiles` — GETs only,
