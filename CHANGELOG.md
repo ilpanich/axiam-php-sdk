@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: a device or CIBA poll is abandoned on any session change
+
+- A login, adoption, logout, close or acting-tenant switch on the client abandons a waiting device
+  grant or CIBA poll with `AuthError`, also when the poll would not adopt its token. A sign-in that
+  fails does not.
+- **Upgrade note:** run a poll that must outlive sign-ins on its own `AxiamClient`.
+
 ### Fixed: logout tries the held access token when the running refresh fails
 
 - If the refresh that `logout` waits for fails with a `5xx` or no answer, the logout is still sent

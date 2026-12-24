@@ -1177,7 +1177,10 @@ final class SessionMatrixTest extends TestCase
             self::assertNull($error);
             self::assertCount(0, $this->sentTo(self::LOGOUT));
         } else {
-            self::assertInstanceOf(NetworkError::class, $error);
+            // The refresh failed, so the held token is tried once (its cookie has expired, the
+            // bearer has not); here the server takes it.
+            self::assertNull($error);
+            self::assertSame('Bearer ' . self::token('a'), $this->sentTo(self::LOGOUT)[0]->getHeaderLine('Authorization'));
         }
         self::assertSignedOut($client);
     }
@@ -1451,5 +1454,99 @@ final class SessionMatrixTest extends TestCase
             $expected === null ? self::assertNull($error) : self::assertInstanceOf($expected, $error);
             self::assertSignedOut($client);
         }
+    }
+
+    // -- a poll belongs to the session it started under ------------------------
+
+    /** @return iterable<string, array{string}> */
+    public static function sessionChanges(): iterable
+    {
+        yield 'login' => ['login'];
+        yield 'tenant switch' => ['switch'];
+        yield 'logout' => ['logout'];
+    }
+
+    private function changeSession(AxiamClient $client, string $change): void
+    {
+        match ($change) {
+            'login' => $client->login('b@x', 'pw'),
+            'switch' => self::sessionOf($client)->setActingTenant('33333333-3333-4333-8333-333333333333'),
+            default => $client->logout(),
+        };
+    }
+
+    /** @dataProvider sessionChanges */
+    public function testAPollThatAdoptsNothingIsAbandonedOnAnySessionChange(string $change): void
+    {
+        foreach (['device', 'ciba'] as $grant) {
+            foreach ([false, true] as $signedIn) {
+                if (!$signedIn && $change !== 'login') {
+                    continue;
+                }
+                $this->sent = [];
+                $this->scriptSignIn('/oauth2/token');
+                $client = $signedIn ? $this->signedIn() : $this->client();
+                $pending = new Response(400, [], '{"error":"authorization_pending"}');
+                $this->script['/oauth2/token'] = [$pending, $pending];
+                $waits = 0;
+                $onWait = function () use (&$waits, $client, $change): void {
+                    if (++$waits === 2) {
+                        $this->changeSession($client, $change);
+                    }
+                };
+
+                try {
+                    if ($grant === 'device') {
+                        $client->deviceLogin(static fn () => null, sleep: $onWait);
+                    } else {
+                        $clock = new class ($onWait) implements \Axiam\Sdk\Oidc\CibaClock {
+                            private int $now = 0;
+
+                            public function __construct(private readonly \Closure $onWait)
+                            {
+                            }
+
+                            public function now(): float
+                            {
+                                return $this->now;
+                            }
+
+                            public function sleep(int $seconds): void
+                            {
+                                $this->now += $seconds;
+                                ($this->onWait)();
+                            }
+                        };
+                        $client->cibaAwait(new \Axiam\Sdk\Oidc\CibaInitiateResponse(new Sensitive('req'), 600, 5, 0.0), clock: $clock);
+                    }
+                    self::fail("$grant: the poll went on after $change");
+                } catch (AuthError) {
+                }
+                self::assertCount(1, $this->sentTo('/oauth2/token'), $grant . ($signedIn ? '' : ', no session'));
+            }
+        }
+    }
+
+    public function testAPollGoesOnAfterASignInThatFails(): void
+    {
+        $this->scriptSignIn('/oauth2/token');
+        $client = $this->signedIn();
+        $this->script['/oauth2/token'] = [
+            new Response(400, [], '{"error":"authorization_pending"}'),
+            self::signInAnswer('/oauth2/token', 'b'),
+        ];
+        $this->script[self::LOGIN] = [new Response(401)];
+        $waits = 0;
+
+        $tokens = $client->deviceLogin(static fn () => null, sleep: function () use (&$waits, $client): void {
+            if (++$waits === 2) {
+                try {
+                    $client->login('b@x', 'wrong');
+                } catch (AuthError) {
+                }
+            }
+        });
+
+        self::assertSame(self::token('b'), $tokens->accessToken->reveal());
     }
 }

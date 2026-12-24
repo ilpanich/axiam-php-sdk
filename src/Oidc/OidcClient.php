@@ -1053,8 +1053,8 @@ final class OidcClient
         ?callable $retrySleep = null,
         ?\Closure $assertWanted = null,
     ): OidcTokenSet {
-        $ended = $this->session->endCount();
-        $assertWanted ??= fn () => $this->session->assertNotEndedSince($ended);
+        $startedUnder = $this->session->requestGeneration();
+        $assertWanted ??= fn () => $this->session->assertSameRequestGeneration($startedUnder);
         $clientId = $this->requireClientId('devicePoll');
         $configuration ??= $this->oidcDiscover();
 
@@ -1173,12 +1173,16 @@ final class OidcClient
         ?callable $now = null,
         ?callable $retrySleep = null,
     ): OidcTokenSet {
-        // §16/§18.1: a logout or close abandons the poll; a later sign-in does too when this
-        // one would adopt its token.
+        // §16/§18.1: the poll belongs to the session in effect now. A login, logout, close or
+        // tenant switch abandons it, whether or not it would adopt its token.
         $signIn = $this->session->beginSignIn();
-        $assertWanted = $adoptAsCredential
-            ? $signIn->assertCurrent(...)
-            : fn () => $this->session->assertNotEndedSince($signIn->ended);
+        $startedUnder = $this->session->requestGeneration();
+        $assertWanted = function () use ($signIn, $startedUnder, $adoptAsCredential): void {
+            $this->session->assertSameRequestGeneration($startedUnder);
+            if ($adoptAsCredential) {
+                $signIn->assertCurrent();
+            }
+        };
         $configuration ??= $this->oidcDiscover();
         $sleep ??= static function (int $seconds): void {
             sleep($seconds);
@@ -2295,7 +2299,8 @@ final class OidcClient
         // own §16 retry did not (or could not) serve — a floor (§16.1) that, like any wait, the
         // deadline below caps.
         $waitSeconds = null;
-        $ended = $this->session->endCount();
+        // §16/§18.1: the poll belongs to the session in effect now.
+        $startedUnder = $this->session->requestGeneration();
 
         while (true) {
             $roundSeconds = $waitSeconds ?? $interval;
@@ -2311,8 +2316,8 @@ final class OidcClient
                 );
             }
             $clock->sleep($roundSeconds);
-            // §16/§18.1: a logout or close abandons the poll.
-            $this->session->assertNotEndedSince($ended);
+            // A login, logout, close or tenant switch abandons it.
+            $this->session->assertSameRequestGeneration($startedUnder);
 
             $status = null;
             try {
@@ -2454,7 +2459,7 @@ final class OidcClient
         ?callable $remaining = null,
         ?callable $retrySleep = null,
     ): OidcTokenSet {
-        $ended = $this->session->endCount();
+        $startedUnder = $this->session->requestGeneration();
         $form = $this->cibaClientAuthentication('cibaPoll');
         $configuration ??= $this->oidcDiscover();
         $url = $this->endpointUrl(
@@ -2485,9 +2490,9 @@ final class OidcClient
             'ciba_poll',
             $this->retryEnabled,
             $this->telemetry ?? new TelemetryDispatcher(null),
-            function (int $n) use ($url, $form, &$status, $attempt, $remaining, $ended): ResponseInterface {
+            function (int $n) use ($url, $form, &$status, $attempt, $remaining, $startedUnder): ResponseInterface {
                 if ($n > 1) {
-                    $this->session->assertNotEndedSince($ended);
+                    $this->session->assertSameRequestGeneration($startedUnder);
                 }
                 $previous = $attempt['last'];
                 if ($n > 1 && $previous instanceof NetworkError && $remaining !== null && $remaining() <= 0.0) {
