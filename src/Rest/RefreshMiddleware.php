@@ -49,10 +49,10 @@ final class RefreshMiddleware
     {
         return function (RequestInterface $request, array $options) use ($handler) {
             // §9 rule 8: the request belongs to the session it is sent under.
-            $epoch = $this->session->credentialEpoch();
+            $generation = $this->session->requestGeneration();
 
             return $handler($request, $options)->then(
-                function (ResponseInterface $response) use ($request, $options, $handler, $epoch) {
+                function (ResponseInterface $response) use ($request, $options, $handler, $generation) {
                     if ($response->getStatusCode() !== 401) {
                         return $response;
                     }
@@ -65,8 +65,8 @@ final class RefreshMiddleware
                     // ErrorMapper-based mapping runs exactly as it would with this
                     // middleware absent, instead of the guard's own synthesized
                     // "token refresh failed" AuthError.
-                    // No refresh and no replay once a login, logout or close happened.
-                    $this->session->assertSameSession($epoch);
+                    // No refresh and no replay after a login, logout, close or tenant switch.
+                    $this->session->assertSameRequestGeneration($generation);
 
                     if (!$this->session->canRefresh()) {
                         return $response;
@@ -79,8 +79,8 @@ final class RefreshMiddleware
                         // The jar now holds the rotated cookies; the stale `Cookie` header was
                         // set by the cookie middleware, which sits outside this one and does not
                         // run again for the replay.
-                        function () use ($handler, $request, $options, $epoch): \GuzzleHttp\Promise\PromiseInterface {
-                            $this->session->assertSameSession($epoch);
+                        function () use ($handler, $request, $options, $generation): \GuzzleHttp\Promise\PromiseInterface {
+                            $this->session->assertSameRequestGeneration($generation);
 
                             // The jar the request was sent with (the `cookies` option), not
                             // necessarily the session's: a request that opted out (`false`) or

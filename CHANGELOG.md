@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A refresh that a login, logout or `close()` overtakes is discarded.** Its cookies and CSRF
   token are not stored and its callers get `AuthError`. This needs a program that keeps a promise
   pending, or a runtime that yields inside Guzzle; a plain synchronous script cannot hit it.
-- **A request is not refreshed for, or repeated, under another session** (REST 401 and gRPC).
+- **A request is not refreshed for, or repeated, under another session** (REST 401, §16 retries
+  and gRPC), and a REST request is not repeated after the acting tenant was switched.
 - **`logout()` and `close()` empty the client's cookies, CSRF token and adopted credential**,
   whatever the server answers; an authenticated call afterwards is `AuthError` without a
   request.

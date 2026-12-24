@@ -336,6 +336,25 @@ final class Session
         return $this->credentialEpoch;
     }
 
+    /** What a request has to match to be sent again: the session and the acting tenant. */
+    public function requestGeneration(): string
+    {
+        return $this->credentialEpoch . '|' . ($this->actingTenant ?? '');
+    }
+
+    /**
+     * Raises {@see AuthError} if the {@see self::requestGeneration()} a request was sent
+     * under is no longer the current one (CONTRACT.md §9 rule 8).
+     *
+     * @throws AuthError
+     */
+    public function assertSameRequestGeneration(string $generation): void
+    {
+        if ($generation !== $this->requestGeneration()) {
+            throw self::sessionChanged();
+        }
+    }
+
     /**
      * Raises {@see AuthError} if the session has changed since `$epoch`.
      *
@@ -393,7 +412,7 @@ final class Session
 
     private static function sessionChanged(): AuthError
     {
-        return new AuthError('the session changed under this call (login, logout or close)');
+        return new AuthError('the session changed under this call (login, logout, close or tenant switch)');
     }
 
     /**

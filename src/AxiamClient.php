@@ -541,6 +541,11 @@ final class AxiamClient
                 $this->telemetry,
                 $retryEnabled,
                 actingTenantAccessor: fn (): ?string => $this->session->actingTenant(),
+                sessionCheck: function (): \Closure {
+                    $generation = $this->session->requestGeneration();
+
+                    return fn () => $this->session->assertSameRequestGeneration($generation);
+                },
             ),
             restOnly: $resolvedRestOnly,
             grpcTarget: $grpcTarget,

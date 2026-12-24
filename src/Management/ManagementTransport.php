@@ -94,18 +94,19 @@ final class ManagementTransport
         $retryable = static fn (NetworkError $e): bool
             => $method === 'GET' && !$e instanceof ValidationError;
 
+        // §9 rule 8: a §16 retry is not sent under another session or acting tenant.
+        $generation = $this->session->requestGeneration();
         $response = RetryPolicy::execute(
             $operation,
             $this->retryEnabled,
             $this->telemetry,
-            fn (int $attempt): ResponseInterface => $this->attempt(
-                $operation,
-                $method,
-                $pathTemplate,
-                $path,
-                $options,
-                $attempt,
-            ),
+            function (int $attempt) use ($generation, $operation, $method, $pathTemplate, $path, $options): ResponseInterface {
+                if ($attempt > 1) {
+                    $this->session->assertSameRequestGeneration($generation);
+                }
+
+                return $this->attempt($operation, $method, $pathTemplate, $path, $options, $attempt);
+            },
             null,
             null,
             $retryable,

@@ -70,6 +70,7 @@ final class AuthzRestClient
         private $jitter = null,
         private $sleep = null,
         private $actingTenantAccessor = null,
+        private ?\Closure $sessionCheck = null,
     ) {
     }
 
@@ -194,13 +195,13 @@ final class AuthzRestClient
             'checkAccess',
             $this->retry,
             $this->dispatcher(),
-            fn (int $attempt): AccessDecision => $this->sendCheck(
+            $this->sameSession(fn (int $attempt): AccessDecision => $this->sendCheck(
                 $action,
                 $resourceId,
                 $scope,
                 $subjectId,
                 $attempt,
-            ),
+            )),
             $this->jitter,
             $this->sleep,
         );
@@ -211,6 +212,30 @@ final class AuthzRestClient
         $this->memo()->put($key, $decision);
 
         return $decision;
+    }
+
+    /**
+     * §9 rule 8: wraps one operation's attempts so that none after the first is sent under
+     * another session or acting tenant. `$sessionCheck` returns, when the operation starts,
+     * the check to run before each retry.
+     *
+     * @template T
+     *
+     * @param \Closure(int): T $attempt
+     *
+     * @return \Closure(int): T
+     */
+    private function sameSession(\Closure $attempt): \Closure
+    {
+        $check = $this->sessionCheck === null ? null : ($this->sessionCheck)();
+
+        return static function (int $number) use ($attempt, $check): mixed {
+            if ($number > 1 && $check !== null) {
+                $check();
+            }
+
+            return $attempt($number);
+        };
     }
 
     /**
@@ -262,7 +287,7 @@ final class AuthzRestClient
             'batchCheck',
             $this->retry,
             $this->dispatcher(),
-            fn (int $attempt): array => $this->sendBatch($checks, $attempt),
+            $this->sameSession(fn (int $attempt): array => $this->sendBatch($checks, $attempt)),
             $this->jitter,
             $this->sleep,
         );
