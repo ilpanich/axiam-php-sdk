@@ -118,10 +118,10 @@ final class ReplayGuard
             return 'nonce'; // replay
         }
 
-        // TTL = 2xskew (freshness window width): a nonce outside this age
-        // could never have passed the freshness check above anyway, so this
-        // alone keeps the map bounded without a background pruning process.
-        $this->seen[$nonce] = $now + (2 * $this->skewSeconds);
+        // Kept for the width of the freshness window and one second more: the window
+        // is closed at both ends, so 2xskew alone forgets the nonce in the last second
+        // its message is still accepted.
+        $this->seen[$nonce] = $now + (2 * $this->skewSeconds) + 1;
 
         return null;
     }

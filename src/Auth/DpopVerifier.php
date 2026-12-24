@@ -235,7 +235,8 @@ final class DpopVerifier
         if (!is_string($jti) || $jti === '') {
             throw new AuthError('DPoP proof is missing a non-empty jti');
         }
-        if (!$store->claim($jti, (int) ceil($iat) + $request->leewaySeconds)) {
+        // One second past the window, which includes its far end.
+        if (!$store->claim($jti, (int) ceil($iat) + $request->leewaySeconds + 1)) {
             throw new AuthError('DPoP proof jti has already been used (replay)');
         }
 

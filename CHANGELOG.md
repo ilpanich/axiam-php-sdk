@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A logout token or security event token with a future `nbf` is refused** (beyond the clock
   skew, at most 60 s, and 300 s respectively).
 
+### Fixed: replay stores
+
+- **AMQP and reactor nonces and DPoP `jti`s are kept one second longer**, so none is forgotten
+  in the last second its message is still accepted. A caller's `JtiStore` is handed the later
+  time.
+
 ### Fixed: sessions (CONTRACT.md §9 rules 8 and 9)
 
 - **A refresh that a login, logout or `close()` overtakes is discarded.** Its cookies and CSRF
