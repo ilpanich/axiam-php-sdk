@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a sign-in that fails no longer disturbs the session
+
+- A refresh in flight when a sign-in starts is still committed if that sign-in fails or is answered
+  with a challenge. Before, the rotated refresh token was thrown away and the next refresh ended the
+  session. A call that needs a refresh while a sign-in runs is no longer refused.
+
 ### Security: adopting a bearer credential ends the previous session on this client
 
 - **`adoptAsCredential: true`** (client credentials, device grant, native sign-in) now drops the

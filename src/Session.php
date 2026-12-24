@@ -71,9 +71,6 @@ final class Session
     /** Changes with every session change: a sign-in's start and adoption, logout and close. */
     private int $credentialEpoch = 0;
 
-    /** How many sign-ins are in progress. */
-    private int $changing = 0;
-
     private int $signInsStarted = 0;
 
     /** The number of the latest sign-in that was adopted. */
@@ -407,8 +404,9 @@ final class Session
     }
 
     /**
-     * Runs a sign-in. A refresh in flight when it starts is discarded and none starts while it
-     * runs; what it receives is adopted through the {@see SignIn} it is given.
+     * Runs a sign-in. Nothing of the current session changes until what it receives is adopted
+     * through the {@see SignIn} it is given (§9 rule 10): a sign-in that fails or ends in a
+     * challenge is not a session change, and a refresh in flight meanwhile is still committed.
      *
      * @template T
      *
@@ -418,14 +416,7 @@ final class Session
      */
     public function signIn(\Closure $operation): mixed
     {
-        $signIn = $this->beginSignIn();
-        $this->credentialsChanged();
-        $this->changing++;
-        try {
-            return $operation($signIn);
-        } finally {
-            $this->changing--;
-        }
+        return $operation($this->beginSignIn());
     }
 
     /**
@@ -571,7 +562,7 @@ final class Session
      */
     public function refreshIfNeeded(): PromiseInterface
     {
-        if ($this->changing > 0 || $this->isSignedOut()) {
+        if ($this->isSignedOut()) {
             return Create::rejectionFor(self::noSessionToRefresh());
         }
 
@@ -603,7 +594,7 @@ final class Session
      */
     public function refreshNow(): void
     {
-        if ($this->changing > 0 || $this->isSignedOut()) {
+        if ($this->isSignedOut()) {
             throw self::noSessionToRefresh();
         }
         $epoch = $this->credentialEpoch;
@@ -621,7 +612,7 @@ final class Session
 
     private static function noSessionToRefresh(): AuthError
     {
-        return new AuthError('no session to refresh: a login is in progress, or the client is logged out');
+        return new AuthError('no session to refresh: the client is logged out');
     }
 
     private function flight(): RefreshFlight

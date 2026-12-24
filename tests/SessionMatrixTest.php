@@ -395,8 +395,14 @@ final class SessionMatrixTest extends TestCase
     {
         $client = $this->signedIn();
         $this->script['/api/v1/users'] = [new Response(401)];
-        // The first caller of the shared refresh: what it does runs before any replay.
-        self::sessionOf($client)->refreshIfNeeded()->then(static fn () => $client->login('b@x', 'pw'));
+        // The first caller of the shared refresh: what it does runs before any replay. The login
+        // is adopted there without a request of its own, which would run the queued replay
+        // before the login had completed.
+        self::sessionOf($client)->refreshIfNeeded()->then(static function () use ($client): void {
+            $signIn = self::sessionOf($client)->beginSignIn();
+            $signIn->options()['cookies']->extractCookies(new \GuzzleHttp\Psr7\Request('POST', self::BASE . self::LOGIN), self::session('b'));
+            $signIn->adopt(self::session('b'));
+        });
         $http = (new \ReflectionProperty($client, 'authzHttp'))->getValue($client);
         \assert($http instanceof \GuzzleHttp\Client);
         $request = $http->getAsync('/api/v1/users');
@@ -1325,5 +1331,36 @@ final class SessionMatrixTest extends TestCase
         }
         self::assertSame([], self::jar($client));
         self::assertFalse(self::sessionOf($client)->canRefresh());
+    }
+
+    // -- a sign-in that fails is not a session change --------------------------
+
+    /** @return iterable<string, array{Response}> */
+    public static function failedSignIns(): iterable
+    {
+        yield 'MFA challenge' => [new Response(202, [], '{"mfa_required":true,"challenge_token":"t","available_methods":["totp"]}')];
+        yield 'wrong password' => [new Response(401, [], '{}')];
+        yield 'server error' => [new Response(500)];
+    }
+
+    /** @dataProvider failedSignIns */
+    public function testARefreshInFlightSurvivesASignInThatFails(Response $answer): void
+    {
+        foreach (['answered while the login runs', 'answered after it'] as $order) {
+            $client = $this->signedIn();
+            $this->hold[self::REFRESH] = 1;
+            $this->hold[self::LOGIN] = 1;
+            $refresh = self::start(fn () => $client->refresh());
+            $login = self::start(fn () => $client->login('b@x', 'pw'));
+
+            if ($order === 'answered after it') {
+                self::finish($login, $answer);
+            }
+            $error = self::finish($refresh, self::session('a2'));
+            self::finish($login, $answer);
+
+            self::assertNull($error, $order . ': ' . $error?->getMessage());
+            self::assertSignedInAs('a2', $client);
+        }
     }
 }
