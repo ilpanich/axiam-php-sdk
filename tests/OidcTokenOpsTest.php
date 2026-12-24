@@ -598,12 +598,17 @@ final class OidcTokenOpsTest extends TestCase
         $client->revoke('a-token', configuration: $this->configuration());
     }
 
-    public function testRevokeWithoutClientSecretRaisesAuthError(): void
+    /** §12.1 rule 4: a public client revokes with `client_id` alone. */
+    public function testRevokeWithoutAClientSecretSendsTheClientIdAlone(): void
     {
-        $client = $this->client([], withSecret: false);
+        $history = [];
+        $client = $this->client([new Response(200)], withSecret: false, history: $history);
 
-        $this->expectException(AuthError::class);
         $client->revoke('a-token', configuration: $this->configuration());
+
+        self::assertCount(1, $history);
+        parse_str((string) $history[0]['request']->getBody(), $form);
+        self::assertSame(['token' => 'a-token', 'client_id' => self::CLIENT_ID], $form);
     }
 
     // ===================================================================================

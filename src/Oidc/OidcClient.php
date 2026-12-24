@@ -1711,7 +1711,9 @@ final class OidcClient
      * stays a {@see NetworkError} — it never becomes "success" just because RFC 7009
      * treats an unknown token as success.
      *
-     * @throws AuthError when no `clientSecret` is configured.
+     * A public client (no `clientSecret` configured) revokes too: `client_id` is sent alone.
+     *
+     * @throws AuthError when no `clientId` is configured.
      */
     public function revoke(
         Sensitive|string $token,
@@ -1725,8 +1727,8 @@ final class OidcClient
         $form = [
             'token' => self::exposeSecret($token),
             'client_id' => $clientId,
-            'client_secret' => $this->requireClientSecret('revoke'),
         ];
+        $this->appendClientSecret($form);
         if ($tokenTypeHint !== null) {
             $form['token_type_hint'] = $tokenTypeHint;
         }

@@ -294,7 +294,7 @@ final class AxiamClient
      *        {@see AuthError} before any wire call.
      * @param Sensitive|string|null $oidcClientSecret CONTRACT.md §12: the confidential
      *        client's `client_secret`, held behind {@see Sensitive} (§12.5). Omit for a
-     *        public client — `introspect`/`revoke`/`loginClientCredentials` REQUIRE it
+     *        public client — `introspect`/`loginClientCredentials` REQUIRE it
      *        (§12.1 note 4) and raise {@see AuthError} when it is absent; `oidcExchange`/
      *        `oidcRefresh` omit it from the form body entirely when absent, per §12.1's
      *        "MUST omit rather than send empty/null" rule.
@@ -2534,7 +2534,7 @@ final class AxiamClient
      * @param Sensitive|string $token The token to revoke — accepts the wrapped or bare
      *        form.
      *
-     * @throws AuthError when no `oidcClientSecret` was configured.
+     * A public client revokes too: without an `oidcClientSecret`, `client_id` is sent alone.
      */
     public function revoke(
         Sensitive|string $token,

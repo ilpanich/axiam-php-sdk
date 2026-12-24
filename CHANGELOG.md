@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a public client can revoke a token
+
+- `revoke` no longer raises `AuthError` without an `oidcClientSecret`: it sends `client_id` alone,
+  which the server accepts for a public client. With a secret nothing changes. `introspect` still
+  requires one.
+
 ### Security: a code exchange without an `id_token` is refused
 
 - `oidcExchange` raises `AuthError` with reason `id_token_missing` when the answer has no
