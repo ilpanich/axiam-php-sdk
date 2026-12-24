@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Rest;
 
+use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\TelemetryEvent;
 use Axiam\Sdk\Core\TelemetryDispatcher;
 use Axiam\Sdk\Core\RetryPolicy;
@@ -191,6 +192,8 @@ final class AuthzRestClient
         // §16: a POST, but side-effect-free, so it is retry-eligible. Eligibility is
         // "changes no server state", NOT "is a GET" — gating on the verb would
         // exclude the single most important operation this policy covers.
+        $unchanged = $this->sessionCheck === null ? null : ($this->sessionCheck)();
+
         $decision = RetryPolicy::execute(
             'checkAccess',
             $this->retry,
@@ -209,7 +212,14 @@ final class AuthzRestClient
         // Only a decision the server actually returned is memoized: reaching here
         // means success, so §17.1 rule 7's ban on caching a failure is structural
         // rather than a check that could be forgotten.
-        $this->memo()->put($key, $decision);
+        // §9 rule 10: nor is one asked under an earlier session or acting tenant.
+        try {
+            if ($unchanged !== null) {
+                $unchanged();
+            }
+            $this->memo()->put($key, $decision);
+        } catch (AuthError) {
+        }
 
         return $decision;
     }
