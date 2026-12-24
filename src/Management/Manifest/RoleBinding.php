@@ -12,24 +12,19 @@ namespace Axiam\Sdk\Management\Manifest;
  * `->group('eng', 'Engineering', 'desc', roleKeys: ['auditor'])` keeps reading exactly as
  * it did before this class existed.
  *
- * # A subject holds a role at most once
+ * # One role, several scopes (contract 1.75)
  *
- * The server keys an assignment on `(subject, role)` with no resource component, and a
- * second assignment of the same role to the same subject is a `409` — whatever the
- * resource and whatever the flag. So a subject's bindings name each role ONCE: two scoped
- * bindings of one role, or a plain one and a scoped one, describe a state the server
- * cannot hold, and {@see ManifestValidation} refuses the manifest before any request,
- * naming the subject and the role.
+ * The server keys an assignment on `(subject, role, resource)`, tenant-wide being a scope of its
+ * own, so one subject may be given a role at several resources. For a subject and a role the
+ * manifest names, the listed scopes are the **complete** list: `apply()` removes an assignment of
+ * that role on a scope that is not listed, one made by hand included. Run `plan()` first. A role
+ * the subject's bindings do not name is left alone.
  *
- * # Changing a binding
- *
- * The binding's natural key is `(subject, role)`; its resource and `inherit` are fields.
- * When either differs from the server, the action is an Update, performed as
- * **unassign, then assign** — there is no update endpoint — so between the two calls the
- * subject does not hold the role. If the assign fails, `apply()` assigns the previous
- * binding again and reports both results ({@see BindingRebindFailed}). The server
- * binding's `tenant_scope` (§5.2.3), which a manifest does not state, is carried across
- * unchanged.
+ * Creates run before updates and removes, so moving a role never leaves the subject without it.
+ * Changing `inherit` on one scope is still **unassign, then assign**, with the previous binding
+ * put back if the assign fails ({@see BindingRebindFailed}). `tenant_scope` (§5.2.3) is not a
+ * manifest field: a new assignment carries the one the existing assignments share, and `plan()`
+ * fails when they differ. A second scope or a move needs an AXIAM server of contract 1.75.
  */
 final class RoleBinding
 {

@@ -180,9 +180,8 @@ final class ManifestValidation
      * be argued out of, so refusing them here (before any request) is strictly better
      * than discovering a `409`/`400` partway through an `apply()` with no rollback:
      *
-     * - The server keys an assignment on `(subject, role)` with no resource component
-     *   (`has_role` is `UNIQUE(in, out)`), so ONE role bound twice to one subject — at two
-     *   resources, or once plain and once scoped — describes a state it cannot hold.
+     * - The server keys an assignment on `(subject, role, resource)`, so the same three
+     *   stated twice, tenant-wide twice included, describe a state it cannot hold.
      * - A role with `is_global: true` applies everywhere and ignores the resource, so the
      *   server refuses `inherit: false` on it with `400`. §27.6.1 lets an SDK say so
      *   first when that role is declared in the SAME manifest (C-12 question 6: PHP
@@ -204,19 +203,20 @@ final class ManifestValidation
 
             /** @var list<RoleBinding> $bindings */
             $bindings = $entity->fields['roles'] ?? [];
-            $seenRoles = [];
+            $seen = [];
             foreach ($bindings as $binding) {
-                if (isset($seenRoles[$binding->role])) {
+                $scope = (string) json_encode([$binding->role, $binding->resource]);
+                if (isset($seen[$scope])) {
                     throw new ManifestException(sprintf(
-                        '%s "%s" binds role "%s" more than once; a subject holds a role at most '
-                        . 'once, whatever the resource (the server keys assignments on subject '
-                        . 'and role, and answers 409 to a second)',
+                        '%s "%s" binds role "%s" %s more than once; a subject holds a role once '
+                        . 'per scope',
                         $entity->kind->value,
                         $entity->key,
                         $binding->role,
+                        $binding->resource === null ? 'tenant-wide' : 'on resource "' . $binding->resource . '"',
                     ));
                 }
-                $seenRoles[$binding->role] = true;
+                $seen[$scope] = true;
 
                 if (!$binding->inherit && isset($globalRoleKeys[$binding->role])) {
                     throw new ManifestException(sprintf(

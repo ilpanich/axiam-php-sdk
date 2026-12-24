@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A manifest may give one role to one group or service account on several scopes. `plan()`
+  reports each assignment (`BindingChange`); new ones are made before old ones are removed and
+  carry the `tenant_scope` the existing ones share.
+
 - Post-quantum key exchange: where libcurl runs on OpenSSL 3.5 or later, the REST transport also
   offers `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`, after `X25519MLKEM768`, and keeps OpenSSL's
   other default classical groups. `postQuantumKexAvailable()` still reports on `X25519MLKEM768`
@@ -36,6 +40,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Empty keys are refused.** An empty AMQP signing key throws `InvalidArgumentException` from the
   `Consumer` constructor, `Hmac` and `ReactorProtocol::sign`/`verify`; an empty webhook secret
   makes `AxiamWebhooks::verify()` throw `WebhookVerificationException`.
+- **`apply()` now removes role assignments a manifest does not list.** For a group or service
+  account and a role its `roles` name, the listed scopes are the complete list: an assignment of
+  that role on another scope, one made by hand included, is unassigned. Run `plan()` first. A role
+  the `roles` do not name is untouched.
+- **Moving a role with a manifest needs an AXIAM server of contract 1.75 or later**, as does a
+  second scope for one role. An older server answers `409`, `apply()` stops and the subject keeps
+  the role where it was.
+- `ChangeAction` has a new case, `Remove`: add it to any `match` without a `default`. A plan now
+  lists each role binding as its own entry (`PlannedChange::$binding`) instead of turning the
+  group or service account into an `Update` with a `roles` member.
 
 ### Security
 

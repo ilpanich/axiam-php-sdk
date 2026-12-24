@@ -279,7 +279,6 @@ final class Contract151ManifestServiceAccountsTest extends ManagementTestCase
             self::json(200, self::roleRow()),                                  // create role
             self::json(200, self::groupRow()),                                 // create group
             self::createdResponse('device-fleet', 'ffffffff-ffff-4fff-8fff-ffffffffffff', 'fleet-secret'),
-            self::json(200, []),                                               // groups()->listRoles: none yet
             new Response(204),                                                 // assign
 
             // -- plan(): every entity now matches exactly --
