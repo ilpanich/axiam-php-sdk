@@ -269,10 +269,10 @@ final class ManagementTransport
             $attempt,
             $status,
             $started,
-            $status < 400 ? 'success' : 'error',
+            $status < 300 ? 'success' : 'error',
         );
 
-        if ($status >= 400) {
+        if ($status >= 300) {
             throw ManagementErrorMapper::fromResponse($response, $operation);
         }
 

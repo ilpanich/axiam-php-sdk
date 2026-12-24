@@ -48,6 +48,7 @@ use Axiam\Sdk\Rest\AuthMiddleware;
 use Axiam\Sdk\Rest\AuthzRestClient;
 use Axiam\Sdk\Rest\RefreshMiddleware;
 use Axiam\Sdk\Rest\SessionBindingMiddleware;
+use Axiam\Sdk\Rest\SingleDeliveryMiddleware;
 use Axiam\Sdk\Opaque\KsfParams;
 use Axiam\Sdk\Opaque\Opaque;
 use Axiam\Sdk\Opaque\OpaqueEnrollment;
@@ -470,7 +471,9 @@ final class AxiamClient
         // its own refresh POST (so a 401 on the refresh call itself can never recursively
         // re-enter the single-flight guard) and used directly for login/verifyMfa/logout,
         // which must never trigger an unrelated token-refresh attempt on their own failures.
+        $singleDelivery = new SingleDeliveryMiddleware(self::handlerIsCurl($transportHandler));
         $plainStack = HandlerStack::create($transportHandler);
+        $plainStack->unshift($singleDelivery, 'axiam_single_delivery');
         $this->plainHttp = new Client($commonConfig + ['handler' => $plainStack]);
 
         // CONTRACT.md §28.12.2 rule 3 / §32.7: the session-free transport. Built from the
@@ -479,8 +482,10 @@ final class AxiamClient
         // credentials nor be carried to another host by a 3xx.
         $bareConfig = $commonConfig;
         unset($bareConfig['cookies']);
+        $bareStack = HandlerStack::create($transportHandler);
+        $bareStack->unshift($singleDelivery, 'axiam_single_delivery');
         $this->bareHttp = new Client($bareConfig + [
-            'handler' => HandlerStack::create($transportHandler),
+            'handler' => $bareStack,
             'cookies' => false,
             'allow_redirects' => false,
         ]);
@@ -517,6 +522,7 @@ final class AxiamClient
         $authzStack->push(new RefreshMiddleware($this->session), 'axiam_refresh');
         $authzStack->push(new AuthMiddleware($this->session), 'axiam_auth');
         $authzStack->unshift(new SessionBindingMiddleware($this->session), 'axiam_session');
+        $authzStack->unshift($singleDelivery, 'axiam_single_delivery');
         $this->authzHttp = new Client($commonConfig + ['handler' => $authzStack]);
 
         $this->jwksVerifier = new JwksVerifier(

@@ -1646,4 +1646,107 @@ final class SessionMatrixTest extends TestCase
         self::assertCount(2, $this->sentTo($path));
         self::assertCount(1, $this->sentTo(self::REFRESH));
     }
+
+    // -- no redirect for a write (rule 2) --------------------------------------
+
+    /** @return iterable<string, array{\Closure(AxiamClient): mixed, string}> */
+    public static function writes(): iterable
+    {
+        yield 'login' => [static fn (AxiamClient $c) => $c->login('b@x', 'pw'), self::LOGIN];
+        yield 'mfa verify' => [static fn (AxiamClient $c) => $c->verifyMfa(new Sensitive('t'), '000000'), '/api/v1/auth/mfa/verify'];
+        yield 'refresh' => [static fn (AxiamClient $c) => $c->refresh(), self::REFRESH];
+        yield 'mfaConfirm' => [static fn (AxiamClient $c) => $c->mfaConfirm('000000'), '/api/v1/auth/mfa/confirm'];
+        yield 'webauthnRegisterFinish' => [static fn (AxiamClient $c) => $c->webauthnRegisterFinish('s', 'key', '{"id":"k"}'), '/api/v1/auth/webauthn/register/finish'];
+        yield 'users.delete' => [static fn (AxiamClient $c) => $c->management()->users()->delete(self::ORG_ID), '/api/v1/users/' . self::ORG_ID];
+        yield 'checkAccess' => [static fn (AxiamClient $c) => $c->checkAccess('read', 'r'), '/api/v1/authz/check'];
+        yield 'logout' => [static fn (AxiamClient $c) => $c->logout(), self::LOGOUT];
+        yield 'client credentials' => [static fn (AxiamClient $c) => $c->loginClientCredentials(), '/oauth2/token'];
+        yield 'startProviderLink' => [static fn (AxiamClient $c) => $c->startProviderLink(self::ORG_ID, 'https://app.test/', 'pw'), '/api/v1/users/me/federation-links/start'];
+    }
+
+    /** @dataProvider writes */
+    public function testAWriteFollowsNoRedirect(\Closure $call, string $path): void
+    {
+        $client = $this->signedIn();
+        // As often as the authorization check's own retry asks.
+        $this->script[$path] = array_fill(0, 3, new Response(307, ['Location' => 'https://other.example' . $path]));
+
+        try {
+            $call($client);
+            self::fail('the redirect was taken for an answer');
+        } catch (\Axiam\Sdk\Core\AxiamException) {
+        }
+
+        if ($path !== self::CHECK) {
+            self::assertCount(1, $this->sentTo($path));
+        }
+        foreach ($this->sent as $request) {
+            self::assertSame('api.test', $request->getUri()->getHost());
+        }
+    }
+
+    public function testAReadStillFollowsARedirect(): void
+    {
+        $client = $this->signedIn();
+        $this->script['/api/v1/users'] = [new Response(302, ['Location' => self::BASE . '/api/v1/elsewhere'])];
+
+        $client->management()->users()->listItems();
+
+        self::assertCount(1, $this->sentTo('/api/v1/elsewhere'));
+    }
+
+    // -- a dropped reused connection re-sends no write (rule 2) ----------------
+
+    /** @return iterable<string, array{\Closure(AxiamClient): mixed, \Closure(AxiamClient): mixed, string, int}> */
+    public static function writesOnAReusedConnection(): iterable
+    {
+        $login = static fn (AxiamClient $c) => $c->login('a@x', 'pw');
+        yield 'login after a login' => [$login, $login, 'POST /api/v1/auth/login', 2];
+        yield 'refresh after a login' => [$login, static fn (AxiamClient $c) => $c->refresh(), 'POST /api/v1/auth/refresh', 1];
+        yield 'users.delete after a read' => [static function (AxiamClient $c): void {
+            $c->login('a@x', 'pw');
+            $c->management()->users()->get('22222222-2222-4222-8222-222222222222');
+        }, static fn (AxiamClient $c) => $c->management()->users()->delete(self::ORG_ID), 'DELETE /api/v1/users/' . self::ORG_ID, 1];
+        yield 'login after a GET' => [static fn (AxiamClient $c) => $c->passwordResetContext('t'), $login, 'POST /api/v1/auth/login', 1];
+    }
+
+    /** @dataProvider writesOnAReusedConnection */
+    public function testAWriteReachesTheServerOnceWhenAReusedConnectionDrops(\Closure $first, \Closure $second, string $request, int $expected): void
+    {
+        // Guzzle's own default handler, and each cURL handler a caller can supply.
+        foreach ([null, new \GuzzleHttp\Handler\CurlHandler(), new \GuzzleHttp\Handler\CurlMultiHandler()] as $handler) {
+            $this->assertDeliveredAs($expected, $request, $first, $second, $handler);
+        }
+    }
+
+    private function assertDeliveredAs(int $expected, string $request, \Closure $first, \Closure $second, ?callable $handler): void
+    {
+        if (!\function_exists('curl_exec')) {
+            self::markTestSkipped('needs ext-curl');
+        }
+        $log = (string) tempnam(sys_get_temp_dir(), 'axiam-resend');
+        $process = proc_open(
+            [PHP_BINARY, __DIR__ . '/Fixtures/reused-connection-server.php', $log],
+            [1 => ['pipe', 'w']],
+            $pipes,
+        );
+        self::assertIsResource($process);
+
+        try {
+            $client = new AxiamClient(baseUrl: 'http://' . trim((string) fgets($pipes[1])), tenant: 'acme', orgSlug: 'org', restOnly: true, transportHandler: $handler);
+            foreach ([$first, $second] as $call) {
+                try {
+                    $call($client);
+                } catch (\Axiam\Sdk\Core\AxiamException) {
+                }
+            }
+            $lines = file($log, FILE_IGNORE_NEW_LINES) ?: [];
+        } finally {
+            proc_terminate($process);
+            proc_close($process);
+            unlink($log);
+        }
+
+        self::assertCount($expected, array_keys($lines, $request, true), implode("\n", $lines));
+    }
 }
