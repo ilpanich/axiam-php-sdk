@@ -143,7 +143,7 @@ final class LaravelMiddlewareTest extends TestCase
             new Response(200, [], (string) json_encode(['allowed' => false])),
             new Response(200, [], (string) json_encode(['allowed' => false])),
         ]);
-        $gate = new AxiamGate($client);
+        $gate = new AxiamGate($client, static fn (): array => ['user_id' => 'u']);
 
         self::assertFalse($gate->allows('documents', 'read'));
 
@@ -162,7 +162,7 @@ final class LaravelMiddlewareTest extends TestCase
             new Response(200, [], (string) json_encode(['allowed' => true])),
             new Response(200, [], (string) json_encode(['allowed' => true])),
         ]);
-        $gate = new AxiamGate($client);
+        $gate = new AxiamGate($client, static fn (): array => ['user_id' => 'u']);
 
         self::assertTrue($gate->allows('documents', 'read'));
         self::assertNull($gate->authorize('documents', 'read'), 'an allowed check must return null (caller proceeds)');

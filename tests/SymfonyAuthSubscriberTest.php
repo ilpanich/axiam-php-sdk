@@ -224,7 +224,7 @@ final class SymfonyAuthSubscriberTest extends TestCase
         $client = $this->clientWith([
             new Response(200, [], (string) json_encode(['allowed' => false])),
         ]);
-        $voter = new AxiamVoter($client);
+        $voter = new AxiamVoter($client, $this->signedIn());
 
         $result = $voter->vote($this->fakeToken(), null, ['documents:read']);
 
@@ -238,7 +238,7 @@ final class SymfonyAuthSubscriberTest extends TestCase
         $client = $this->clientWith([
             new Response(200, [], (string) json_encode(['allowed' => true])),
         ]);
-        $voter = new AxiamVoter($client);
+        $voter = new AxiamVoter($client, $this->signedIn());
 
         $result = $voter->vote($this->fakeToken(), null, ['documents:read']);
 
@@ -252,7 +252,7 @@ final class SymfonyAuthSubscriberTest extends TestCase
         // No MockHandler response queued: an unsupported attribute must never even
         // reach AxiamClient::can() (no HTTP call attempted).
         $client = $this->clientWith([]);
-        $voter = new AxiamVoter($client);
+        $voter = new AxiamVoter($client, $this->signedIn());
 
         $result = $voter->vote($this->fakeToken(), null, ['ROLE_ADMIN']);
 
@@ -335,5 +335,15 @@ final class SymfonyAuthSubscriberTest extends TestCase
         $subscriber->onKernelRequest($event);
 
         self::assertFalse($event->hasResponse(), 'a safe method never requires CSRF validation');
+    }
+
+    private function signedIn(): \Symfony\Component\HttpFoundation\RequestStack
+    {
+        $request = \Symfony\Component\HttpFoundation\Request::create('/');
+        $request->attributes->set('axiam_user', ['user_id' => 'u']);
+        $requests = new \Symfony\Component\HttpFoundation\RequestStack();
+        $requests->push($request);
+
+        return $requests;
     }
 }

@@ -15,17 +15,31 @@ namespace Axiam\Sdk\Symfony;
 // the consuming app's own `config/services.yaml` (see `examples/symfony_app/`).
 if (class_exists(\Symfony\Component\HttpKernel\Bundle\Bundle::class)) {
     /**
-     * The Symfony bundle bootstrap. This class intentionally carries no container
-     * extension of its own — `AxiamAuthSubscriber` (`kernel.event_subscriber`),
-     * `AxiamVoter` (`security.voter`), and `AxiamAccessAttributeListener`
-     * (`kernel.event_subscriber`, CONTRACT.md §11 declarative authorization helpers)
-     * are all wired via the consuming application's OWN `config/services.yaml` (manual
-     * registration, Pitfall 5), exactly like the `config/bundles.php` entry that
-     * registers this bundle itself. Registering this class is what tells Symfony's
-     * kernel the AXIAM SDK bundle is present; it performs no additional auto-wiring
-     * beyond that on its own.
+     * The Symfony bundle bootstrap. It has no container extension: the services are declared in
+     * the application's own `config/services.yaml` (Pitfall 5). The one thing it does is give a
+     * declared {@see AxiamVoter} the `request_stack`, where the voter reads the signed-in user.
      */
     final class AxiamBundle extends \Symfony\Component\HttpKernel\Bundle\Bundle
     {
+        public function build(\Symfony\Component\DependencyInjection\ContainerBuilder $container): void
+        {
+            $container->addCompilerPass(new class implements \Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface {
+                /** Sets `$requests` on every declared voter that states none. */
+                public function process(\Symfony\Component\DependencyInjection\ContainerBuilder $container): void
+                {
+                    if (!$container->has('request_stack')) {
+                        return;
+                    }
+                    foreach ($container->getDefinitions() as $definition) {
+                        $arguments = $definition->getArguments();
+                        if ($definition->getClass() === AxiamVoter::class
+                            && !isset($arguments['$requests']) && !isset($arguments[1])
+                        ) {
+                            $definition->setArgument('$requests', new \Symfony\Component\DependencyInjection\Reference('request_stack'));
+                        }
+                    }
+                }
+            });
+        }
     }
 }

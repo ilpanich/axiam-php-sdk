@@ -15,12 +15,11 @@ use Axiam\Sdk\Management\ValidationError;
 // never even `require`s this file in that case.
 if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::class)) {
     /**
-     * Symfony authorization voter (D-02, CONTRACT.md §1/§10): a one-line delegation to
-     * {@see AxiamClient::can()} — the server's additive-only RBAC engine (allow-wins,
-     * default-deny, no explicit deny-override) is ALWAYS the authoritative
-     * decision-maker. This class never caches a decision beyond the token's own TTL and
-     * never implements a client-side deny-override (project RBAC constraint,
-     * CLAUDE.md).
+     * Symfony authorization voter (D-02, CONTRACT.md §1/§10): asks AXIAM whether the request's
+     * **signed-in user** (the `axiam_user` that {@see AxiamAuthSubscriber} set) may act on a
+     * resource. With no user it denies without a call; it never asks about the application's
+     * own account. That account makes the request, so its role must grant `authz:check_as`.
+     * The server (default-deny, deny-override) is the authoritative decision-maker.
      *
      * `supports()` matches any `resource:action`-shaped attribute (e.g.
      * `is_granted('documents:read')` / `#[IsGranted('documents:read')]`); Symfony's own
@@ -38,18 +37,21 @@ if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::cla
     {
         /**
          * @param AxiamClient $client The client the checks are made with.
-         * @param \Symfony\Component\HttpFoundation\RequestStack|null $requests Required when the
-         *        client accepts UMA permission tokens: the voter reads the request's
-         *        `axiam_user` from it to stay within them (§11.2 rule 12).
+         * @param \Symfony\Component\HttpFoundation\RequestStack|null $requests Where the
+         *        signed-in user is read from. Required: {@see AxiamBundle} supplies it to a
+         *        declared voter.
          *
-         * @throws ValidationError When the client accepts permission tokens and `$requests` is null.
+         * @throws ValidationError When `$requests` is null.
          */
         public function __construct(
             private readonly AxiamClient $client,
             private readonly ?\Symfony\Component\HttpFoundation\RequestStack $requests = null,
         ) {
-            if ($requests === null && $client->acceptsPermissionTokens()) {
-                throw new ValidationError('AxiamVoter: a client with acceptPermissionTokens needs the RequestStack');
+            if ($requests === null) {
+                throw new ValidationError(
+                    'AxiamVoter: no identity source, so there is no signed-in user to ask about; register '
+                    . "AxiamBundle or set \$requests: '@request_stack'",
+                );
             }
         }
 
@@ -66,19 +68,14 @@ if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::cla
         ): bool {
             [$resource, $action] = explode(':', $attribute, 2);
 
-            // Server's additive-only RBAC is authoritative — no client-side
-            // deny-override, no caching beyond the token's own remaining TTL.
-            // AxiamClient::can() takes (action, resource) (CONTRACT.md §1, SDK-Q09).
+            // AxiamClient::checkAccess() takes (action, resource) (CONTRACT.md §1, SDK-Q09).
+            // A UMA permission token is held to its own list first (§11.2 rule 12).
             $user = $this->requests?->getCurrentRequest()?->attributes->get('axiam_user');
-            if (!is_array($user) || !array_key_exists('permissions', $user)) {
-                return $this->client->can($action, $resource);
-            }
+            $userId = IdentityClaims::userId($user);
 
-            // A permission token: nothing outside its list, and then the server's decision for
-            // the token's user.
-            return IdentityClaims::permits($user, $action, $resource)
-                && is_string($user['user_id'] ?? null)
-                && $this->client->checkAccess($action, $resource, null, $user['user_id']);
+            return $userId !== null
+                && IdentityClaims::permits((array) $user, $action, $resource)
+                && $this->client->checkAccess($action, $resource, null, $userId);
         }
     }
 }

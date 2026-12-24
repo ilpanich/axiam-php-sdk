@@ -338,18 +338,4 @@ final class GuardPolicyTest extends TestCase
         self::assertCount(2, $sent);
         self::assertSame('u', json_decode((string) $sent[0]->getBody(), true)['subject_id'] ?? null);
     }
-
-    public function testAnOptedInGateOrVoterMustSeeTheIdentity(): void
-    {
-        $client = new AxiamClient('https://api.test', self::TENANT, acceptPermissionTokens: true);
-
-        foreach ([static fn () => new AxiamGate($client), static fn () => new AxiamVoter($client)] as $start) {
-            try {
-                $start();
-                self::fail('constructed');
-            } catch (ValidationError $e) {
-                self::assertStringContainsString('acceptPermissionTokens', $e->getMessage());
-            }
-        }
-    }
 }

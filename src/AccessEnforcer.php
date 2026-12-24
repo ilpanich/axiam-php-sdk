@@ -294,7 +294,11 @@ final class AccessEnforcer
         }
 
         /** @var array{user_id: string, tenant_id: string, roles?: list<string>|null, scopes?: list<string>|null} $identity */
-        $subjectId = $identity['user_id'];
+        // Without a user id the server would decide for this application's own account.
+        $subjectId = IdentityClaims::userId($identity);
+        if ($subjectId === null) {
+            return $this->authenticationFailed();
+        }
 
         // §11.2 rule 12: a permission token is never used beyond what it lists, and no check
         // is made for anything else.

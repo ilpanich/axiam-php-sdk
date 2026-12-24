@@ -276,6 +276,10 @@ final class LaravelServiceProviderTest extends TestCase
         self::assertSame(AxiamMiddleware::class, $router->aliases['axiam.auth'] ?? null);
         self::assertArrayHasKey('axiam', $gate->abilities);
         self::assertIsCallable($gate->abilities['axiam']);
+        // axiam.auth signs no Laravel user in, and Laravel does not call an ability whose
+        // first parameter refuses a guest.
+        $first = (new \ReflectionFunction($gate->abilities['axiam']))->getParameters()[0];
+        self::assertTrue($first->hasType() && $first->allowsNull(), 'the ability must run for a guest');
         // Sanity: the facade root really was our double.
         self::assertSame($gate, Gate::getFacadeRoot());
 

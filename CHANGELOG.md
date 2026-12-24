@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 
+- **`AxiamGate` (`can:axiam`) and `AxiamVoter` now check the signed-in user.** They asked whether
+  the application's own account may act, so a user without the permission passed when that account
+  had it; that access is now refused, as is a request with no signed-in user. **Give the
+  application's account a role granting `authz:check_as`**, or every check fails. A gate built by
+  hand needs its identity closure, a voter the `RequestStack` (the Laravel provider and
+  `AxiamBundle` supply both).
 - **A guard must now be told which audience it accepts.** `AxiamMiddleware`, `AxiamAuthSubscriber`
   and `verifyLocally()` / `verifyWithProofs()` / `verifyLocallyOrFallback()` refuse with a
   `ValidationError` unless the client has `expectedAudience` (usually `'axiam:user'` for signed-in
@@ -53,6 +59,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- `AxiamGate` and `AxiamVoter` authorize the request's signed-in user, not the application's own
+  account. `require_access` refuses an identity with no user id.
+
 - Guards no longer accept a token of any audience by default, nor a UMA permission token as a
   sign-in. With the opt-in, `require_access`, `AxiamGate` and `AxiamVoter` stay within the listed
   permissions, `require_role` and `require_scope` answer 403, and `axiam_user` carries the
@@ -69,6 +78,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `alg` says anything else, `""` and `null` included, now verifies no security event token either.
 
 ### Fixed
+
+- `can:axiam` runs for a request authenticated by `axiam.auth` alone (Laravel skipped the ability
+  for want of a Laravel user). Its values are route parameter names or quoted literals.
 
 - Examples: the UMA resource server now serves requests and its client can reach it; the REST,
   gRPC and framework examples sign in as a service account; `par_login.php` read the ID token's

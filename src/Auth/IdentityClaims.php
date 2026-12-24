@@ -111,6 +111,19 @@ final class IdentityClaims
     }
 
     /**
+     * The user a guard's `axiam_user` names, or `null` when there is no identity or it names
+     * none. A check made without one would be about the application's own account.
+     *
+     * @internal
+     */
+    public static function userId(mixed $identity): ?string
+    {
+        $id = is_array($identity) ? ($identity['user_id'] ?? null) : null;
+
+        return is_string($id) && $id !== '' ? $id : null;
+    }
+
+    /**
      * Whether this identity may be asked about `$action` on `$resourceId` at all: always for an
      * ordinary sign-in; for a permission token only when an unexpired entry names both
      * (§11.2 rule 12). The server's decision still follows.

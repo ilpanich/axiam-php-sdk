@@ -30,7 +30,7 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
      * `config('axiam.*')` (falling back to `AXIAM_*` environment variables so a
      * consumer never needs to publish a config file to get started). `boot()`
      * registers the `axiam.auth` middleware alias ({@see AxiamMiddleware}) and the
-     * `axiam` Gate ability ({@see AxiamGate}, D-02) — `can:axiam,<resource>,<action>`
+     * `axiam` Gate ability ({@see AxiamGate}, D-02) — `can:axiam,id,'read'`
      * route middleware then works out of the box — plus the `axiam.access` middleware
      * alias ({@see AxiamAccessMiddleware}, backed by {@see AccessEnforcer}, CONTRACT.md
      * §11) for the declarative `#[RequireAuth]`/`#[RequireAccess]`/`#[RequireRole]`
@@ -107,7 +107,7 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
 
             $this->app->singleton(AxiamGate::class, static fn ($app): AxiamGate => new AxiamGate(
                 $app->make(AxiamClient::class),
-                static fn (): ?array => $app->bound('request') ? $app->make('request')->attributes->get('axiam_user') : null,
+                static fn (): mixed => $app->bound('request') ? $app->make('request')->attributes->get('axiam_user') : null,
             ));
 
             // CONTRACT.md §11: one shared AccessEnforcer, reused by both the
@@ -237,16 +237,16 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
                 );
             }
 
-            // The `axiam` Gate ability — `can:axiam,<resource>,<action>` route
-            // middleware (D-02). The server's additive-only RBAC is authoritative: this
-            // callback never caches or overrides the decision, it is a one-line
-            // delegation via {@see AxiamGate::allows()} -> {@see AxiamClient::can()}.
+            // The `axiam` Gate ability — `can:axiam,id,'read'` route middleware
+            // (D-02), decided for the request's signed-in user by {@see AxiamGate}.
+            // `?object $user`: axiam.auth signs no Laravel user in, and Laravel skips an
+            // ability whose first parameter refuses a guest.
             if (class_exists(\Illuminate\Support\Facades\Gate::class)) {
                 \Illuminate\Support\Facades\Gate::define(
                     'axiam',
-                    fn ($user, string $resource, string $action): bool => $this->app
-                        ->make(AxiamGate::class)
-                        ->allows($resource, $action),
+                    fn (?object $user, ?string $resource = null, ?string $action = null): bool
+                        => $resource !== null && $action !== null
+                            && $this->app->make(AxiamGate::class)->allows($resource, $action),
                 );
             }
         }

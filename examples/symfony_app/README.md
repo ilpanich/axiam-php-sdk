@@ -50,6 +50,7 @@ out of scope for this phase. Without a published Flex recipe, a Symfony applicat
        Axiam\Sdk\Symfony\AxiamVoter:
            arguments:
                $client: '@Axiam\Sdk\AxiamClient'
+               $requests: '@request_stack'
            tags: ['security.voter']
    ```
 
@@ -85,9 +86,10 @@ experience than the Laravel bridge, not a lesser-quality one.
   by `AxiamClient` itself.
 - **`Axiam\Sdk\Symfony\AxiamVoter`** (authorization, D-02): `extends Voter`. `supports()`
   matches any `resource:action`-shaped attribute (e.g. `documents:read`);
-  `voteOnAttribute()` delegates to `AxiamClient::can()`, which asks about the
-  application's **own** account, not the caller; use `#[RequireAccess]` for a per-caller check.
-  The attribute is `<resource UUID>:<action>`. The server (default-deny, deny-override) is
+  `voteOnAttribute()` asks AXIAM about the request's **signed-in
+  user**, read from the `request_stack`, and denies without a call when there is none. The
+  application's account makes the call, so its role must grant `authz:check_as`. The attribute is
+  `<resource UUID>:<action>`. The server (default-deny, deny-override) is
   ALWAYS the authoritative decision-maker. A denied vote becomes Symfony's own
   `AccessDeniedException`, which Symfony's `AccessDeniedHandlerInterface` converts to a
   `403` response — this voter never builds an HTTP response itself.

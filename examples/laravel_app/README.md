@@ -2,7 +2,7 @@
 
 Demonstrates the first-class, **auto-discovered** Laravel bridge (D-01/D-02, CONTRACT.md
 §10, SC#4): authentication via the `axiam.auth` middleware alias and authorization via
-the `can:axiam,<resource>,<action>` Gate — see [`routes.php`](routes.php).
+the `can:axiam,id,'read'` Gate — see [`routes.php`](routes.php).
 
 ## Zero-config auto-discovery (D-01)
 
@@ -57,13 +57,12 @@ config file to get started:
   (`user_id`/`tenant_id`/`roles`/`scopes`), and returns a standardized `401` JSON error body on any
   failure. This bridge never re-implements JWKS/refresh logic — every security decision
   is made by `AxiamClient` itself.
-- The **`axiam`** Gate ability (authorization, D-02): `can:axiam,<resource>,<action>`
-  route middleware calls `AxiamClient::can()` — Laravel's own built-in
-  `Authorize` middleware converts a deny into a `403` response. It asks about the
-  application's **own** account, not the caller (use `axiam.access` for that), and the resource
-  is a resource UUID. The server (default-deny, deny-override) is
-  ALWAYS the authoritative decision-maker; this bridge never caches a decision beyond the
-  token's own TTL and never overrides it client-side.
+- The **`axiam`** Gate ability (authorization, D-02): `can:axiam,id,'read'` route middleware asks
+  AXIAM whether the request's **signed-in user** may `read` the resource in `{id}` (a resource
+  UUID), and refuses without a call when `axiam.auth` set no user. Laravel reads each value as a
+  route parameter name or a quoted literal. The application's account makes the call, so its role
+  must grant `authz:check_as`. The server (default-deny, deny-override) is ALWAYS the
+  authoritative decision-maker; the bridge never caches a decision.
 
 ## Signing the application in
 
@@ -91,7 +90,7 @@ AXIAM" needs a second `AxiamClient` for this.
 ```php
 Route::get('/documents/{id}', function (string $id) {
     return response()->json(['id' => $id, 'title' => 'Q3 Compliance Report']);
-})->middleware(['axiam.auth', 'can:axiam,<resource-uuid>,read']);
+})->middleware(['axiam.auth', 'can:axiam,id,\'read\'']);
 ```
 
 - No `Authorization: Bearer <token>` header (and no `axiam_access` cookie) → **401**

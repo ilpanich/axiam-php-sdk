@@ -645,13 +645,15 @@ That's it. Laravel's own [package auto-discovery](https://laravel.com/docs/packa
 reads this package's `composer.json` `extra.laravel.providers` entry and registers
 `Axiam\Sdk\Laravel\AxiamServiceProvider` automatically — no `config/app.php` edit, no
 `bootstrap/providers.php` entry. You get the `axiam.auth` authentication middleware and
-the `axiam` Gate ability (`can:axiam,<resource>,<action>` → 403 on deny) out of the box.
+the `axiam` Gate ability (`can:axiam,id,'read'` → 403 on deny) out of the box.
 See [`examples/laravel_app/README.md`](examples/laravel_app/README.md) for the full
 middleware + Gate example, including a runnable 401/403/200 route.
 
-The `can:axiam` Gate and `AxiamVoter` ask about the **application's own** account, not the
-request's user; for a decision about the caller use `axiam.access` / `#[RequireAccess]`, with the
-application signed in as a service account whose role grants `authz:check_as`.
+The `can:axiam` Gate and `AxiamVoter` decide for the request's **signed-in user** (the
+`axiam_user` the guard set) and refuse when there is none. The application's own account makes
+the call, so its role must grant `authz:check_as`. In `can:axiam,...`, Laravel reads each value as
+a route parameter name (`id`) or a quoted literal (`'read'`, or a quoted resource UUID); an
+unquoted word that is neither arrives empty and is refused.
 
 ### Symfony — MANUAL registration is required
 
@@ -662,7 +664,8 @@ Symfony application must perform two manual steps:
 
 1. Add `Axiam\Sdk\Symfony\AxiamBundle::class => ['all' => true]` to `config/bundles.php`.
 2. Tag `Axiam\Sdk\Symfony\AxiamAuthSubscriber` (`kernel.event_subscriber`) and
-   `Axiam\Sdk\Symfony\AxiamVoter` (`security.voter`) in `config/services.yaml`.
+   `Axiam\Sdk\Symfony\AxiamVoter` (`security.voter`) in `config/services.yaml`. The voter reads the
+   signed-in user from the `request_stack`, which the bundle passes to it.
 
 `AxiamBundle` itself ships no container extension — registering the bundle alone does
 **not** wire the subscriber or voter; both manual steps are required. This is a genuinely
@@ -738,8 +741,7 @@ return [
 ];
 ```
 
-With `acceptPermissionTokens`, `AxiamVoter` needs the `RequestStack` and `AxiamGate` the
-request's identity (the Laravel provider wires it); both refuse to be built without.
+With `acceptPermissionTokens`, `AxiamGate` and `AxiamVoter` also stay within the token's own list.
 
 ## Declarative authorization helpers
 

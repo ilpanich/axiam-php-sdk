@@ -44,15 +44,14 @@ services:
             $tenant: '%env(AXIAM_TENANT)%'
         tags: ['kernel.event_subscriber']
 
-    # Authorization (D-02): security.voter -- delegates every resource:action attribute
-    # (`<resource UUID>:<action>`) to AxiamClient::can(), which asks about the application's
-    # OWN account, not the caller (use #[RequireAccess] for that); the server's decision is always authoritative.
+    # Authorization (D-02): security.voter -- asks, for every
+    # `<resource UUID>:<action>` attribute, about the request's signed-in user, read from the
+    # request_stack; the server's decision is always authoritative.
     # MUST be tagged manually -- no auto-discovery.
     Axiam\Sdk\Symfony\AxiamVoter:
         arguments:
             $client: '@Axiam\Sdk\AxiamClient'
-            # With `$acceptPermissionTokens: true` above (off by default), also:
-            # $requests: '@request_stack'
+            $requests: '@request_stack'
         tags: ['security.voter']
 
     # CONTRACT.md §11 declarative authorization helpers: ONE shared enforcement
