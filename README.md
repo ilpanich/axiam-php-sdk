@@ -1166,6 +1166,10 @@ those waits are really slept, whatever `$sleep` is, because `Retry-After` is a f
 rule 4 it **returns** the token set; `$adoptAsCredential` is the same opt-in flag
 `loginClientCredentials()` uses.
 
+Adopting is a sign-in (§9 rule 10): the previous session's cookies and CSRF token are dropped, so
+the client is only the adopted identity from then on. `logout`, `close` and a later sign-in drop
+the token again.
+
 ## Token exchange (CONTRACT.md §15)
 
 RFC 8693 — a service holding a user's token exchanging it for a *narrower* one before

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security: adopting a bearer credential ends the previous session on this client
+
+- **`adoptAsCredential: true`** (client credentials, device grant, native sign-in) now drops the
+  previous session's cookies, CSRF token and remembered identifiers. Before, the cookies were
+  sent beside the adopted token and the server used them, so calls ran as the earlier user (#112).
+- **Upgrade note:** after adopting, the client is only the adopted identity. To keep a user
+  session and use a second credential, use a second `AxiamClient`.
+
 ### Fixed: auto-paging skipped rows with a limit above 200
 
 - **`ManagementTransport::walk` and `Page::nextRequest()`** continue after the rows received.

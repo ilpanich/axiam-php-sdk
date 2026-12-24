@@ -98,8 +98,8 @@ final class Session
      * CONTRACT.md §12.1 "`login_client_credentials` as a credential source" (a MAY):
      * the access token adopted via {@see self::adoptBearerCredential()}, held behind
      * {@see Sensitive} and consulted by {@see self::accessToken()} ONLY when the shared
-     * cookie jar carries none — a real `login()`/`verifyMfa()` session (cookie-sourced)
-     * always takes precedence. Never written to a public property, the cookie jar, or
+     * cookie jar carries none. A sign-in that adopts it empties the jar, so it is what is
+     * sent; a later cookie session drops it again. Never written to a public property, the cookie jar, or
      * sent to `/oauth2/*` ({@see \Axiam\Sdk\Rest\AuthMiddleware} skips the
      * `Authorization` header entirely on that path, §12.3 rule 2).
      */
@@ -479,14 +479,17 @@ final class Session
         $this->adopted($signIn);
     }
 
-    /** Adopts a bearer credential. Called by {@see SignIn::adoptBearer()}. */
+    /**
+     * Adopts a bearer credential. Called by {@see SignIn::adoptBearer()}. This is a sign-in: the
+     * previous session's cookies and CSRF token go in the same step, because the server reads
+     * the access cookie before the bearer and would keep acting as the previous user.
+     * `$dropCookies` is no longer consulted.
+     */
     public function adoptBearer(SignIn $signIn, Sensitive $accessToken, bool $dropCookies): void
     {
         $this->assertCurrent($signIn);
-        if ($dropCookies) {
-            $this->cookieJar->clear();
-            $this->csrfToken = null;
-        }
+        $this->cookieJar->clear();
+        $this->csrfToken = null;
         $this->adoptedAccessToken = $accessToken;
         $this->adopted($signIn);
     }

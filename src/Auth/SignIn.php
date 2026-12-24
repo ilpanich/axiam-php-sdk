@@ -80,7 +80,7 @@ final class SignIn
     /**
      * Makes a bearer token the session's credential.
      *
-     * @param bool $dropCookies Also drop the cookie session, so the token is what is sent.
+     * @param bool $dropCookies Ignored: the cookie session is always dropped. Kept for compatibility.
      *
      * @throws \Axiam\Sdk\Core\AuthError
      */

@@ -1295,4 +1295,35 @@ final class SessionMatrixTest extends TestCase
         }
         self::assertCount(1, $this->sentTo('/oauth2/token'));
     }
+
+    // -- adopting a bearer credential is a login (rule 10) ---------------------
+
+    /** @return iterable<string, array{\Closure(AxiamClient): mixed}> */
+    public static function adoptions(): iterable
+    {
+        yield 'client credentials' => [static fn (AxiamClient $c) => $c->loginClientCredentials(adoptAsCredential: true)];
+        yield 'device grant' => [static fn (AxiamClient $c) => $c->deviceLogin(static fn () => null, adoptAsCredential: true, sleep: static fn () => null)];
+        yield 'native sign-in' => [static fn (AxiamClient $c) => $c->loginWithProviderIdToken('google', 'provider-token', 'raw-nonce', adoptAsCredential: true)];
+    }
+
+    /** @dataProvider adoptions */
+    public function testAnAdoptedCredentialIsSentWithNothingOfTheSessionBefore(\Closure $adopt): void
+    {
+        $this->scriptSignIn('/oauth2/token');
+        $client = $this->signedIn();
+        $this->script['/oauth2/token'] = [self::signInAnswer('/oauth2/token', 'b')];
+
+        $adopt($client);
+        $this->sent = [];
+        $client->checkAccess('read', 'r');
+        $client->management()->users()->delete(self::ORG_ID);
+
+        foreach ($this->sent as $request) {
+            self::assertStringNotContainsString('axiam_', $request->getHeaderLine('Cookie'));
+            self::assertSame('', $request->getHeaderLine('X-CSRF-Token'));
+            self::assertSame('Bearer ' . self::token('b'), $request->getHeaderLine('Authorization'));
+        }
+        self::assertSame([], self::jar($client));
+        self::assertFalse(self::sessionOf($client)->canRefresh());
+    }
 }
