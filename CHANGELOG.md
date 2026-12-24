@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 
+- A client whose `tenant` is a UUID uses it as the `tenant_id` of `/oauth2/*` calls when no
+  `oidcTenantId` is set (the code exchange after "Login with AXIAM" failed without it).
+
 - **The gate and the voter refuse a question about another user.** `Gate::forUser($bob)`,
   `$bob->can('axiam', ...)` and Symfony's `isGrantedForUser($bob, ...)` are refused without a
   call; they answered with the signed-in user's decision. The application's own Laravel or

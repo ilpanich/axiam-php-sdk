@@ -599,7 +599,11 @@ final class AxiamClient
             clientSecret: $oidcClientSecret !== null && !($oidcClientSecret instanceof Sensitive)
                 ? new Sensitive($oidcClientSecret)
                 : $oidcClientSecret,
-            tenantId: $oidcTenantId,
+            // §12.3 rule 4: a tenant configured by UUID is the `tenant_id` of `/oauth2/*`
+            // too, so a code exchange needs no second setting.
+            tenantId: ($oidcTenantId ?? '') !== ''
+                ? $oidcTenantId
+                : (preg_match(self::UUID_RE, $tenant) === 1 ? $tenant : null),
             orgId: $orgId,
             orgSlug: $orgSlug,
             tenantSlugForSso: $tenant,
