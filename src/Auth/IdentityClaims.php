@@ -75,13 +75,13 @@ final class IdentityClaims
             $scopes = $entry['resource_scopes'] ?? null;
             $exp = $entry['exp'] ?? null;
             if (
-                !is_string($id) || preg_match(self::UUID_PATTERN, $id) !== 1 || !is_int($exp)
+                !is_string($id) || preg_match(self::UUID_PATTERN, $id) !== 1 || !NumericDate::isInRange($exp)
                 || !is_array($scopes) || !array_is_list($scopes) || array_filter($scopes, 'is_string') !== $scopes
             ) {
                 return null;
             }
             /** @var list<string> $scopes */
-            $list[] = ['resource_id' => $id, 'resource_scopes' => $scopes, 'exp' => $exp];
+            $list[] = ['resource_id' => $id, 'resource_scopes' => $scopes, 'exp' => (int) floor($exp)];
         }
 
         return $list;

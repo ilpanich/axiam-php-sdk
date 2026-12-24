@@ -549,8 +549,9 @@ final class JwksVerifier
         // Rule 3 — nbf: honoured when present, absent is valid. Present-but-malformed is
         // still a rejection (wrong JSON type => reject), which is why "absent" and
         // "unparseable" are distinguished here rather than collapsed.
-        if (array_key_exists('nbf', $claims) && $claims['nbf'] !== null) {
-            $nbf = self::numericDate($claims['nbf']);
+        if (array_key_exists('nbf', $claims)) {
+            // Rounded up: a fraction must not make the token valid sooner.
+            $nbf = self::numericDate(is_float($claims['nbf']) ? ceil($claims['nbf']) : $claims['nbf']);
             if ($nbf === null || $nbf > ($now + self::CLOCK_SKEW_LEEWAY_SECONDS)) {
                 return false;
             }
@@ -748,8 +749,8 @@ final class JwksVerifier
             return null;
         }
 
-        // RFC 7519 permits a non-integer NumericDate; truncate toward zero, the same
-        // rounding every sibling SDK applies.
+        // RFC 7519 permits a non-integer NumericDate; truncate toward zero, so that an
+        // `exp` never gains time. `nbf` is rounded up by the caller.
         return (int) $value;
     }
 

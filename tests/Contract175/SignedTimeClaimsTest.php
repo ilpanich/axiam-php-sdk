@@ -98,6 +98,19 @@ final class SignedTimeClaimsTest extends TestCase
         $this->checkSecurityEventToken('iat', (string) time(), true);
     }
 
+    /** A fraction is a legal time on every path (RFC 7519). */
+    public function testAFractionIsAcceptedOnEveryPath(): void
+    {
+        $exp = sprintf('%d.5', time() + 100);
+        $iat = sprintf('%d.5', time() - 1);
+        $this->checkAccessToken('exp', $exp, true);
+        $this->checkIdToken('exp', $exp, true);
+        $this->checkLogoutToken('exp', $exp, true);
+        $this->checkLogoutToken('iat', $iat, true);
+        $this->checkDpopProof('iat', $iat, true);
+        $this->checkSecurityEventToken('iat', $iat, true);
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function badValues(): iterable
     {

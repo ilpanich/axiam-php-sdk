@@ -1533,13 +1533,14 @@ final class OidcClient
         $skew = $this->clockSkewSec;
         $exp = $claims['exp'] ?? null;
         $iat = $claims['iat'] ?? null;
-        if (!is_int($exp) || $exp + $skew < $now) {
+        // Both are in range already (the verifier). A fraction is legal (RFC 7519).
+        if (!(is_int($exp) || is_float($exp)) || floor($exp) + $skew < $now) {
             throw new AuthError('logout token has expired');
         }
-        if (!is_int($iat) || $iat - $skew > $now) {
+        if (!(is_int($iat) || is_float($iat)) || ceil($iat) - $skew > $now) {
             throw new AuthError('logout token was issued in the future');
         }
-        if ($now - $iat > self::MAX_LOGOUT_TOKEN_AGE_SECONDS + $skew) {
+        if ($now - floor($iat) > self::MAX_LOGOUT_TOKEN_AGE_SECONDS + $skew) {
             throw new AuthError('logout token is too old to be a live delivery');
         }
 

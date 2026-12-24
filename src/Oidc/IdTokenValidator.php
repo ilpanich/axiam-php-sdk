@@ -132,7 +132,8 @@ final class IdTokenValidator
         if (!is_int($exp) && !is_float($exp)) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'exp claim is missing or not a number');
         }
-        if ($exp + $skew <= $now) {
+        // A fraction is rounded so that the token never lives longer: exp down, iat and nbf up.
+        if (floor($exp) + $skew <= $now) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'exp is in the past');
         }
 
@@ -140,12 +141,12 @@ final class IdTokenValidator
         if (!is_int($iat) && !is_float($iat)) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'iat claim is missing or not a number');
         }
-        if ($iat - $skew > $now) {
+        if (ceil($iat) - $skew > $now) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'iat is in the future');
         }
 
         $nbf = $claims['nbf'] ?? null;
-        if ((is_int($nbf) || is_float($nbf)) && $nbf - $skew > $now) {
+        if ((is_int($nbf) || is_float($nbf)) && ceil($nbf) - $skew > $now) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'nbf is in the future');
         }
 

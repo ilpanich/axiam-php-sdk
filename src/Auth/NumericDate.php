@@ -18,22 +18,28 @@ final class NumericDate
 
     /**
      * True when each of `exp`, `nbf` and `iat` that the claim set carries is a number between
-     * 0 and {@see self::MAX}. Whether a claim is required is each token type's own rule.
+     * 0 and {@see self::MAX}, a fraction included. A present `null` is not a number. Whether a claim is required is each token type's own rule.
      *
      * @param array<array-key,mixed> $claims
      */
     public static function allInRange(array $claims): bool
     {
         foreach (['exp', 'nbf', 'iat'] as $name) {
-            $value = $claims[$name] ?? null;
-            if ($value === null) {
-                continue;
-            }
-            if (!(is_int($value) || is_float($value)) || !($value >= 0 && $value <= self::MAX)) {
+            if (array_key_exists($name, $claims) && !self::isInRange($claims[$name])) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * True when `$value` is a JSON number between 0 and {@see self::MAX}.
+     *
+     * @phpstan-assert-if-true int|float $value
+     */
+    public static function isInRange(mixed $value): bool
+    {
+        return (is_int($value) || is_float($value)) && $value >= 0 && $value <= self::MAX;
     }
 }

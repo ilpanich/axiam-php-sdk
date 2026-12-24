@@ -207,7 +207,7 @@ final class DpopVerifier
             throw new AuthError('DPoP proof iat must be a number');
         }
         $now = $request->nowUnix ?? time();
-        if (abs($now - (int) $iat) > $request->leewaySeconds) {
+        if (!(abs($now - $iat) <= $request->leewaySeconds)) {
             throw new AuthError(
                 'DPoP proof iat is outside the ' . $request->leewaySeconds . 's freshness window'
             );
@@ -235,7 +235,7 @@ final class DpopVerifier
         if (!is_string($jti) || $jti === '') {
             throw new AuthError('DPoP proof is missing a non-empty jti');
         }
-        if (!$store->claim($jti, (int) $iat + $request->leewaySeconds)) {
+        if (!$store->claim($jti, (int) ceil($iat) + $request->leewaySeconds)) {
             throw new AuthError('DPoP proof jti has already been used (replay)');
         }
 

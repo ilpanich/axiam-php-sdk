@@ -66,6 +66,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Fractional time claims (RFC 7519) are accepted on logout tokens and in a permission
+  token's entries, and rounded so that a token never lives longer (`exp` down, `nbf` and `iat`
+  up). A claim present as `null` is refused.
+
 - An ID token without a non-empty string `sub` is refused (`invalid_signature`), and the
   token set with it. A logout token whose `sub` or `sid` is present but empty or not a string
   is refused.
