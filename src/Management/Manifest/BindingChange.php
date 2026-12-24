@@ -25,6 +25,8 @@ final class BindingChange
      * @param RoleAssignment|null $held        The assignment the server holds on this scope.
      * @param bool                $addsScope   A create for a role the subject already holds on
      *                                         another scope, which a server before 1.75 refuses.
+     * @param string|null         $resourceKey The manifest key of a declared resource; two can
+     *                                         share a name under different parents.
      */
     public function __construct(
         public readonly string $role,
@@ -34,6 +36,7 @@ final class BindingChange
         public readonly ?array $tenantScope = null,
         public readonly ?RoleAssignment $held = null,
         public readonly bool $addsScope = false,
+        public readonly ?string $resourceKey = null,
     ) {
     }
 

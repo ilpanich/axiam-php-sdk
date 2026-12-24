@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a manifest matched resources by name alone (CONTRACT.md §27.6 rule 2)
+
+- **A resource is matched by its name AND its parent**, so an update or a role binding no longer
+  reaches a resource of the same name under another parent. The child of a parent that does not
+  exist yet is a create. `plan` and `apply` refuse when the server holds two resources of one name
+  under the declared parent, and two specs of one name under one parent are refused before any
+  request. `BindingChange` gains `resourceKey`.
+
+#### Upgrade note
+
+- A resource declared without a parent is a root. If the server holds that name only under a
+  parent, the plan now shows a create: declare the parent to match it.
+
 ### Fixed: guard and token checks
 
 - **A guard with `resourceMetadataUrl` and several distinct audiences refuses to start.**

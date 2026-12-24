@@ -224,7 +224,10 @@ final class ManifestApi
             }
         }
         // `resource_id => name`, for the resources the manifest declares.
-        $names = array_flip($ids[ManifestKind::Resource->value] ?? []);
+        $names = [];
+        foreach ($ids[ManifestKind::Resource->value] ?? [] as $key => $id) {
+            $names[$id] = $this->findEntityByKey($manifest, ManifestKind::Resource, (string) $key)->name;
+        }
 
         $subjectId = $ids[$subject->kind->value][$subject->name] ?? null;
         $entry = static fn (ChangeAction $action, BindingChange $binding): PlannedChange
@@ -237,7 +240,7 @@ final class ManifestApi
             $resourceId = null;
             if ($binding->resource !== null) {
                 $resource = $this->findEntityByKey($manifest, ManifestKind::Resource, $binding->resource)->name;
-                $resourceId = $ids[ManifestKind::Resource->value][$resource] ?? null;
+                $resourceId = $ids[ManifestKind::Resource->value][$binding->resource] ?? null;
             }
             // A resource that does not exist yet has no id, and matches no assignment: not
             // the tenant-wide one either.
@@ -245,7 +248,7 @@ final class ManifestApi
             $existing = $scope === null ? null : ($held[$scope] ?? null);
 
             if ($existing === null) {
-                $creates[] = [$resource, $resourceId, $binding->inherit];
+                $creates[] = [$resource, $resourceId, $binding->inherit, $binding->resource];
                 continue;
             }
             $kept[(string) $scope] = true;
@@ -258,6 +261,7 @@ final class ManifestApi
                 $binding->inherit,
                 self::tenantScopeOf($existing),
                 $existing,
+                resourceKey: $binding->resource,
             );
             if ($same) {
                 $unchanged[] = $entry(ChangeAction::Unchanged, $change);
@@ -269,7 +273,7 @@ final class ManifestApi
         $carried = $creates === [] ? null : $this->carriedTenantScope($subject, $role, array_values($held));
         $creates = array_map(static fn (array $c): PlannedChange => $entry(
             ChangeAction::Create,
-            new BindingChange($role->name, $c[0], $c[1], $c[2], $carried, null, $held !== []),
+            new BindingChange($role->name, $c[0], $c[1], $c[2], $carried, null, $held !== [], $c[3]),
         ), $creates);
 
         $gone = array_diff_key($held, $kept);
@@ -423,7 +427,16 @@ final class ManifestApi
             return $existing[$entity->kind->value][$segment->name] ?? null;
         }
 
-        return $existing[$entity->kind->value][$entity->name] ?? null;
+        return $existing[$entity->kind->value][self::idKey($entity)] ?? null;
+    }
+
+    /**
+     * What an entity's row and id are filed under: its `name`, except a resource's manifest-local
+     * key — a resource's name is unique only within its parent (§27.6 rule 2).
+     */
+    private static function idKey(ManifestEntity $entity): string
+    {
+        return $entity->kind === ManifestKind::Resource ? $entity->key : $entity->name;
     }
 
     /**
@@ -481,7 +494,7 @@ final class ManifestApi
         $applied = [];
         foreach ($pending as $index => $change) {
             try {
-                $ids[$change->entity->kind->value][$change->entity->name]
+                $ids[$change->entity->kind->value][self::idKey($change->entity)]
                     = $this->perform($change, $manifest, $ids, $createdServiceAccounts, $networkState);
             } catch (\Throwable $failure) {
                 // §27.7: stop here, do not undo what landed. The report is the recovery
@@ -638,9 +651,7 @@ final class ManifestApi
             return null;
         }
 
-        $parent = $this->findEntityByKey($manifest, ManifestKind::Resource, $parentKey);
-
-        return $this->resolveId($ids, ManifestKind::Resource, $parent->name);
+        return $this->resolveId($ids, ManifestKind::Resource, $parentKey);
     }
 
     /**
@@ -856,7 +867,7 @@ final class ManifestApi
 
         $resourceId = $binding->resource === null
             ? null
-            : ($binding->resourceId ?? $this->resolveId($ids, ManifestKind::Resource, $binding->resource));
+            : ($binding->resourceId ?? $this->resolveId($ids, ManifestKind::Resource, (string) $binding->resourceKey));
 
         if ($change->action === ChangeAction::Update && $binding->held !== null) {
             $this->rebindRole($kind, $roleId, $subjectId, $resourceId, $binding->inherit, $binding->held);
@@ -1047,7 +1058,10 @@ final class ManifestApi
         $state = [];
         foreach ($kinds as $value => $kind) {
             $state[$value] = match ($kind) {
-                ManifestKind::Resource => self::index($this->management->resources()->listItems($page)->items),
+                ManifestKind::Resource => self::matchResources(
+                    $this->management->resources()->listItems($page)->items,
+                    $manifest,
+                ),
                 ManifestKind::Permission => self::index($this->management->permissions()->listItems($page)->items),
                 ManifestKind::Role => self::index($this->management->roles()->listItems($page)->items),
                 ManifestKind::Group => self::index($this->management->groups()->listItems($page)->items),
@@ -1126,6 +1140,57 @@ final class ManifestApi
         }
 
         return $out;
+    }
+
+    /**
+     * The server row of each declared resource, filed under its manifest key. A resource is
+     * matched by its name AND its parent (§27.6 rule 2): one declared without a parent is a root,
+     * and the child of a parent the server does not hold yet matches nothing.
+     *
+     * @param list<mixed> $items
+     * @return array<string,array<string,mixed>>
+     *
+     * @throws ManifestException when the server holds two resources of that name under that parent.
+     */
+    private static function matchResources(array $items, ManagementManifest $manifest): array
+    {
+        $rows = [];
+        foreach ($items as $item) {
+            if (\is_object($item) && method_exists($item, 'toArray')) {
+                $rows[] = $item->jsonSerialize();
+            }
+        }
+
+        $matched = [];
+        foreach ($manifest->ordered() as $entity) {
+            if ($entity->kind !== ManifestKind::Resource) {
+                continue;
+            }
+            $parentKey = $entity->depends[0] ?? null;
+            if ($parentKey !== null && !isset($matched[$parentKey])) {
+                continue;
+            }
+            $parentId = $parentKey === null ? null : ($matched[$parentKey]['id'] ?? null);
+            $same = array_values(array_filter(
+                $rows,
+                static fn (array $row): bool => ($row['name'] ?? null) === $entity->name
+                    && ($row['parent_id'] ?? null) === $parentId,
+            ));
+            if (\count($same) > 1) {
+                throw new ManifestException(sprintf(
+                    'resource %s is ambiguous: the server holds %d resources named "%s" under %s',
+                    $entity->key,
+                    \count($same),
+                    $entity->name,
+                    $parentKey === null ? 'no parent' : 'the parent declared as "' . $parentKey . '"',
+                ));
+            }
+            if ($same !== []) {
+                $matched[$entity->key] = $same[0];
+            }
+        }
+
+        return $matched;
     }
 
     /**

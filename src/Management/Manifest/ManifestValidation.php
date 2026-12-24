@@ -131,10 +131,16 @@ final class ManifestValidation
     {
         $seen = [];
         foreach ($manifest->entities as $entity) {
-            if (!in_array($entity->kind, [ManifestKind::Role, ManifestKind::Group, ManifestKind::ServiceAccount], true)) {
+            if (!in_array($entity->kind, [
+                ManifestKind::Role, ManifestKind::Group, ManifestKind::ServiceAccount, ManifestKind::Resource,
+            ], true)) {
                 continue;
             }
-            $first = $seen[$entity->kind->value][$entity->name] ?? null;
+            // A resource's natural key is its name WITHIN A PARENT (§27.6 rule 2).
+            $natural = $entity->kind === ManifestKind::Resource
+                ? (string) json_encode([$entity->depends[0] ?? null, $entity->name])
+                : $entity->name;
+            $first = $seen[$entity->kind->value][$natural] ?? null;
             if ($first !== null) {
                 throw new ManifestException(sprintf(
                     'manifest declares two %s entries named "%s", keys "%s" and "%s"; they are one object '
@@ -145,7 +151,7 @@ final class ManifestValidation
                     $entity->key,
                 ));
             }
-            $seen[$entity->kind->value][$entity->name] = $entity->key;
+            $seen[$entity->kind->value][$natural] = $entity->key;
         }
     }
 
@@ -225,13 +231,6 @@ final class ManifestValidation
             }
         }
 
-        $resourceNames = [];
-        foreach ($manifest->entities as $entity) {
-            if ($entity->kind === ManifestKind::Resource) {
-                $resourceNames[$entity->key] = $entity->name;
-            }
-        }
-
         foreach ($manifest->entities as $entity) {
             if ($entity->kind !== ManifestKind::Group && $entity->kind !== ManifestKind::ServiceAccount) {
                 continue;
@@ -241,11 +240,7 @@ final class ManifestValidation
             $bindings = $entity->fields['roles'] ?? [];
             $seen = [];
             foreach ($bindings as $binding) {
-                // By the resource's name: two keys with one name are one server resource.
-                $resource = $binding->resource === null
-                    ? null
-                    : ($resourceNames[$binding->resource] ?? $binding->resource);
-                $scope = (string) json_encode([$binding->role, $resource]);
+                $scope = (string) json_encode([$binding->role, $binding->resource]);
                 if (isset($seen[$scope])) {
                     throw new ManifestException(sprintf(
                         '%s "%s" binds role "%s" %s more than once; a subject holds a role once '
