@@ -1363,4 +1363,62 @@ final class SessionMatrixTest extends TestCase
             self::assertSignedInAs('a2', $client);
         }
     }
+
+    // -- a late 401 (rule 6d) --------------------------------------------------
+
+    /** @dataProvider authenticatedCalls */
+    public function testALate401ForAnEarlierTokenIsReplayedWithoutASecondRefresh(\Closure $call, string $path): void
+    {
+        if ($path === '/api/v1/auth/mfa/enroll') {
+            self::markTestSkipped('account calls are never refreshed or replayed');
+        }
+        $client = $this->signedIn();
+        $this->script[self::REFRESH] = [self::session('a2')];
+        $this->hold[$path] = 2;
+        $first = self::start(fn () => $call($client));
+        $second = self::start(fn () => $call($client));
+
+        self::assertNull(self::finish($first, new Response(401)));
+        self::assertNull(self::finish($second, new Response(401)));
+
+        self::assertCount(1, $this->sentTo(self::REFRESH));
+        self::assertCount(4, $this->sentTo($path));
+
+        // A 401 on the current token still refreshes.
+        $this->script[$path] = [new Response(401)];
+        $call($client);
+        self::assertCount(2, $this->sentTo(self::REFRESH));
+    }
+
+    public function testALate401OverGrpcIsReplayedWithoutASecondRefresh(): void
+    {
+        foreach (['withRefreshRetry', 'getUserInfoWithRefreshRetry'] as $method) {
+            $this->sent = [];
+            $client = $this->signedIn();
+            $dispatcher = (new \ReflectionProperty($client, 'authzDispatcher'))->getValue($client);
+            $this->script[self::REFRESH] = [self::session('a2')];
+            $calls = 0;
+            $rpc = function () use ($client, &$calls): mixed {
+                if (++$calls > 1) {
+                    return $this->grpcResult();
+                }
+                $client->refresh(); // the refresh another call's 401 started
+                throw new AuthError('unauthenticated');
+            };
+
+            try {
+                (new \ReflectionMethod($dispatcher, $method))->invoke($dispatcher, $rpc);
+            } catch (\TypeError) {
+                // getUserInfoWithRefreshRetry declares its result's type.
+            }
+
+            self::assertSame(2, $calls, $method);
+            self::assertCount(1, $this->sentTo(self::REFRESH), $method);
+        }
+    }
+
+    private function grpcResult(): mixed
+    {
+        return new \Axiam\Sdk\Grpc\Gen\GetUserInfoResponse();
+    }
 }

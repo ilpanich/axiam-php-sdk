@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a late 401 no longer refreshes a second time
+
+- A `401` (or gRPC `UNAUTHENTICATED`) for a token that has since been replaced is replayed once
+  without another refresh.
+
 ### Fixed: a sign-in that fails no longer disturbs the session
 
 - A refresh in flight when a sign-in starts is still committed if that sign-in fails or is answered

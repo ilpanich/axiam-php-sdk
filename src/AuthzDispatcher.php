@@ -277,6 +277,7 @@ final class AuthzDispatcher
     {
         // §9 rule 8: the RPC belongs to the session it is sent under.
         $epoch = $this->sessionEpoch();
+        $sent = $this->currentToken();
         try {
             return $rpc();
         } catch (AuthError $e) {
@@ -284,11 +285,19 @@ final class AuthzDispatcher
             if ($this->refreshAccessor === null || !$this->canRefresh()) {
                 throw $e;
             }
-            ($this->refreshAccessor)();
-            $this->assertSameSession($epoch);
+            // Rule 6d, a late UNAUTHENTICATED: the token was already replaced.
+            if ($this->currentToken() === $sent) {
+                ($this->refreshAccessor)();
+                $this->assertSameSession($epoch);
+            }
 
             return $rpc();
         }
+    }
+
+    private function currentToken(): ?string
+    {
+        return $this->tokenAccessor !== null ? ($this->tokenAccessor)() : null;
     }
 
     /** The session generation (§9 rule 8), or 0 where no accessor is wired. */
@@ -419,6 +428,7 @@ final class AuthzDispatcher
     {
         // §9 rule 8: the RPC belongs to the session it is sent under.
         $epoch = $this->sessionEpoch();
+        $sent = $this->currentToken();
         try {
             return $rpc();
         } catch (AuthError $e) {
@@ -426,8 +436,11 @@ final class AuthzDispatcher
             if ($this->refreshAccessor === null || !$this->canRefresh()) {
                 throw $e;
             }
-            ($this->refreshAccessor)();
-            $this->assertSameSession($epoch);
+            // Rule 6d, a late UNAUTHENTICATED: the token was already replaced.
+            if ($this->currentToken() === $sent) {
+                ($this->refreshAccessor)();
+                $this->assertSameSession($epoch);
+            }
 
             return $rpc();
         }

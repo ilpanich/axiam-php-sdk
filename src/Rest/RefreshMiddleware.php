@@ -50,9 +50,10 @@ final class RefreshMiddleware
         return function (RequestInterface $request, array $options) use ($handler) {
             // §9 rule 8: the request belongs to the session it is sent under.
             $generation = $this->session->requestGeneration();
+            $sent = $this->session->accessToken();
 
             return $handler($request, $options)->then(
-                function (ResponseInterface $response) use ($request, $options, $handler, $generation) {
+                function (ResponseInterface $response) use ($request, $options, $handler, $generation, $sent) {
                     if ($response->getStatusCode() !== 401) {
                         return $response;
                     }
@@ -92,6 +93,12 @@ final class RefreshMiddleware
 
                         return $handler($retried, $options);
                     };
+
+                    // Rule 6d, a late 401: the token this request carried has already been
+                    // replaced in the same session, so it is replayed and nothing is refreshed.
+                    if ($this->session->accessToken() !== $sent) {
+                        return $replay();
+                    }
 
                     // A blocking call waits here; so does any caller while another is sending
                     // the refresh, whose promise it must not drive.
