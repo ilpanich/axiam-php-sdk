@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: logout tries the held access token when the running refresh fails
+
+- If the refresh that `logout` waits for fails with a `5xx` or no answer, the logout is still sent
+  once with the access token held. It succeeds if the server accepts it; otherwise the refresh
+  failure is reported as before.
+
 ### Fixed: a late 401 no longer refreshes a second time
 
 - A `401` (or gRPC `UNAUTHENTICATED`) for a token that has since been replaced is replayed once

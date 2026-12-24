@@ -22,6 +22,7 @@ use Axiam\Sdk\Webauthn\WebauthnCredential;
 use Axiam\Sdk\Webauthn\WebauthnLoginResult;
 use Axiam\Sdk\Webauthn\WebauthnWorkspace;
 use Axiam\Sdk\Core\AuthError;
+use Axiam\Sdk\Core\AxiamException;
 use Axiam\Sdk\Core\ErrorMapper;
 use Axiam\Sdk\Core\NetworkError;
 use Axiam\Sdk\Core\Sensitive;
@@ -1402,7 +1403,14 @@ final class AxiamClient
         if ($held->inFlight !== null) {
             // The refresh token is single-use: take the answer of the refresh already sent.
             $refreshed = true;
-            if (!$this->applyDetachedRefresh($held, RefreshGuard::join($held->inFlight->wire))) {
+            try {
+                if (!$this->applyDetachedRefresh($held, RefreshGuard::join($held->inFlight->wire))) {
+                    return;
+                }
+            } catch (AxiamException $failure) {
+                // A 5xx or no answer: the token held may still be good, so try it once.
+                $this->logoutAfterFailedRefresh($held, $failure);
+
                 return;
             }
         }
@@ -1422,6 +1430,21 @@ final class AxiamClient
         }
         if ($response->getStatusCode() >= 300) {
             throw ErrorMapper::fromResponse($response, 'logout failed');
+        }
+    }
+
+    /**
+     * @throws AxiamException `$failure`, unless the logout with the held token succeeds.
+     */
+    private function logoutAfterFailedRefresh(DetachedSession $held, AxiamException $failure): void
+    {
+        try {
+            $response = $this->postLogout($held);
+        } catch (AxiamException) {
+            throw $failure;
+        }
+        if ($response->getStatusCode() >= 300) {
+            throw $failure;
         }
     }
 

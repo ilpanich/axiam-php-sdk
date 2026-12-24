@@ -1421,4 +1421,35 @@ final class SessionMatrixTest extends TestCase
     {
         return new \Axiam\Sdk\Grpc\Gen\GetUserInfoResponse();
     }
+
+    // -- logout when the running refresh fails ---------------------------------
+
+    /** @return iterable<string, array{Response|\Throwable}> */
+    public static function failedRefreshes(): iterable
+    {
+        yield '500' => [new Response(500)];
+        yield 'network' => [new ConnectException('down', new \GuzzleHttp\Psr7\Request('POST', self::REFRESH))];
+    }
+
+    /** @dataProvider failedRefreshes */
+    public function testLogoutStillTriesTheHeldTokenWhenTheRunningRefreshFails(Response|\Throwable $answer): void
+    {
+        foreach ([204 => null, 401 => NetworkError::class] as $status => $expected) {
+            $this->sent = [];
+            $client = $this->signedIn();
+            $this->hold[self::REFRESH] = 1;
+            $this->script[self::LOGOUT] = [new Response($status)];
+            $refresh = self::start(fn () => $client->refresh());
+            $logout = self::start(fn () => $client->logout());
+
+            self::finish($refresh, $answer);
+            $error = self::finish($logout);
+
+            self::assertCount(1, $this->sentTo(self::LOGOUT));
+            $this->assertLogoutSentWith('a');
+            self::assertCount(1, $this->sentTo(self::REFRESH));
+            $expected === null ? self::assertNull($error) : self::assertInstanceOf($expected, $error);
+            self::assertSignedOut($client);
+        }
+    }
 }
