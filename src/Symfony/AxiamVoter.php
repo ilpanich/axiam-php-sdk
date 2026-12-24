@@ -26,8 +26,10 @@ if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::cla
      * it denies without a call. A token's user is the request's own when its identifier is the
      * AXIAM user id or that of the current token's user.
      *
-     * `supports()` matches any `resource:action`-shaped attribute (e.g.
-     * `is_granted('documents:read')` / `#[IsGranted('documents:read')]`); Symfony's own
+     * `supports()` matches any `resource:action`-shaped attribute. The part before the `:` is
+     * the resource's UUID, as in
+     * `is_granted('7d1f0c3a-9b2e-4f61-8a45-2c9d6e0b1a77:read')`; a name such as
+     * `documents:read` is never granted. Symfony's own
      * `AccessDeniedException` (thrown by `denyAccessUnlessGranted()`/`#[IsGranted]` on a
      * denied vote) is what a real Symfony app turns into a 403 response via its
      * `AccessDeniedHandlerInterface` — this class only ever returns the boolean vote,

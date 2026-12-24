@@ -66,6 +66,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- The Symfony voter now answers in `access_control` rules. `AxiamAuthSubscriber` records the
+  signed-in user before the firewall (priority 9) and still refuses after it, so the
+  application's own login and logout are not affected. It answered every such rule with a
+  denial.
+
 - The AMQP `Consumer` no longer releases a nonce when only the acknowledgement fails, so the
   redelivery of a handled message is discarded instead of handled again.
 

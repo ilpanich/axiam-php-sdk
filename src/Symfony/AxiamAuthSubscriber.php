@@ -46,6 +46,11 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
      * too. This mirrors, locally, the same double-submit check the AXIAM server performs
      * on its own endpoints (§3).
      *
+     * It listens twice. At priority {@see self::IDENTIFY_PRIORITY}, above the security
+     * firewall (8), it only records the signed-in user, so `access_control` rules and the voter
+     * see it; it answers nothing there, and the application's own login, logout and entry
+     * points are untouched. At priority 0, after the firewall, it refuses.
+     *
      * MCP resource-server helpers (CONTRACT.md §28, opt-in): supplying `$resourceMetadataUrl`
      * turns on the RFC 6750 `WWW-Authenticate` challenge on every 401 this subscriber
      * emits, and exempts the metadata document's own path from authentication — see
@@ -62,6 +67,12 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
 
         /** @var list<string> */
         private const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
+        /** Above Symfony's firewall listener (8), below its router listener (32). */
+        private const IDENTIFY_PRIORITY = 9;
+
+        /** @var \WeakMap<\Symfony\Component\HttpFoundation\Request, array{?\Symfony\Component\HttpFoundation\JsonResponse}> */
+        private readonly \WeakMap $verdicts;
 
         private readonly ?McpGuardOptions $mcp;
 
@@ -86,6 +97,7 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             ?string $resourceMetadataUrl = null,
         ) {
             $client->assertGuardConfigured();
+            $this->verdicts = new \WeakMap();
             $this->mcp = $resourceMetadataUrl !== null
                 ? McpGuardOptions::build(self::class, $resourceMetadataUrl, $client->expectedAudiences())
                 : null;
@@ -115,10 +127,24 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             return $this->client;
         }
 
-        /** @return array<string,string> */
+        /** @return array<string,list<array{string,int}>> */
         public static function getSubscribedEvents(): array
         {
-            return [\Symfony\Component\HttpKernel\KernelEvents::REQUEST => 'onKernelRequest'];
+            return [\Symfony\Component\HttpKernel\KernelEvents::REQUEST => [
+                ['identify', self::IDENTIFY_PRIORITY],
+                ['onKernelRequest', 0],
+            ]];
+        }
+
+        /**
+         * Runs before the firewall: sets `axiam_user` for a request whose credential passes
+         * every check, and nothing otherwise. The refusal is left to
+         * {@see self::onKernelRequest()}.
+         */
+        public function identify(\Symfony\Component\HttpKernel\Event\RequestEvent $event): void
+        {
+            $request = $event->getRequest();
+            $this->verdicts[$request] = [$this->authenticate($request)];
         }
 
         /**
@@ -140,20 +166,31 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
         public function onKernelRequest(\Symfony\Component\HttpKernel\Event\RequestEvent $event): void
         {
             $request = $event->getRequest();
+            // The token was judged by identify() when the dispatcher ran it.
+            $verdict = $this->verdicts[$request] ?? [$this->authenticate($request)];
+            unset($this->verdicts[$request]);
+            if ($verdict[0] !== null) {
+                $event->setResponse($verdict[0]);
+            }
+        }
 
+        /**
+         * Judges the request's credential. Sets `axiam_user` and returns `null` when it passes,
+         * or returns the 401/403 to answer with.
+         */
+        private function authenticate(\Symfony\Component\HttpFoundation\Request $request): ?\Symfony\Component\HttpFoundation\JsonResponse
+        {
             // CONTRACT.md §28.3 rule 2: the metadata document MUST be reachable with no
             // credential of any kind. Where this subscriber listens on every request
             // (the normal arrangement), it must exempt that one path itself — a
             // document that 401s cannot start the handshake it exists to start.
             if ($this->mcp !== null && $this->mcp->isMetadataDocumentRequest($request->getMethod(), $request->getPathInfo())) {
-                return;
+                return null;
             }
 
             $credential = \Axiam\Sdk\Auth\CredentialExtractor::extract((string) $request->headers->get('Authorization', ''), $request->cookies->get(\Axiam\Sdk\Auth\CredentialExtractor::ACCESS_COOKIE_NAME));
             if ($credential === null) {
-                $event->setResponse($this->unauthorized('missing authentication credentials', credentialPresented: false));
-
-                return;
+                return $this->unauthorized('missing authentication credentials', credentialPresented: false);
             }
 
             if (
@@ -161,9 +198,7 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
                 && !in_array(strtoupper($request->getMethod()), self::SAFE_METHODS, true)
                 && !$this->isCsrfValid($request)
             ) {
-                $event->setResponse($this->csrfValidationFailed());
-
-                return;
+                return $this->csrfValidationFailed();
             }
 
             $token = $credential['token'];
@@ -183,16 +218,12 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             // service-account) principal (SEC-085).
             $claims = $this->client->verifyLocally($token, $this->tenant);
             if ($claims === null) {
-                $event->setResponse($this->unauthorized('invalid or expired token', credentialPresented: true));
-
-                return;
+                return $this->unauthorized('invalid or expired token', credentialPresented: true);
             }
 
             $requestedTenant = $request->headers->get('X-Tenant-ID');
             if (is_string($requestedTenant) && $requestedTenant !== '' && $requestedTenant !== ($claims['tenant_id'] ?? null)) {
-                $event->setResponse($this->unauthorized('invalid or expired token', credentialPresented: true));
-
-                return;
+                return $this->unauthorized('invalid or expired token', credentialPresented: true);
             }
 
             $userId = $claims['sub'] ?? null;
@@ -200,9 +231,7 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             if (!is_string($userId) || $userId === '' || !is_string($claimedTenantId) || $claimedTenantId === '') {
                 // A signature-valid token with a malformed claim shape must still degrade
                 // to the standardized 401, never an unhandled error further downstream.
-                $event->setResponse($this->unauthorized('invalid or expired token', credentialPresented: true));
-
-                return;
+                return $this->unauthorized('invalid or expired token', credentialPresented: true);
             }
 
             $identity = [
@@ -220,6 +249,8 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
                 $identity['permissions'] = $permissions;
             }
             $request->attributes->set('axiam_user', $identity);
+
+            return null;
         }
 
         /**
