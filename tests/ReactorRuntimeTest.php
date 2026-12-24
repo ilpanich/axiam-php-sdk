@@ -216,16 +216,16 @@ final class ReactorRuntimeTest extends TestCase
     public function testDeadlinePassedSkipsTheReply(): void
     {
         $transport = new FakeReactorTransport();
-        $delivery = new FakeReactorDelivery($this->signedEvent(timeoutMs: 500));
+        $delivery = new FakeReactorDelivery($this->signedEvent(timeoutMs: 20));
         $telemetry = [];
 
         $server = $this->server(
             $transport,
-            function (ReactorEvent $event): ReactorAnswer {
-                self::assertSame(500, $event->timeoutMs);
+            static function (ReactorEvent $event): ReactorAnswer {
+                self::assertSame(20, $event->timeoutMs);
                 // A handler that overran its budget: the window has closed by the
-                // time it answers.
-                $this->now += 5;
+                // time it answers, whatever the wall clock says.
+                usleep(40_000);
 
                 return ReactorAnswer::allow();
             },
@@ -552,8 +552,9 @@ final class ReactorRuntimeTest extends TestCase
             config: $this->config(),
             transport: $transport,
             handler: static fn (): ReactorAnswer => ReactorAnswer::allow(),
+            // A frozen clock: the nonces must differ by themselves, not by the time.
+            clock: fn (): int => $this->now,
         );
-        $this->now = time();
 
         for ($i = 0; $i < 8; ++$i) {
             $server->dispatchDelivery(new FakeReactorDelivery($this->signedEvent()));
@@ -566,6 +567,62 @@ final class ReactorRuntimeTest extends TestCase
         }
         self::assertCount(8, $nonces);
         self::assertSame($nonces, array_unique($nonces), 'a constant reply nonce removes the body\'s only uniqueness');
+    }
+
+    /**
+     * The budget is measured in milliseconds from receipt: a new wall-clock second that starts
+     * while the handler runs does not make a quick reply late.
+     */
+    public function testADeliveryJustBeforeASecondBoundaryIsAnswered(): void
+    {
+        $transport = new FakeReactorTransport();
+        $server = new ReactorServer(
+            config: $this->config(),
+            transport: $transport,
+            handler: static function (): ReactorAnswer {
+                usleep(20_000);
+
+                return ReactorAnswer::allow();
+            },
+        );
+        self::waitForFractionOfSecond(0.990);
+        $this->now = time();
+        $receivedIn = $this->now;
+
+        $server->dispatchDelivery(new FakeReactorDelivery($this->signedEvent(timeoutMs: 500)));
+
+        self::assertGreaterThan($receivedIn, time(), 'the handler did not cross the boundary');
+        self::assertCount(1, $transport->published);
+    }
+
+    /** With the system clock, `deadline` is the moment of receipt plus `timeoutMs`, to the fraction. */
+    public function testTheEventDeadlineCountsFromTheFractionOfReceipt(): void
+    {
+        $seen = null;
+        $server = new ReactorServer(
+            config: $this->config(),
+            transport: new FakeReactorTransport(),
+            handler: static function (ReactorEvent $event) use (&$seen): ReactorAnswer {
+                $seen = $event->deadline;
+
+                return ReactorAnswer::allow();
+            },
+        );
+        self::waitForFractionOfSecond(0.600);
+        $this->now = time();
+        $before = microtime(true);
+
+        $server->dispatchDelivery(new FakeReactorDelivery($this->signedEvent(timeoutMs: 500)));
+
+        self::assertEqualsWithDelta($before + 0.5, $seen, 0.1);
+    }
+
+    private static function waitForFractionOfSecond(float $from): void
+    {
+        do {
+            usleep(200);
+            $fraction = fmod(microtime(true), 1.0);
+        } while ($fraction < $from || $fraction > $from + 0.005);
     }
 
     /** A telemetry hook that throws must not fail a decision (§19.2 rule 2). */

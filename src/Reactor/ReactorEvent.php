@@ -40,7 +40,9 @@ final class ReactorEvent
      * @param int                  $issuedAt      The signed `issued_at`, as a Unix timestamp.
      * @param float                $deadline      When the runtime stops waiting on the handler: the
      *                                            moment this delivery was RECEIVED plus `timeoutMs`,
-     *                                            as a Unix timestamp with fractional seconds.
+     *                                            as a Unix timestamp with fractional seconds. For a
+     *                                            handler to pace itself by: the runtime decides
+     *                                            lateness by the same budget on a monotonic clock.
      *
      *                                            Measured from receipt rather than from `issuedAt`
      *                                            on purpose: the freshness window is ±300 s while a

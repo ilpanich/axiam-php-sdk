@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the reactor's dispatch budget is measured in milliseconds
+
+- A reply made within `timeout_ms` could be dropped as `deadline_passed` when a new wall-clock
+  second started while the handler ran, and a late one sent when none did. The budget now runs from
+  receipt on a monotonic clock. An injected `clock` still drives freshness and timestamps, no
+  longer the budget.
+- `ReactorEvent::deadline` keeps its meaning, receipt plus `timeoutMs`; with the system clock it now
+  counts from the fraction of the second too.
+
 ### Security: a password or a single-use proof is sent once
 
 - A request with `current_password` (and the federation callback) is no longer refreshed and sent

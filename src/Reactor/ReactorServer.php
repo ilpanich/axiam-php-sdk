@@ -79,6 +79,8 @@ final class ReactorServer
 
     private bool $stopping = false;
 
+    private readonly bool $systemClock;
+
     /**
      * @param ReactorConfig                                     $config       Identity, queue and
      *                                                                        signing key.
@@ -118,7 +120,10 @@ final class ReactorServer
      *                                                                        not block.
      * @param (callable(): int)|null                            $clock        Overridable "now" source
      *                                                                        (Unix seconds) for
-     *                                                                        deterministic tests.
+     *                                                                        deterministic tests:
+     *                                                                        freshness and
+     *                                                                        timestamps. The dispatch
+     *                                                                        budget does not read it.
      * @param (callable(): string)|null                         $nonceFactory Overridable reply-nonce
      *                                                                        source. Defaults to a
      *                                                                        fresh UUIDv4 per reply
@@ -133,6 +138,7 @@ final class ReactorServer
         private $clock = null,
         private $nonceFactory = null,
     ) {
+        $this->systemClock = $clock === null;
         // ONE guard for the lifetime of the process: a fresh guard per delivery
         // would defeat nonce-replay dedup entirely.
         $this->replayGuard = new ReplayGuard($config->skewSeconds, $this->clock);
@@ -200,7 +206,10 @@ final class ReactorServer
      */
     public function dispatchDelivery(ReactorDelivery $delivery): void
     {
+        // Receipt, twice: monotonic for the dispatch budget, and with its fraction of a second
+        // for the event's `deadline`.
         $startedNs = hrtime(true);
+        $receivedAt = microtime(true);
         $now = ($this->clock)();
 
         try {
@@ -226,6 +235,21 @@ final class ReactorServer
             $delivery->nack();
 
             return;
+        }
+
+        // The system clock reads whole seconds: give the handler the instant of receipt itself.
+        // With an injected clock, `deadline` stays on that clock.
+        if ($this->systemClock) {
+            $event = new ReactorEvent(
+                tenantId: $event->tenantId,
+                event: $event->event,
+                correlationId: $event->correlationId,
+                payload: $event->payload,
+                timeoutMs: $event->timeoutMs,
+                nonce: $event->nonce,
+                issuedAt: $event->issuedAt,
+                deadline: $receivedAt + ($event->timeoutMs / 1000.0),
+            );
         }
 
         $this->telemetry->emit(new ReactorTelemetryEvent(
@@ -257,7 +281,9 @@ final class ReactorServer
 
         // §22.3: a late reply is discarded, and the CPU spent producing it was
         // spent for nothing. Checked before signing, not after publishing.
-        if (($this->clock)() >= $event->deadline) {
+        // Measured in milliseconds on the monotonic clock: a wall clock in whole seconds drops a
+        // quick reply when a new second starts meanwhile, and passes a slow one when none does.
+        if ((hrtime(true) - $startedNs) / 1_000_000.0 >= $event->timeoutMs) {
             $this->noReply($event, ReactorRejection::DEADLINE_PASSED, $delivery);
 
             return;
