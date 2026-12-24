@@ -62,10 +62,11 @@ final class SetAgeTest extends TestCase
         );
     }
 
-    private function set(int|float $iat): string
+    /** @param array<string,mixed> $extra */
+    private function set(int|float $iat, array $extra = []): string
     {
         return $this->mintAccessToken(
-            [
+            $extra + [
                 'iss' => 'https://api.test', 'aud' => 'rx', 'jti' => 'e1', 'iat' => $iat,
                 'sub_id' => ['format' => 'opaque', 'id' => 'x'],
                 'events' => [SsfEventTypes::SESSION_REVOKED => new \stdClass()],
@@ -129,5 +130,19 @@ final class SetAgeTest extends TestCase
 
         $this->expectException(SetVerificationError::class);
         $receiver->verifySet($set);
+    }
+
+    public function testAFutureNbfIsRefusedBeyondTheTolerance(): void
+    {
+        foreach ([3600, 301] as $ahead) {
+            try {
+                $this->receiver()->verifySet($this->set(self::NOW, ['nbf' => self::NOW + $ahead]));
+                self::fail("an nbf $ahead s ahead was accepted");
+            } catch (SetVerificationError $e) {
+                self::assertSame(SetFailureReason::InvalidRequest, $e->failureReason);
+            }
+        }
+        $this->receiver()->verifySet($this->set(self::NOW, ['nbf' => self::NOW + 300]));
+        self::assertNotSame([], $this->kept);
     }
 }

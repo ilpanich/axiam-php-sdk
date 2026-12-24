@@ -1537,6 +1537,13 @@ final class OidcClient
         if (!(is_int($exp) || is_float($exp)) || floor($exp) + $skew < $now) {
             throw new AuthError('logout token has expired');
         }
+        // The signature step leaves every time claim to this method, `nbf` included.
+        if (array_key_exists('nbf', $claims)) {
+            $nbf = $claims['nbf'];
+            if (!(is_int($nbf) || is_float($nbf)) || ceil($nbf) - $skew > $now) {
+                throw new AuthError('logout token is not yet valid');
+            }
+        }
         if (!(is_int($iat) || is_float($iat)) || ceil($iat) - $skew > $now) {
             throw new AuthError('logout token was issued in the future');
         }

@@ -458,6 +458,12 @@ final class SsfReceiver
         if (!($iat >= $now - $this->replayWindowSeconds && $iat <= $now + self::MAX_FUTURE_IAT_SECONDS)) {
             throw new SetVerificationError(SetFailureReason::InvalidRequest, 'iat is outside the accepted age');
         }
+        if (property_exists($claims, 'nbf')) {
+            $nbf = $claims->nbf;
+            if (!(is_int($nbf) || is_float($nbf)) || $nbf > $now + self::MAX_FUTURE_IAT_SECONDS) {
+                throw new SetVerificationError(SetFailureReason::InvalidRequest, 'nbf is in the future');
+            }
+        }
         $subId = $claims->sub_id ?? null;
         if (!$subId instanceof \stdClass) {
             throw new SetVerificationError(SetFailureReason::InvalidRequest, 'no sub_id object');

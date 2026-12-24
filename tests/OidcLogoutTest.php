@@ -201,6 +201,15 @@ final class OidcLogoutTest extends TestCase
         self::assertSame(self::LOGOUT_JTI, $verified->jti);
     }
 
+    public function testALogoutTokenWithAFutureNbfIsRefused(): void
+    {
+        $client = $this->client($this->jwksQueue());
+        $token = $this->signIdToken($this->logoutClaims(['nbf' => time() + 3600]));
+
+        $this->expectException(\Axiam\Sdk\Core\AuthError::class);
+        $client->verifyLogoutToken($token, configuration: $this->configuration());
+    }
+
     public function testAnIdTokenReplayedAsALogoutTokenIsRejected(): void
     {
         // The attack rules 3 and 4 exist to stop, asserted with a real, otherwise-valid
