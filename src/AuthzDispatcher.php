@@ -95,6 +95,7 @@ final class AuthzDispatcher
         private readonly ?Sensitive $clientKey = null,
         private readonly mixed $refreshAccessor = null,
         private readonly mixed $canRefreshAccessor = null,
+        private readonly mixed $sessionEpochAccessor = null,
     ) {
     }
 
@@ -274,15 +275,33 @@ final class AuthzDispatcher
      */
     private function getUserInfoWithRefreshRetry(callable $rpc): GetUserInfoResponse
     {
+        // §9 rule 8: the RPC belongs to the session it is sent under.
+        $epoch = $this->sessionEpoch();
         try {
             return $rpc();
         } catch (AuthError $e) {
+            $this->assertSameSession($epoch);
             if ($this->refreshAccessor === null || !$this->canRefresh()) {
                 throw $e;
             }
             ($this->refreshAccessor)();
+            $this->assertSameSession($epoch);
 
             return $rpc();
+        }
+    }
+
+    /** The session generation (§9 rule 8), or 0 where no accessor is wired. */
+    private function sessionEpoch(): int
+    {
+        return $this->sessionEpochAccessor === null ? 0 : ($this->sessionEpochAccessor)();
+    }
+
+    /** An RPC is not refreshed for, or repeated, under another session. */
+    private function assertSameSession(int $epoch): void
+    {
+        if ($epoch !== $this->sessionEpoch()) {
+            throw new AuthError('the session changed under this call (login, logout or close)');
         }
     }
 
@@ -398,13 +417,17 @@ final class AuthzDispatcher
      */
     private function withRefreshRetry(callable $rpc): mixed
     {
+        // §9 rule 8: the RPC belongs to the session it is sent under.
+        $epoch = $this->sessionEpoch();
         try {
             return $rpc();
         } catch (AuthError $e) {
+            $this->assertSameSession($epoch);
             if ($this->refreshAccessor === null || !$this->canRefresh()) {
                 throw $e;
             }
             ($this->refreshAccessor)();
+            $this->assertSameSession($epoch);
 
             return $rpc();
         }

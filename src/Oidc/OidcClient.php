@@ -1749,32 +1749,34 @@ final class OidcClient
      */
     public function ssoComplete(string $state, string $code): SsoCompleteResult
     {
-        $response = $this->postJson(self::SSO_CALLBACK_PATH, ['state' => $state, 'code' => $code], 'ssoComplete request failed');
-        $this->session->captureCsrfTokenFromResponse($response);
+        return $this->session->changingCredentials(function () use ($state, $code): SsoCompleteResult {
+            $response = $this->postJson(self::SSO_CALLBACK_PATH, ['state' => $state, 'code' => $code], 'ssoComplete request failed');
+            $this->session->captureCsrfTokenFromResponse($response);
 
-        $wire = json_decode((string) $response->getBody(), true);
-        if (
-            !is_array($wire)
-            || !is_string($wire['user_id'] ?? null)
-            || !is_string($wire['session_id'] ?? null)
-            || !is_string($wire['redirect_uri'] ?? null)
-        ) {
-            throw NetworkError::fromResponse($response, 'ssoComplete: malformed response body');
-        }
+            $wire = json_decode((string) $response->getBody(), true);
+            if (
+                !is_array($wire)
+                || !is_string($wire['user_id'] ?? null)
+                || !is_string($wire['session_id'] ?? null)
+                || !is_string($wire['redirect_uri'] ?? null)
+            ) {
+                throw NetworkError::fromResponse($response, 'ssoComplete: malformed response body');
+            }
 
-        // CONTRACT.md §5.2 rule 1: SSO completes a session without a LoginUserInfo — a
-        // stale scope from an EARLIER login on this client must not keep gating
-        // actingTenant() after this succeeds. Placed after the malformed-body check, so
-        // a failed/malformed completion leaves whatever scope this client already held
-        // untouched.
-        $this->session->resetPrincipalScope();
+            // CONTRACT.md §5.2 rule 1: SSO completes a session without a LoginUserInfo — a
+            // stale scope from an EARLIER login on this client must not keep gating
+            // actingTenant() after this succeeds. Placed after the malformed-body check, so
+            // a failed/malformed completion leaves whatever scope this client already held
+            // untouched.
+            $this->session->resetPrincipalScope();
 
-        return new SsoCompleteResult(
-            userId: $wire['user_id'],
-            sessionId: $wire['session_id'],
-            expiresIn: (int) ($wire['expires_in'] ?? 0),
-            redirectUri: $wire['redirect_uri'],
-        );
+            return new SsoCompleteResult(
+                userId: $wire['user_id'],
+                sessionId: $wire['session_id'],
+                expiresIn: (int) ($wire['expires_in'] ?? 0),
+                redirectUri: $wire['redirect_uri'],
+            );
+        });
     }
 
     // -------------------------------------------------------------------------
@@ -2887,7 +2889,10 @@ final class OidcClient
      */
     private function adoptCredential(Sensitive $accessToken): void
     {
-        $this->session->adoptBearerCredential($accessToken);
+        // A new credential: a refresh still on the wire is discarded.
+        $this->session->changingCredentials(function () use ($accessToken): void {
+            $this->session->adoptBearerCredential($accessToken);
+        });
         // CONTRACT.md §5.2 rule 1: an adopted client-credentials/device-grant token
         // carries no LoginUserInfo — a scope this client held from an earlier
         // login()/verifyMfa() must not keep gating actingTenant() for a credential
@@ -3199,29 +3204,31 @@ final class OidcClient
      */
     private function completeFederationSession(string $path, array $body, string $operation): SsoCompleteResult
     {
-        $response = $this->postJson($path, $body, $operation . ' request failed');
-        $this->session->captureCsrfTokenFromResponse($response);
+        return $this->session->changingCredentials(function () use ($path, $body, $operation): SsoCompleteResult {
+            $response = $this->postJson($path, $body, $operation . ' request failed');
+            $this->session->captureCsrfTokenFromResponse($response);
 
-        $wire = json_decode((string) $response->getBody(), true);
-        if (
-            !is_array($wire)
-            || !is_string($wire['user_id'] ?? null)
-            || !is_string($wire['session_id'] ?? null)
-            || !is_string($wire['redirect_uri'] ?? null)
-        ) {
-            throw NetworkError::fromResponse($response, $operation . ': malformed response body');
-        }
+            $wire = json_decode((string) $response->getBody(), true);
+            if (
+                !is_array($wire)
+                || !is_string($wire['user_id'] ?? null)
+                || !is_string($wire['session_id'] ?? null)
+                || !is_string($wire['redirect_uri'] ?? null)
+            ) {
+                throw NetworkError::fromResponse($response, $operation . ': malformed response body');
+            }
 
-        // CONTRACT.md §5.2 rule 1: see ssoComplete()'s identical comment — both
-        // federation completions establish a session without a LoginUserInfo.
-        $this->session->resetPrincipalScope();
+            // CONTRACT.md §5.2 rule 1: see ssoComplete()'s identical comment — both
+            // federation completions establish a session without a LoginUserInfo.
+            $this->session->resetPrincipalScope();
 
-        return new SsoCompleteResult(
-            userId: $wire['user_id'],
-            sessionId: $wire['session_id'],
-            expiresIn: (int) ($wire['expires_in'] ?? 0),
-            redirectUri: $wire['redirect_uri'],
-        );
+            return new SsoCompleteResult(
+                userId: $wire['user_id'],
+                sessionId: $wire['session_id'],
+                expiresIn: (int) ($wire['expires_in'] ?? 0),
+                redirectUri: $wire['redirect_uri'],
+            );
+        });
     }
 
     /**

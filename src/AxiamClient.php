@@ -557,6 +557,7 @@ final class AxiamClient
             // the SAME check RefreshMiddleware makes for REST, so a device or adopted
             // client-credentials token's gRPC UNAUTHENTICATED never drives a refresh either.
             canRefreshAccessor: fn (): bool => $this->session->canRefresh(),
+            sessionEpochAccessor: fn (): int => $this->session->credentialEpoch(),
         );
 
         // CONTRACT.md §12: built on $plainHttp (AuthMiddleware only, NEVER
@@ -770,6 +771,7 @@ final class AxiamClient
     public function close(): void
     {
         $this->closed = true;
+        $this->session->signOut();
         $this->decisionMemo->clear();
     }
 
@@ -1325,13 +1327,16 @@ final class AxiamClient
     public function login(string $email, string $password): LoginResult
     {
         $this->ensureOpen();
-        $this->onCredentialChange();
-        // postAllowingErrorStatus, not post(): §25.2 rule 1 gives 403 a specific,
-        // non-error meaning here, and Guzzle's default http_errors would turn it into the
-        // same exception shape as every other failure before the body could be read.
-        $response = $this->postAllowingErrorStatus(self::LOGIN_PATH, $this->loginBody($email, $password));
 
-        return $this->handleLoginResponse($response);
+        return $this->session->changingCredentials(function () use ($email, $password): LoginResult {
+            $this->onCredentialChange();
+            // postAllowingErrorStatus, not post(): §25.2 rule 1 gives 403 a specific,
+            // non-error meaning here, and Guzzle's default http_errors would turn it into the
+            // same exception shape as every other failure before the body could be read.
+            $response = $this->postAllowingErrorStatus(self::LOGIN_PATH, $this->loginBody($email, $password));
+
+            return $this->handleLoginResponse($response);
+        });
     }
 
     /**
@@ -1343,13 +1348,16 @@ final class AxiamClient
     public function verifyMfa(Sensitive $challengeToken, string $totpCode): LoginResult
     {
         $this->ensureOpen();
-        $this->onCredentialChange();
-        $response = $this->post($this->plainHttp, self::MFA_VERIFY_PATH, [
-            'challenge_token' => $challengeToken->reveal(),
-            'totp_code' => $totpCode,
-        ]);
 
-        return $this->handleLoginResponse($response);
+        return $this->session->changingCredentials(function () use ($challengeToken, $totpCode): LoginResult {
+            $this->onCredentialChange();
+            $response = $this->post($this->plainHttp, self::MFA_VERIFY_PATH, [
+                'challenge_token' => $challengeToken->reveal(),
+                'totp_code' => $totpCode,
+            ]);
+
+            return $this->handleLoginResponse($response);
+        });
     }
 
     /**
@@ -1375,6 +1383,19 @@ final class AxiamClient
     {
         $this->ensureOpen();
         $this->onCredentialChange();
+        try {
+            $this->session->changingCredentials(function (): void {
+                $this->sendLogout();
+            });
+        } finally {
+            // §9 rules 8 and 9: whatever the server answered, and also when there was
+            // nothing to send, the client ends up holding nothing.
+            $this->session->signOut();
+        }
+    }
+
+    private function sendLogout(): void
+    {
         $claims = $this->currentClaimsOrNull();
         $jti = is_array($claims) ? ($claims['jti'] ?? null) : null;
         if (!is_string($jti) || $jti === '') {
@@ -1385,17 +1406,6 @@ final class AxiamClient
         if ($response->getStatusCode() >= 300) {
             throw ErrorMapper::fromResponse($response, 'logout failed');
         }
-
-        // Clears cookies/CSRF/local state (this plan's own behavior contract).
-        $this->session->cookieJar()->clear();
-        $this->session->resetCsrf();
-        // §5.2 rule 1: a logged-out client holds no login result — the next session
-        // (any principal) must not inherit this one's reach.
-        $this->session->resetPrincipalScope();
-        // §6.1 rule 11 / C-12 N4.4: "logout clears it" — an EARLIER device or adopted
-        // client-credentials token, merely shadowed (never cleared) by this cookie
-        // session, must not resurface once the cookie above is gone again.
-        $this->session->clearBearerCredential();
     }
 
     /**
@@ -1510,9 +1520,11 @@ final class AxiamClient
         // state, immediately before adopting the token (see this method's own docblock).
         $this->onCredentialChange();
         // §5.2 rule 1: a device holds no LoginUserInfo.
-        $this->session->resetPrincipalScope();
-        $this->session->cookieJar()->clear();
-        $this->session->adoptBearerCredential($sensitive);
+        $this->session->changingCredentials(function () use ($sensitive): void {
+            $this->session->resetPrincipalScope();
+            $this->session->cookieJar()->clear();
+            $this->session->adoptBearerCredential($sensitive);
+        });
 
         return new \Axiam\Sdk\Auth\DeviceToken(
             accessToken: $sensitive,
@@ -2657,71 +2669,74 @@ final class AxiamClient
     public function loginOpaque(string $usernameOrEmail, string $password): LoginResult
     {
         $this->ensureOpen();
-        $this->onCredentialChange();
 
-        $exchange = Opaque::startLogin($password);
+        return $this->session->changingCredentials(function () use ($usernameOrEmail, $password): LoginResult {
+            $this->onCredentialChange();
 
-        try {
-            $body = $this->opaqueWorkspaceBody();
-            $body['username_or_email'] = $usernameOrEmail;
-            $body['ke1'] = $exchange->ke1();
-
-            $started = $this->opaqueStart(self::OPAQUE_LOGIN_START_PATH, $body, 'login/start');
-
-            if (!\is_string($started['ke2'] ?? null)) {
-                throw NetworkError::fromMessage('OPAQUE: login/start returned no `ke2`');
-            }
-
-            $mode = OpaqueMode::fromWire($started);
+            $exchange = Opaque::startLogin($password);
 
             try {
-                $ke3 = $exchange->finish($password, $started['ke2'], KsfParams::fromWire($started));
-            } catch (AuthError $credentialFailure) {
-                // §23.4 rule 7. The envelope failing to open is the whole of the
-                // client's authentication check, so KE3 is never sent -- but it is
-                // NOT always the end of the login. Under `optional` an account with
-                // no registration record is the ordinary case rather than an error:
-                // every account has none the moment an operator enables OPAQUE, and
-                // acquires one only as it next sets a password. Treating the failed
-                // exchange as final there locks out every user of a tenant
-                // mid-migration, which is the state `optional` exists to serve.
-                //
-                // `required` (and an absent `mode`, i.e. a server older than the
-                // field) fails closed: /auth/login answers 403 opaque_required for
-                // every principal in the tenant, so a retry would put a plaintext
-                // password on the wire only to be refused.
-                if (!$mode->allowsPasswordFallback()) {
-                    throw $credentialFailure;
+                $body = $this->opaqueWorkspaceBody();
+                $body['username_or_email'] = $usernameOrEmail;
+                $body['ke1'] = $exchange->ke1();
+
+                $started = $this->opaqueStart(self::OPAQUE_LOGIN_START_PATH, $body, 'login/start');
+
+                if (!\is_string($started['ke2'] ?? null)) {
+                    throw NetworkError::fromMessage('OPAQUE: login/start returned no `ke2`');
                 }
 
-                $ke3 = null;
+                $mode = OpaqueMode::fromWire($started);
+
+                try {
+                    $ke3 = $exchange->finish($password, $started['ke2'], KsfParams::fromWire($started));
+                } catch (AuthError $credentialFailure) {
+                    // §23.4 rule 7. The envelope failing to open is the whole of the
+                    // client's authentication check, so KE3 is never sent -- but it is
+                    // NOT always the end of the login. Under `optional` an account with
+                    // no registration record is the ordinary case rather than an error:
+                    // every account has none the moment an operator enables OPAQUE, and
+                    // acquires one only as it next sets a password. Treating the failed
+                    // exchange as final there locks out every user of a tenant
+                    // mid-migration, which is the state `optional` exists to serve.
+                    //
+                    // `required` (and an absent `mode`, i.e. a server older than the
+                    // field) fails closed: /auth/login answers 403 opaque_required for
+                    // every principal in the tenant, so a retry would put a plaintext
+                    // password on the wire only to be refused.
+                    if (!$mode->allowsPasswordFallback()) {
+                        throw $credentialFailure;
+                    }
+
+                    $ke3 = null;
+                }
+            } finally {
+                // A no-op once finish() has spent the handle; the point is the paths
+                // where it has not -- a refused KSF, a malformed response.
+                $exchange->close();
             }
-        } finally {
-            // A no-op once finish() has spent the handle; the point is the paths
-            // where it has not -- a refused KSF, a malformed response.
-            $exchange->close();
-        }
 
-        if ($ke3 === null) {
-            // The plaintext path, unmodified -- same body construction, same result
-            // handling, same errors -- so the two logins cannot drift. Its outcome is
-            // this call's outcome, success or failure.
-            return $this->login($usernameOrEmail, $password);
-        }
+            if ($ke3 === null) {
+                // The plaintext path, unmodified -- same body construction, same result
+                // handling, same errors -- so the two logins cannot drift. Its outcome is
+                // this call's outcome, success or failure.
+                return $this->login($usernameOrEmail, $password);
+            }
 
-        $response = $this->post($this->plainHttp, self::OPAQUE_LOGIN_FINISH_PATH, [
-            'opaque_session' => \is_string($started['opaque_session'] ?? null)
-                ? $started['opaque_session']
-                : '',
-            'ke3' => $ke3,
-        ]);
+            $response = $this->post($this->plainHttp, self::OPAQUE_LOGIN_FINISH_PATH, [
+                'opaque_session' => \is_string($started['opaque_session'] ?? null)
+                    ? $started['opaque_session']
+                    : '',
+                'ke3' => $ke3,
+            ]);
 
-        $status = $response->getStatusCode();
-        if ($status !== 200 && $status !== 202) {
-            throw ErrorMapper::fromResponse($response, 'OPAQUE login/finish failed');
-        }
+            $status = $response->getStatusCode();
+            if ($status !== 200 && $status !== 202) {
+                throw ErrorMapper::fromResponse($response, 'OPAQUE login/finish failed');
+            }
 
-        return $this->handleLoginResponse($response);
+            return $this->handleLoginResponse($response);
+        });
     }
 
     /**
@@ -3332,14 +3347,17 @@ final class AxiamClient
     public function mfaSetupConfirm(Sensitive|string $setupToken, string $totpCode): LoginResult
     {
         $this->ensureOpen();
-        $this->onCredentialChange();
 
-        $http = $this->postAllowingErrorStatus(self::MFA_SETUP_CONFIRM_PATH, [
-            'setup_token' => $this->reveal($setupToken),
-            'totp_code' => $totpCode,
-        ]);
+        return $this->session->changingCredentials(function () use ($setupToken, $totpCode): LoginResult {
+            $this->onCredentialChange();
 
-        return $this->handleLoginResponse($http);
+            $http = $this->postAllowingErrorStatus(self::MFA_SETUP_CONFIRM_PATH, [
+                'setup_token' => $this->reveal($setupToken),
+                'totp_code' => $totpCode,
+            ]);
+
+            return $this->handleLoginResponse($http);
+        });
     }
 
     /**
@@ -3744,26 +3762,29 @@ final class AxiamClient
         string $response,
     ): LoginResult {
         $this->ensureOpen();
-        $this->onCredentialChange();
 
-        $body = $this->webauthnFinishBody(
-            $stateToken,
-            $response,
-            'webauthnSetupRegisterFinish',
-            [
-                'credential_name' => $credentialName,
-                'setup_token' => $this->reveal($setupToken),
-            ],
-        );
+        return $this->session->changingCredentials(function () use ($setupToken, $stateToken, $credentialName, $response): LoginResult {
+            $this->onCredentialChange();
 
-        $http = $this->postWithoutSessionCredentials(self::WEBAUTHN_SETUP_REGISTER_FINISH_PATH, $body);
-        if ($http->getStatusCode() !== 200) {
-            throw $this->setupRegisterFinishError($http);
-        }
+            $body = $this->webauthnFinishBody(
+                $stateToken,
+                $response,
+                'webauthnSetupRegisterFinish',
+                [
+                    'credential_name' => $credentialName,
+                    'setup_token' => $this->reveal($setupToken),
+                ],
+            );
 
-        $wire = json_decode((string) $http->getBody(), true);
+            $http = $this->postWithoutSessionCredentials(self::WEBAUTHN_SETUP_REGISTER_FINISH_PATH, $body);
+            if ($http->getStatusCode() !== 200) {
+                throw $this->setupRegisterFinishError($http);
+            }
 
-        return $this->loginResultFromSuccessBody($http, $wire, 'webauthnSetupRegisterFinish');
+            $wire = json_decode((string) $http->getBody(), true);
+
+            return $this->loginResultFromSuccessBody($http, $wire, 'webauthnSetupRegisterFinish');
+        });
     }
 
     /**
@@ -3802,29 +3823,32 @@ final class AxiamClient
         string $operation,
     ): WebauthnLoginResult {
         $this->ensureOpen();
-        // §17.1 rule 9 / §24.3 rule 4: memo entries are keyed by subject, and this call
-        // changes the subject.
-        $this->onCredentialChange();
-        // §5.2 rule 1: WebAuthn AUTHENTICATION completes a session without a
-        // LoginUserInfo (unlike webauthnSetupRegisterFinish, which reuses
-        // loginResultFromSuccessBody and therefore SETS the scope). A stale scope from
-        // an earlier login must not keep gating actingTenant() after this call.
-        $this->session->resetPrincipalScope();
 
-        $http = $this->postRawJson($path, $this->webauthnFinishBody($stateToken, $response, $operation));
-        if ($http->getStatusCode() !== 200) {
-            throw ErrorMapper::fromResponse($http, $operation . ' failed');
-        }
+        return $this->session->changingCredentials(function () use ($path, $stateToken, $response, $operation): WebauthnLoginResult {
+            // §17.1 rule 9 / §24.3 rule 4: memo entries are keyed by subject, and this call
+            // changes the subject.
+            $this->onCredentialChange();
+            // §5.2 rule 1: WebAuthn AUTHENTICATION completes a session without a
+            // LoginUserInfo (unlike webauthnSetupRegisterFinish, which reuses
+            // loginResultFromSuccessBody and therefore SETS the scope). A stale scope from
+            // an earlier login must not keep gating actingTenant() after this call.
+            $this->session->resetPrincipalScope();
 
-        $this->session->captureCsrfTokenFromResponse($http);
-        $wire = $this->webauthnWire($http, $operation);
+            $http = $this->postRawJson($path, $this->webauthnFinishBody($stateToken, $response, $operation));
+            if ($http->getStatusCode() !== 200) {
+                throw ErrorMapper::fromResponse($http, $operation . ' failed');
+            }
 
-        return new WebauthnLoginResult(
-            accessToken: new Sensitive((string) ($wire['access_token'] ?? '')),
-            refreshToken: new Sensitive((string) ($wire['refresh_token'] ?? '')),
-            sessionId: (string) ($wire['session_id'] ?? ''),
-            expiresIn: (int) ($wire['expires_in'] ?? 0),
-        );
+            $this->session->captureCsrfTokenFromResponse($http);
+            $wire = $this->webauthnWire($http, $operation);
+
+            return new WebauthnLoginResult(
+                accessToken: new Sensitive((string) ($wire['access_token'] ?? '')),
+                refreshToken: new Sensitive((string) ($wire['refresh_token'] ?? '')),
+                sessionId: (string) ($wire['session_id'] ?? ''),
+                expiresIn: (int) ($wire['expires_in'] ?? 0),
+            );
+        });
     }
 
     /**

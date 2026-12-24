@@ -48,8 +48,11 @@ final class RefreshMiddleware
     public function __invoke(callable $handler): callable
     {
         return function (RequestInterface $request, array $options) use ($handler) {
+            // §9 rule 8: the request belongs to the session it is sent under.
+            $epoch = $this->session->credentialEpoch();
+
             return $handler($request, $options)->then(
-                function (ResponseInterface $response) use ($request, $options, $handler) {
+                function (ResponseInterface $response) use ($request, $options, $handler, $epoch) {
                     if ($response->getStatusCode() !== 401) {
                         return $response;
                     }
@@ -62,6 +65,9 @@ final class RefreshMiddleware
                     // ErrorMapper-based mapping runs exactly as it would with this
                     // middleware absent, instead of the guard's own synthesized
                     // "token refresh failed" AuthError.
+                    // No refresh and no replay once a login, logout or close happened.
+                    $this->session->assertSameSession($epoch);
+
                     if (!$this->session->canRefresh()) {
                         return $response;
                     }
@@ -73,7 +79,9 @@ final class RefreshMiddleware
                         // The jar now holds the rotated cookies; the stale `Cookie` header was
                         // set by the cookie middleware, which sits outside this one and does not
                         // run again for the replay.
-                        function () use ($handler, $request, $options): \GuzzleHttp\Promise\PromiseInterface {
+                        function () use ($handler, $request, $options, $epoch): \GuzzleHttp\Promise\PromiseInterface {
+                            $this->session->assertSameSession($epoch);
+
                             // The jar the request was sent with (the `cookies` option), not
                             // necessarily the session's: a request that opted out (`false`) or
                             // brought its own jar is replayed the same way (C164-23).

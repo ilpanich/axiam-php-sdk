@@ -790,14 +790,14 @@ final class Contract151DeviceAuthTest extends TestCase
         $client->login('alice@example.test', 'pw');
         $client->logout();
 
-        self::assertTrue($client->checkAccess('read', 'doc-1'));
+        // §9 rule 8: after a logout an authenticated call fails without being sent, so no
+        // credential can travel with it.
+        try {
+            $client->checkAccess('read', 'doc-1');
+            self::fail('an authenticated call after logout() must be AuthError');
+        } catch (\Axiam\Sdk\Core\AuthError) {
+        }
 
-        self::assertCount(5, $history);
-        $postLogoutRequest = $history[4]['request'];
-        self::assertFalse(
-            $postLogoutRequest->hasHeader('Authorization'),
-            'a stale adopted device credential must not resurface after logout() '
-                . '(CONTRACT.md §6.1 rule 11, C-12 N4.4)',
-        );
+        self::assertCount(4, $history);
     }
 }

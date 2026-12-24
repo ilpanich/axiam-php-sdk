@@ -9,8 +9,10 @@ use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\Sensitive;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Request;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -63,6 +65,14 @@ final class Session
      * @var array<string, array{promise: PromiseInterface, kind: string}>
      */
     private array $refreshSlots = [];
+
+    /** Changes with every login, adopted credential, logout and close (§9 rule 8). */
+    private int $credentialEpoch = 0;
+
+    /** How many logins or logouts are in progress. */
+    private int $changing = 0;
+
+    private bool $signedOut = false;
 
     private ?string $csrfToken = null;
 
@@ -318,6 +328,75 @@ final class Session
     }
 
     /**
+     * Identifies the session this object currently holds. A request belongs to the one it was
+     * sent under: it is not repeated under another (CONTRACT.md §9 rule 8).
+     */
+    public function credentialEpoch(): int
+    {
+        return $this->credentialEpoch;
+    }
+
+    /**
+     * Raises {@see AuthError} if the session has changed since `$epoch`.
+     *
+     * @throws AuthError
+     */
+    public function assertSameSession(int $epoch): void
+    {
+        if ($epoch !== $this->credentialEpoch) {
+            throw self::sessionChanged();
+        }
+    }
+
+    /**
+     * Runs an operation that establishes or ends a session. A refresh in flight when it starts
+     * is discarded, and none starts while it runs.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $operation
+     *
+     * @return T
+     */
+    public function changingCredentials(\Closure $operation): mixed
+    {
+        $this->credentialEpoch++;
+        $this->changing++;
+        unset($this->refreshSlots[self::REFRESH_KIND_SESSION]);
+        try {
+            return $operation();
+        } finally {
+            $this->changing--;
+        }
+    }
+
+    /**
+     * Ends the session: drops the cookies, the CSRF token, any adopted credential and what the
+     * last login reported, whatever the server answered (§9 rule 9).
+     */
+    public function signOut(): void
+    {
+        $this->credentialEpoch++;
+        $this->signedOut = true;
+        unset($this->refreshSlots[self::REFRESH_KIND_SESSION]);
+        $this->cookieJar->clear();
+        $this->resetCsrf();
+        $this->resetPrincipalScope();
+        $this->clearBearerCredential();
+    }
+
+    /** True after a logout or close until a new session or credential is held. */
+    public function isSignedOut(): bool
+    {
+        return $this->signedOut && $this->accessToken() === null;
+    }
+
+    private static function sessionChanged(): AuthError
+    {
+        return new AuthError('the session changed under this call (login, logout or close)');
+    }
+
+    /**
      * Returns the SAME `PromiseInterface` to every caller until it resolves (SC#2,
      * D-06). On success: captures the `X-CSRF-Token` response header, then clears the
      * stored promise. On failure: clears the stored promise and rejects with
@@ -329,15 +408,29 @@ final class Session
      */
     public function refreshIfNeeded(): PromiseInterface
     {
+        if ($this->changing > 0 || $this->isSignedOut()) {
+            return Create::rejectionFor(
+                new AuthError('no session to refresh: a login or logout is in progress, or the client is logged out'),
+            );
+        }
+
+        $epoch = $this->credentialEpoch;
+
         return $this->refreshGuard(
             fn (): PromiseInterface => $this->buildRefreshCall(),
-            onSuccess: function (mixed $response): mixed {
-                \assert($response instanceof ResponseInterface);
-                $this->captureCsrfToken($response);
+            kind: self::REFRESH_KIND_SESSION,
+        )['promise']->then(
+            // Every caller, leader or waiter, is checked: none of a gone session succeeds.
+            function (mixed $response) use ($epoch): mixed {
+                $this->assertSameSession($epoch);
+
                 return $response;
             },
-            kind: self::REFRESH_KIND_SESSION,
-        )['promise'];
+            function (\Throwable $reason) use ($epoch): never {
+                $this->assertSameSession($epoch);
+                throw $reason;
+            },
+        );
     }
 
     /**
@@ -466,9 +559,37 @@ final class Session
             );
         }
 
+        // Guzzle stores a response's cookies on receipt, so the refresh runs on a copy of the
+        // jar; the session takes them only if it is still the one the refresh started in.
+        $epoch = $this->credentialEpoch;
+
         return $this->http->postAsync('/api/v1/auth/refresh', [
             'json' => ['tenant_id' => $tenantId, 'org_id' => $orgId],
-        ]);
+            'cookies' => new CookieJar(false, $this->cookieJar->toArray()),
+        ])->then(
+            function (ResponseInterface $response) use ($epoch): ResponseInterface {
+                $this->assertSameSession($epoch);
+                $this->commitRefresh($response);
+
+                return $response;
+            },
+            function (\Throwable $reason) use ($epoch): never {
+                $this->assertSameSession($epoch);
+                if ($reason instanceof BadResponseException) {
+                    $this->commitRefresh($reason->getResponse());
+                }
+                throw $reason;
+            },
+        );
+    }
+
+    private function commitRefresh(ResponseInterface $response): void
+    {
+        $this->cookieJar->extractCookies(
+            new Request('POST', rtrim($this->baseUrl, '/') . '/api/v1/auth/refresh'),
+            $response,
+        );
+        $this->captureCsrfToken($response);
     }
 
     /**
