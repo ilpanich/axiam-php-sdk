@@ -66,6 +66,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- The AMQP `Consumer` no longer releases a nonce when only the acknowledgement fails, so the
+  redelivery of a handled message is discarded instead of handled again.
+
 - `AxiamGate` and `AxiamVoter` authorize the request's signed-in user, not the application's own
   account. `require_access` refuses an identity with no user id.
 

@@ -205,14 +205,19 @@ final class Consumer
 
         try {
             $handler($outcome);
-            $ack();
         } catch (AmqpDropMessage) {
             $nackNoRequeue(); // poison -> no requeue
+            return;
         } catch (\Throwable) {
             // Give the nonce back first, or the redelivery is discarded as a replay.
             $this->replayGuard->forget((string) $outcome['nonce']);
             $nackRequeue(); // transient -> requeue
+            return;
         }
+
+        // Outside the block above: a failed ack is not a failed handler. The nonce stays
+        // spent, so the broker's redelivery does not run the handler a second time (§8).
+        $ack();
     }
 
     /**
