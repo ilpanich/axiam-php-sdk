@@ -635,6 +635,30 @@ is refused locally with a `ValidationError`. A client that must sign CIBA reques
     `apply()` fails — `apply()` never rotates one. Service accounts and their bindings
     are applied last (§27.6 rule 5).
 
+## Sessions: what is sent, and how often
+
+- **`logout()` ends only a session this client's own sign-in created.** A cookie session and an
+  adopted native sign-in token are sent to `POST /api/v1/auth/logout`. A device-certificate,
+  client-credentials or device-grant token names no session, so `logout()` drops it, sends nothing
+  and succeeds. A CIBA token names the session of the device that approved the sign-in; this SDK
+  never adopts one and never sends it to `logout`. An application that holds a refresh token from
+  CIBA or the device grant ends that grant with `revoke()`.
+- **A sign-in must set a session.** A `200` answer to a password, MFA, OPAQUE, WebAuthn or SSO
+  sign-in without a usable `axiam_access` cookie raises `AuthError` and leaves the session held as
+  it was. There is no exception for a custom `transportHandler`: this SDK keeps the cookies itself,
+  above whatever handler you pass.
+- **A password or single-use proof is sent once.** A request with `current_password`, a TOTP code,
+  a WebAuthn `state_token`, a setup token or a federation `code` is never repeated after a `401`,
+  and starts no refresh. Other account reads and ceremony starts (`mfaEnroll()`,
+  `resendOwnVerification()`, `webauthnRegisterStart()`, `listMyProviderLinks()`) refresh once and
+  repeat once.
+- **A request other than `GET` or `HEAD` follows no redirect**, and on Guzzle's cURL handlers uses
+  a connection of its own, so libcurl cannot send it a second time (the authorization checks,
+  which only read, keep the pool). This needs the SDK to know the handler is cURL: the default, or
+  a `CurlHandler`/`CurlMultiHandler` passed as `transportHandler`. A `HandlerStack` or other
+  callable that wraps cURL gets no such options; set `CURLOPT_FRESH_CONNECT` and
+  `CURLOPT_FORBID_REUSE` there if it matters.
+
 ## Framework integration
 
 ### Laravel — auto-discovered, zero-config
@@ -1170,7 +1194,9 @@ rule 4 it **returns** the token set; `$adoptAsCredential` is the same opt-in fla
 
 Adopting is a sign-in (§9 rule 10): the previous session's cookies and CSRF token are dropped, so
 the client is only the adopted identity from then on. `logout`, `close` and a later sign-in drop
-the token again.
+the token again. A `logout` sends nothing for a device-grant token (see
+[Sessions](#sessions-what-is-sent-and-how-often)): if you keep the grant's refresh token, end the
+grant with `revoke()`.
 
 ## Token exchange (CONTRACT.md §15)
 

@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security: a password or a single-use proof is sent once
+
+- A request with `current_password` (and the federation callback) is no longer refreshed and sent
+  again after a `401`. A wrong current password was counted twice toward the lockout.
+
+### Security: writes are not redirected or re-sent
+
+- A request other than `GET` or `HEAD` follows no redirect. A `307`/`308` used to send a sign-in or
+  a write again, with its body, to whatever host it named.
+- On cURL such a request uses its own connection, so libcurl cannot re-send it when a reused
+  connection drops.
+- **Upgrade note:** a `3xx` answer to a write is now an error; `baseUrl` must name the server
+  itself. Writes open a new connection each (authorization checks still reuse).
+
+### Security: a sign-in that sets no session fails
+
+- A `200` sign-in without a usable `axiam_access` cookie raises `AuthError` and keeps the previous
+  session. It used to clear it and report success.
+- **Upgrade note:** a test double that answers a sign-in must set the `axiam_access` cookie.
+
+### Changed: `logout` sends only a session of this client's own
+
+- **Upgrade note:** for a device-certificate, client-credentials or device-grant token `logout`
+  now sends nothing and succeeds; it used to send the token. An application that relied on that
+  call ends the grant with `revoke()`.
+
+### Fixed: account reads are refreshed once
+
+- `mfaEnroll`, `resendOwnVerification`, `webauthnRegisterStart` and `listMyProviderLinks` refresh
+  and replay once on a `401`.
+
+### Fixed: a poll drops tokens that arrive after a session change
+
+- Also when the poll would not adopt them, and also for a tenant switch there and back.
+
 ### Fixed: a public client can revoke a token
 
 - `revoke` no longer raises `AuthError` without an `oidcClientSecret`: it sends `client_id` alone,
