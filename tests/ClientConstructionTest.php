@@ -129,7 +129,7 @@ final class ClientConstructionTest extends TestCase
     public function testLoginReturnsTypedLoginResultOnSuccess(): void
     {
         $mock = new MockHandler([
-            new Response(200, [], (string) json_encode([
+            new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode([
                 'user' => ['id' => 'user-0001', 'username' => 'alice', 'email' => 'alice@acme.test'],
                 'session_id' => 'sess-0001',
                 'expires_in' => 900,
@@ -161,7 +161,7 @@ final class ClientConstructionTest extends TestCase
     public function testLoginSurfacesAnOrganizationLevelPrincipal(): void
     {
         $mock = new MockHandler([
-            new Response(200, [], (string) json_encode([
+            new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode([
                 'user' => [
                     'id' => 'user-0001',
                     'username' => 'root',
@@ -187,7 +187,7 @@ final class ClientConstructionTest extends TestCase
     public function testAnAbsentOrganizationLevelFlagIsFalse(): void
     {
         $mock = new MockHandler([
-            new Response(200, [], (string) json_encode([
+            new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode([
                 'user' => ['id' => 'user-0001', 'username' => 'alice', 'email' => 'alice@acme.test'],
                 'session_id' => 'sess-0001',
                 'expires_in' => 900,
@@ -210,7 +210,7 @@ final class ClientConstructionTest extends TestCase
     public function testANonBooleanOrganizationLevelIsNotTreatedAsTrue(): void
     {
         $mock = new MockHandler([
-            new Response(200, [], (string) json_encode([
+            new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode([
                 'user' => [
                     'id' => 'user-0001',
                     'username' => 'alice',
@@ -238,7 +238,7 @@ final class ClientConstructionTest extends TestCase
     {
         $sent = [];
         $mock = new MockHandler([
-            new Response(200, [], (string) json_encode([
+            new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode([
                 'user' => ['id' => 'user-0001', 'organization_level' => true],
                 'session_id' => 'sess-0001',
                 'expires_in' => 900,
@@ -304,7 +304,7 @@ final class ClientConstructionTest extends TestCase
                 'challenge_token' => 'challenge-xyz-789',
                 'available_methods' => ['totp'],
             ])),
-            new Response(200, [], (string) json_encode([
+            new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode([
                 'user' => ['id' => 'user-0002', 'username' => 'bob', 'email' => 'bob@acme.test'],
                 'session_id' => 'sess-0002',
                 'expires_in' => 900,

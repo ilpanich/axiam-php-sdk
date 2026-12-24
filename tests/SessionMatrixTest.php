@@ -1749,4 +1749,44 @@ final class SessionMatrixTest extends TestCase
 
         self::assertCount($expected, array_keys($lines, $request, true), implode("\n", $lines));
     }
+
+    // -- a sign-in without a session (rule 3) ----------------------------------
+
+    /** @return iterable<string, array{list<string>}> */
+    public static function noSession(): iterable
+    {
+        yield 'no cookie at all' => [[]];
+        yield 'only a refresh cookie' => [['axiam_refresh=r-b; Path=/api/v1/auth/refresh']];
+        yield 'an access cookie already expired' => [['axiam_access=x; Path=/; Max-Age=0']];
+        yield 'an empty access cookie' => [['axiam_access=; Path=/']];
+        yield 'the cookie of another host' => [['axiam_access=x; Path=/; Domain=other.example']];
+    }
+
+    /**
+     * @dataProvider noSession
+     *
+     * @param list<string> $cookies
+     */
+    public function testASignInAnsweredWithoutASessionFailsAndKeepsTheOneHeld(array $cookies): void
+    {
+        foreach (self::signIns() as $name => $row) {
+            [$path, $signIn] = $row;
+            if ($path === '/api/v1/auth/device' || $path === '/oauth2/token') {
+                continue;
+            }
+            $this->sent = [];
+            $this->scriptSignIn($path);
+            $this->prepare($path, $signIn);
+            $client = $this->signedIn();
+            $this->script[$path] = [new Response(200, $cookies === [] ? [] : ['Set-Cookie' => $cookies], (string) self::session('b')->getBody())];
+
+            try {
+                $signIn($client);
+                self::fail("$name: signed in with no session");
+            } catch (AuthError) {
+            }
+
+            self::assertSignedInAs('a', $client);
+        }
+    }
 }

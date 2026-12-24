@@ -174,7 +174,11 @@ final class WebauthnTest extends TestCase
     {
         return new Response(
             200,
-            ['Content-Type' => 'application/json', 'X-CSRF-Token' => 'csrf-abc'],
+            [
+                'Content-Type' => 'application/json',
+                'X-CSRF-Token' => 'csrf-abc',
+                'Set-Cookie' => 'axiam_access=' . self::ACCESS_TOKEN . '; Path=/',
+            ],
             (string) json_encode([
                 'access_token' => self::ACCESS_TOKEN,
                 'refresh_token' => self::REFRESH_TOKEN,

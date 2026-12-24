@@ -82,7 +82,7 @@ final class AxiamClientBehaviorTest extends TestCase
     public function testLoginWithOrgIdSucceeds(): void
     {
         $client = $this->client(
-            [new Response(200, [], (string) json_encode(['user' => ['id' => 'user-1']]))],
+            [new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode(['user' => ['id' => 'user-1']]))],
             orgId: 'org-uuid-1',
         );
 
@@ -95,7 +95,7 @@ final class AxiamClientBehaviorTest extends TestCase
     public function testLoginWithOrgSlugSucceeds(): void
     {
         $client = $this->client(
-            [new Response(200, [], (string) json_encode(['user' => ['id' => 'user-1']]))],
+            [new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode(['user' => ['id' => 'user-1']]))],
             orgSlug: 'acme',
         );
 

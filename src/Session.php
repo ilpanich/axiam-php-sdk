@@ -464,10 +464,31 @@ final class Session
         }
     }
 
-    /** Adopts a cookie session in one step. Called by {@see SignIn::adopt()}. */
+    private static function carriesAccessCookie(CookieJar $received): bool
+    {
+        foreach ($received as $cookie) {
+            if ($cookie->getName() === 'axiam_access' && (string) $cookie->getValue() !== '' && !$cookie->isExpired()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Adopts a cookie session in one step. Called by {@see SignIn::adopt()}.
+     *
+     * @throws AuthError
+     */
     public function adoptSession(SignIn $signIn, CookieJar $received, string $csrfToken): void
     {
         $this->assertCurrent($signIn);
+        // Before any change: an answer that sets no session leaves the one held as it was.
+        if (!self::carriesAccessCookie($received)) {
+            throw new AuthError(
+                'sign-in failed: the answer set no usable axiam_access cookie, so no session was opened',
+            );
+        }
         $this->cookieJar->clear();
         foreach ($received as $cookie) {
             $this->cookieJar->setCookie($cookie);

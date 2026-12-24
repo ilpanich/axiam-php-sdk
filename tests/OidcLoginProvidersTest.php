@@ -507,7 +507,7 @@ final class OidcLoginProvidersTest extends TestCase
     public function testSsoCompleteOauth2PostsStateAndCodeAndMapsTheSuccessBody(): void
     {
         $history = [];
-        $client = $this->client([new Response(200, [], self::sessionBody())], $history);
+        $client = $this->client([new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], self::sessionBody())], $history);
 
         $result = $client->ssoCompleteOauth2('abc', 'provider-code');
 
@@ -526,7 +526,7 @@ final class OidcLoginProvidersTest extends TestCase
     public function testSsoCompleteHandoffPostsJustTheCode(): void
     {
         $history = [];
-        $client = $this->client([new Response(200, [], self::sessionBody())], $history);
+        $client = $this->client([new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], self::sessionBody())], $history);
 
         $result = $client->ssoCompleteHandoff('handoff-code');
 
