@@ -1136,7 +1136,11 @@ final class OidcClient
         $wire = self::decodeJsonObject($response, 'token request: response body is not a JSON object');
 
         // No nonce: the device grant has no authorization request to carry one.
-        return $this->toTokenSet($wire, $configuration, null);
+        $tokenSet = $this->toTokenSet($wire, $configuration, null);
+        // §16/§18.1: tokens that arrive after a session change are dropped.
+        $assertWanted();
+
+        return $tokenSet;
     }
 
     /**
@@ -1260,6 +1264,8 @@ final class OidcClient
                     $inPollSleep,
                     $assertWanted,
                 );
+                // The whole poll's mark, not only this request's.
+                $assertWanted();
                 if ($adoptAsCredential) {
                     $signIn->adoptBearer($tokenSet->accessToken);
                 }
@@ -2524,7 +2530,11 @@ final class OidcClient
         // §33.7 rule 7: the 200 is consumed before anything else, and never re-requested.
         $wire = self::decodeJsonObject($response, 'ciba_poll: response body is not a JSON object');
 
-        return $this->toTokenSet($wire, $configuration, null);
+        $tokenSet = $this->toTokenSet($wire, $configuration, null);
+        // §16/§18.1: tokens that arrive after a session change are dropped.
+        $this->session->assertSameRequestGeneration($startedUnder);
+
+        return $tokenSet;
     }
 
     /**

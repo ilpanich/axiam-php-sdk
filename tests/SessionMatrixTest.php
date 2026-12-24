@@ -1789,4 +1789,68 @@ final class SessionMatrixTest extends TestCase
             self::assertSignedInAs('a', $client);
         }
     }
+
+    // -- a success in flight at a session change (rule 6) ----------------------
+
+    /** @return iterable<string, array{string, \Closure(AxiamClient): mixed}> */
+    public static function polledSuccesses(): iterable
+    {
+        $request = static fn () => new \Axiam\Sdk\Oidc\CibaInitiateResponse(new Sensitive('req'), 600, 5, 0.0);
+        $clock = static fn () => new class () implements \Axiam\Sdk\Oidc\CibaClock {
+            public function now(): float
+            {
+                return 0.0;
+            }
+
+            public function sleep(int $seconds): void
+            {
+            }
+        };
+
+        foreach (['login', 'switch', 'logout'] as $change) {
+            yield "device poll, $change" => [$change, static fn (AxiamClient $c) => $c->devicePoll('code')];
+            yield "device login, $change" => [$change, static fn (AxiamClient $c) => $c->deviceLogin(static fn () => null, sleep: static fn () => null)];
+            yield "ciba poll, $change" => [$change, static fn (AxiamClient $c) => $c->cibaPoll(new Sensitive('req'))];
+            yield "ciba await, $change" => [$change, static fn (AxiamClient $c) => $c->cibaAwait($request(), clock: $clock())];
+        }
+    }
+
+    /** @dataProvider polledSuccesses */
+    public function testASuccessInFlightAtASessionChangeIsDropped(string $change, \Closure $poll): void
+    {
+        $this->scriptSignIn('/oauth2/token');
+        $client = $this->signedIn();
+        $this->hold['/oauth2/token'] = 1;
+        $fiber = self::start(fn () => $poll($client));
+        self::assertTrue($fiber->isSuspended());
+
+        $this->changeSession($client, $change);
+
+        self::assertInstanceOf(AuthError::class, self::finish($fiber, self::signInAnswer('/oauth2/token', 'b')));
+    }
+
+    public function testATenantSwitchThereAndBackAbandonsAPoll(): void
+    {
+        $this->scriptSignIn('/oauth2/token');
+        $client = $this->signedIn();
+        $client->actingTenant('22222222-2222-4222-8222-222222222222');
+        $this->hold['/oauth2/token'] = 1;
+        $fiber = self::start(fn () => $client->devicePoll('code'));
+        $client->actingTenant('33333333-3333-4333-8333-333333333333');
+        $client->actingTenant('22222222-2222-4222-8222-222222222222');
+
+        self::assertInstanceOf(AuthError::class, self::finish($fiber, self::signInAnswer('/oauth2/token', 'b')));
+    }
+
+    public function testNamingTheSameTenantAgainIsNoSwitch(): void
+    {
+        $this->scriptSignIn('/oauth2/token');
+        $client = $this->signedIn();
+        $client->actingTenant('22222222-2222-4222-8222-222222222222');
+        $this->hold['/oauth2/token'] = 1;
+        $fiber = self::start(fn () => $client->devicePoll('code'));
+        $client->actingTenant('22222222-2222-4222-8222-222222222222');
+
+        self::assertNull(self::finish($fiber, self::signInAnswer('/oauth2/token', 'b')));
+    }
 }

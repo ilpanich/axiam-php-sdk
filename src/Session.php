@@ -108,6 +108,9 @@ final class Session
      */
     private bool $adoptedNamesSession = false;
 
+    /** How many times the acting tenant has changed. */
+    private int $tenantSwitches = 0;
+
     /**
      * CONTRACT.md §5.2 rule 1 (contract 1.51): the tenant this client currently ACTS ON,
      * sent as `X-Axiam-Tenant` by {@see \Axiam\Sdk\Rest\AuthMiddleware} on every
@@ -242,6 +245,10 @@ final class Session
      */
     public function setActingTenant(?string $tenantId): void
     {
+        // Counted, not compared by value: there and back again is still a change.
+        if ($tenantId !== $this->actingTenant) {
+            $this->tenantSwitches++;
+        }
         $this->actingTenant = $tenantId;
     }
 
@@ -382,7 +389,7 @@ final class Session
     /** What a request has to match to be sent again: the session and the acting tenant. */
     public function requestGeneration(): string
     {
-        return $this->credentialEpoch . '|' . ($this->actingTenant ?? '');
+        return $this->credentialEpoch . '|' . $this->tenantSwitches . '|' . ($this->actingTenant ?? '');
     }
 
     /**
