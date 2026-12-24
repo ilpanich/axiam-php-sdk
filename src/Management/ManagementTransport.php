@@ -182,7 +182,11 @@ final class ManagementTransport
      * Stops on the first EMPTY page, per §27.4 rule 4 — NOT on the first short page. A
      * server is free to return fewer items than asked for (a filter applied after
      * paging, a deleted row) without that meaning the collection has ended, and treating
-     * a short page as the end silently truncates the walk.
+     * a short page as the end silently truncates the walk. The server also puts at most 200
+     * rows on a page, so each request starts after the rows received, not after the limit.
+     *
+     * A page at or past `total` that repeats the one before it means the offset was not
+     * applied, as `organizations.list` does not: the walk ends there.
      *
      * @param callable(PageRequest): Page<mixed> $fetch Fetches one page.
      * @return \Generator<int,mixed>
@@ -190,11 +194,16 @@ final class ManagementTransport
     public static function walk(callable $fetch, ?PageRequest $start = null): \Generator
     {
         $request = $start ?? new PageRequest();
+        $previous = null;
         while (true) {
             $page = $fetch($request);
             if ($page->isEmpty()) {
                 return;
             }
+            if ($page->items == $previous && $request->offset >= $page->total) {
+                return;
+            }
+            $previous = $page->items;
             foreach ($page->items as $item) {
                 yield $item;
             }

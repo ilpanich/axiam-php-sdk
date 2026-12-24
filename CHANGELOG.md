@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: auto-paging skipped rows with a limit above 200
+
+- **`ManagementTransport::walk` and `Page::nextRequest()`** continue after the rows received.
+  They stepped by the requested `limit`, but the server puts at most 200 rows on a page.
+  `PageRequest::next()` only sees the request and is unchanged: use it with limits up to 200.
+- A walk over a list that ignores the offset (`organizations.list`) now ends.
+
 ### Fixed: a manifest plan read only the first 200 of each kind
 
 - **`plan` and `apply` read every page** of every list they look up, however small the pages the

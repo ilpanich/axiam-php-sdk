@@ -158,8 +158,8 @@ final class ManagementSemanticsTest extends ManagementTestCase
         self::assertCount(3, $seen, 'a short page must not end the walk');
     }
 
-    /** Auto-paging advances by the page SIZE, so a short page does not re-read items. */
-    public function testAutoPagingAdvancesByTheRequestedLimit(): void
+    /** Auto-paging advances by the rows received, so a page the server cut short skips none. */
+    public function testAutoPagingAdvancesByTheRowsReceived(): void
     {
         $client = $this->signedInWith(
             self::page([self::role('a')], 9),
@@ -173,7 +173,7 @@ final class ManagementSemanticsTest extends ManagementTestCase
         ), false);
 
         parse_str($this->lastRequest()->getUri()->getQuery(), $query);
-        self::assertSame('50', $query['offset'] ?? null);
+        self::assertSame('1', $query['offset'] ?? null);
     }
 
     /** A bare-array endpoint returns a plain list, never a Page (§27.4 rule 4). */

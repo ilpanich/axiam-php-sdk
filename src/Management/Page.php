@@ -64,14 +64,23 @@ final class Page implements \IteratorAggregate, \Countable
     }
 
     /**
-     * The request that would fetch the page after this one.
+     * The request that would fetch the page after this one: the same size and term, at this
+     * page's offset plus the number of rows RECEIVED. The server puts at most 200 rows on a
+     * page whatever `limit` asked for.
      *
-     * Carries this page's `search` term forward with it (§27.4 rule 4) — that is
-     * {@see PageRequest::next()}'s job, not this one's, so every walk built on
-     * `nextRequest()` filters the whole walk rather than only its first request.
+     * An empty page is the end of the list; its next request is itself.
+     *
+     * Carrying this page's `search` term forward with it (§27.4 rule 4) is
+     * what keeps every walk built on `nextRequest()` filtering the whole walk rather than
+     * only its first request.
      */
     public function nextRequest(): PageRequest
     {
-        return $this->request->next();
+        return new PageRequest(
+            max(0, $this->request->offset) + \count($this->items),
+            $this->request->limit,
+            $this->request->search,
+            $this->request->session,
+        );
     }
 }

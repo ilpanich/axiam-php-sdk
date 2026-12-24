@@ -34,10 +34,10 @@ final class PageRequest
      * The page after this one — same size and same term, advanced by exactly this page's
      * `limit`.
      *
-     * Advancing by `limit` rather than by the number of items actually returned is
-     * deliberate: a short page is not proof of the end (§27.4 rule 4 says auto-paging
-     * stops on an EMPTY page, not a short one), and advancing by a short count would
-     * re-request items the caller has already seen.
+     * A request does not know how many rows came back, so this is right only for a `limit`
+     * of at most 200, the most the server puts on a page. With a larger one it skips rows:
+     * use {@see Page::nextRequest()} or {@see ManagementTransport::walk()}, which continue
+     * after the rows actually received.
      *
      * Carrying `$search` forward is what makes {@see ManagementTransport::walk()} filter
      * the WHOLE walk rather than only its first request. A walk that dropped the term on
