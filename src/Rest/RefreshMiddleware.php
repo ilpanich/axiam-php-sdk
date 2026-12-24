@@ -75,25 +75,33 @@ final class RefreshMiddleware
                     // Single-flight: every concurrent 401-triggering request calls
                     // refreshIfNeeded() and is handed back the SAME Promise (D-06) —
                     // the retry below fires exactly once per request, no loop.
-                    return $this->session->refreshIfNeeded()->then(
-                        // The jar now holds the rotated cookies; the stale `Cookie` header was
-                        // set by the cookie middleware, which sits outside this one and does not
-                        // run again for the replay.
-                        function () use ($handler, $request, $options, $generation): \GuzzleHttp\Promise\PromiseInterface {
-                            $this->session->assertSameRequestGeneration($generation);
+                    // The jar now holds the rotated cookies; the stale `Cookie` header was
+                    // set by the cookie middleware, which sits outside this one and does not
+                    // run again for the replay.
+                    $replay = function () use ($handler, $request, $options, $generation): \GuzzleHttp\Promise\PromiseInterface {
+                        $this->session->assertSameRequestGeneration($generation);
 
-                            // The jar the request was sent with (the `cookies` option), not
-                            // necessarily the session's: a request that opted out (`false`) or
-                            // brought its own jar is replayed the same way (C164-23).
-                            $replay = $request->withoutHeader('Cookie');
-                            $jar = $options['cookies'] ?? null;
-                            if ($jar instanceof \GuzzleHttp\Cookie\CookieJarInterface) {
-                                $replay = $jar->withCookieHeader($replay);
-                            }
+                        // The jar the request was sent with (the `cookies` option), not
+                        // necessarily the session's: a request that opted out (`false`) or
+                        // brought its own jar is replayed the same way (C164-23).
+                        $retried = $request->withoutHeader('Cookie');
+                        $jar = $options['cookies'] ?? null;
+                        if ($jar instanceof \GuzzleHttp\Cookie\CookieJarInterface) {
+                            $retried = $jar->withCookieHeader($retried);
+                        }
 
-                            return $handler($replay, $options);
-                        },
-                    );
+                        return $handler($retried, $options);
+                    };
+
+                    // A blocking call waits here; so does any caller while another is sending
+                    // the refresh, whose promise it must not drive.
+                    if (!empty($options['synchronous']) || $this->session->refreshRunning()) {
+                        $this->session->refreshNow();
+
+                        return $replay();
+                    }
+
+                    return $this->session->refreshIfNeeded()->then($replay);
                 },
             );
         };

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk;
 
+use Axiam\Sdk\Auth\DetachedSession;
 use Axiam\Sdk\Auth\JwksVerifier;
+use Axiam\Sdk\Auth\RefreshGuard;
+use Axiam\Sdk\Auth\SignIn;
 use Axiam\Sdk\Auth\LoginResult;
 use Axiam\Sdk\Auth\UserInfo;
 use Axiam\Sdk\Account\MfaEnrollment;
@@ -43,6 +46,7 @@ use Axiam\Sdk\Rest\AccessDecision;
 use Axiam\Sdk\Rest\AuthMiddleware;
 use Axiam\Sdk\Rest\AuthzRestClient;
 use Axiam\Sdk\Rest\RefreshMiddleware;
+use Axiam\Sdk\Rest\SessionBindingMiddleware;
 use Axiam\Sdk\Opaque\KsfParams;
 use Axiam\Sdk\Opaque\Opaque;
 use Axiam\Sdk\Opaque\OpaqueEnrollment;
@@ -132,6 +136,7 @@ final class AxiamClient
     private const OPAQUE_LOGIN_START_PATH = '/api/v1/auth/opaque/login/start';
     private const OPAQUE_LOGIN_FINISH_PATH = '/api/v1/auth/opaque/login/finish';
 
+    private const REFRESH_PATH = '/api/v1/auth/refresh';
     private const LOGOUT_PATH = '/api/v1/auth/logout';
 
     private const WEBAUTHN_REGISTER_START_PATH = '/api/v1/auth/webauthn/register/start';
@@ -166,17 +171,6 @@ final class AxiamClient
 
     private readonly string $tenant;
 
-    /**
-     * CONTRACT.md §5.2.2 — the tenant the signed-in principal's record *lives* in, as
-     * reported by the login response.
-     *
-     * Distinct from {@see self::$tenant}, which is the tenant being acted on: the two diverge
-     * for an organization-level principal that has selected another one. Read by
-     * {@see self::opaqueEnrollmentForSelf()}, which must seal a §23 record against the
-     * account's own tenant rather than whichever one this client is currently pointed at.
-     * `null` until a login completes.
-     */
-    private ?string $principalTenantId = null;
 
     private readonly ?string $orgSlug;
 
@@ -505,6 +499,10 @@ final class AxiamClient
         // Session exists but before any request is actually sent (HandlerStack::resolve() is
         // lazy and cached on first send, so this ordering is safe).
         $plainStack->push(new AuthMiddleware($this->session), 'axiam_auth');
+        $plainStack->unshift(new SessionBindingMiddleware($this->session), 'axiam_session');
+        $this->session->onCredentialsChanged(function (): void {
+            $this->onCredentialChange();
+        });
 
         // $authzHttp: the full production stack (AuthMiddleware + RefreshMiddleware) — every
         // authz call transparently benefits from the shared single-flight refresh-on-401
@@ -517,6 +515,7 @@ final class AxiamClient
         // stale Authorization / X-CSRF-Token of the attempt that was just refused.
         $authzStack->push(new RefreshMiddleware($this->session), 'axiam_refresh');
         $authzStack->push(new AuthMiddleware($this->session), 'axiam_auth');
+        $authzStack->unshift(new SessionBindingMiddleware($this->session), 'axiam_session');
         $this->authzHttp = new Client($commonConfig + ['handler' => $authzStack]);
 
         $this->jwksVerifier = new JwksVerifier(
@@ -557,7 +556,9 @@ final class AxiamClient
             clientKey: $clientKeySensitive,
             // §1.1.4: getUserInfo's gRPC UNAUTHENTICATED retry drives the SAME single-flight
             // refresh guard (§9, D-06) the REST 401 path uses — never a second mechanism.
-            refreshAccessor: fn (): mixed => $this->session->refreshIfNeeded()->wait(),
+            refreshAccessor: function (): void {
+                $this->session->refreshNow();
+            },
             // CONTRACT.md §6.1 rule 11 / C-12 N4.5: never refreshed, on either transport —
             // the SAME check RefreshMiddleware makes for REST, so a device or adopted
             // client-credentials token's gRPC UNAUTHENTICATED never drives a refresh either.
@@ -1333,14 +1334,13 @@ final class AxiamClient
     {
         $this->ensureOpen();
 
-        return $this->session->changingCredentials(function () use ($email, $password): LoginResult {
-            $this->onCredentialChange();
+        return $this->session->signIn(function (SignIn $signIn) use ($email, $password): LoginResult {
             // postAllowingErrorStatus, not post(): §25.2 rule 1 gives 403 a specific,
             // non-error meaning here, and Guzzle's default http_errors would turn it into the
             // same exception shape as every other failure before the body could be read.
-            $response = $this->postAllowingErrorStatus(self::LOGIN_PATH, $this->loginBody($email, $password));
+            $response = $this->postAllowingErrorStatus(self::LOGIN_PATH, $this->loginBody($email, $password), $signIn->options());
 
-            return $this->handleLoginResponse($response);
+            return $this->handleLoginResponse($response, $signIn);
         });
     }
 
@@ -1354,14 +1354,13 @@ final class AxiamClient
     {
         $this->ensureOpen();
 
-        return $this->session->changingCredentials(function () use ($challengeToken, $totpCode): LoginResult {
-            $this->onCredentialChange();
+        return $this->session->signIn(function (SignIn $signIn) use ($challengeToken, $totpCode): LoginResult {
             $response = $this->post($this->plainHttp, self::MFA_VERIFY_PATH, [
                 'challenge_token' => $challengeToken->reveal(),
                 'totp_code' => $totpCode,
-            ]);
+            ], $signIn->options());
 
-            return $this->handleLoginResponse($response);
+            return $this->handleLoginResponse($response, $signIn);
         });
     }
 
@@ -1375,7 +1374,7 @@ final class AxiamClient
         $this->ensureOpen();
         $this->onCredentialChange();
         $this->logger->debug('axiam_sdk: token refresh triggered');
-        $this->session->refreshIfNeeded()->wait();
+        $this->session->refreshNow();
     }
 
     /**
@@ -1387,30 +1386,122 @@ final class AxiamClient
     public function logout(): void
     {
         $this->ensureOpen();
-        $this->onCredentialChange();
-        try {
-            $this->session->changingCredentials(function (): void {
-                $this->sendLogout();
-            });
-        } finally {
-            // §9 rules 8 and 9: whatever the server answered, and also when there was
-            // nothing to send, the client ends up holding nothing.
-            $this->session->signOut();
+        // §9 rules 8 and 9: the client holds nothing from here on, whatever the server answers,
+        // and nothing below writes to it (another sign-in may be running by then).
+        $this->sendLogout($this->session->detach());
+    }
+
+    /**
+     * Ends the detached session at the server. A logout needs a usable access token: without
+     * one, or when it is refused, ONE refresh with the detached credentials gets one, and the
+     * logout is sent once more.
+     */
+    private function sendLogout(DetachedSession $held): void
+    {
+        $refreshed = false;
+        if ($held->inFlight !== null) {
+            // The refresh token is single-use: take the answer of the refresh already sent.
+            $refreshed = true;
+            if (!$this->applyDetachedRefresh($held, RefreshGuard::join($held->inFlight->wire))) {
+                return;
+            }
+        }
+        if (!$refreshed && !$held->usable && $held->canRefresh()) {
+            $refreshed = true;
+            if (!$this->refreshDetached($held)) {
+                return;
+            }
+        }
+
+        $response = $this->postLogout($held);
+        if ($response->getStatusCode() === 401 && !$refreshed && $held->canRefresh()) {
+            if (!$this->refreshDetached($held)) {
+                return;
+            }
+            $response = $this->postLogout($held);
+        }
+        if ($response->getStatusCode() >= 300) {
+            throw ErrorMapper::fromResponse($response, 'logout failed');
         }
     }
 
-    private function sendLogout(): void
+    private function postLogout(DetachedSession $held): ResponseInterface
     {
-        $claims = $this->currentClaimsOrNull();
-        $jti = is_array($claims) ? ($claims['jti'] ?? null) : null;
+        $claims = $held->accessToken === null ? null : self::unverifiedClaims($held->accessToken);
+        $jti = $claims['jti'] ?? null;
         if (!is_string($jti) || $jti === '') {
             throw new AuthError('no active session to log out');
         }
 
-        $response = $this->post($this->plainHttp, self::LOGOUT_PATH, ['session_id' => $jti]);
-        if ($response->getStatusCode() >= 300) {
-            throw ErrorMapper::fromResponse($response, 'logout failed');
+        return $this->postDetached($held, self::LOGOUT_PATH, ['session_id' => $jti]);
+    }
+
+    /** @param array<string,string> $body */
+    private function postDetached(DetachedSession $held, string $path, array $body): ResponseInterface
+    {
+        $headers = [];
+        if ($held->accessToken !== null && $path === self::LOGOUT_PATH) {
+            $headers['Authorization'] = 'Bearer ' . $held->accessToken;
         }
+        if ($held->csrfToken !== null) {
+            $headers['X-CSRF-Token'] = $held->csrfToken;
+        }
+        try {
+            return $this->plainHttp->post($path, [
+                'json' => $body,
+                'headers' => $headers,
+                'cookies' => $held->cookies,
+                'http_errors' => false,
+                'timeout' => Session::AUTH_TIMEOUT_SECONDS,
+                AuthMiddleware::NO_SESSION_CREDENTIALS_OPTION => true,
+            ]);
+        } catch (GuzzleException $e) {
+            throw NetworkError::fromException($e, $path . ' failed');
+        }
+    }
+
+    /** @return bool false when the refresh was refused: the session is already over. */
+    private function refreshDetached(DetachedSession $held): bool
+    {
+        $body = $this->session->refreshBody($held->accessToken);
+
+        return $this->applyDetachedRefresh($held, $this->postDetached($held, self::REFRESH_PATH, $body));
+    }
+
+    /**
+     * Takes the answer of a refresh into the detached credentials, for this logout only.
+     *
+     * @param mixed $outcome the refresh response, or what made it fail
+     *
+     * @return bool false when it was refused with `401`
+     */
+    private function applyDetachedRefresh(DetachedSession $held, mixed $outcome): bool
+    {
+        if (!$outcome instanceof ResponseInterface) {
+            throw $outcome instanceof \Throwable
+                ? NetworkError::fromException($outcome, 'logout failed: the session could not be refreshed')
+                : NetworkError::fromMessage('logout failed: the session could not be refreshed');
+        }
+        if ($outcome->getStatusCode() === 401) {
+            return false;
+        }
+        if ($outcome->getStatusCode() >= 300) {
+            throw ErrorMapper::fromResponse($outcome, 'logout failed: the session could not be refreshed');
+        }
+
+        $held->cookies->extractCookies(
+            new \GuzzleHttp\Psr7\Request('POST', rtrim($this->baseUrl, '/') . self::REFRESH_PATH),
+            $outcome,
+        );
+        foreach ($held->cookies as $cookie) {
+            if ($cookie->getName() === 'axiam_access') {
+                $held->accessToken = $cookie->getValue();
+            }
+        }
+        $csrf = $outcome->getHeaderLine('X-CSRF-Token');
+        $held->csrfToken = $csrf === '' ? $held->csrfToken : $csrf;
+
+        return true;
     }
 
     /**
@@ -1487,6 +1578,13 @@ final class AxiamClient
             );
         }
 
+        // Nothing changes until a token is adopted: a refused device login leaves the session,
+        // and a refresh of it, as they were.
+        return $this->sendDeviceLogin($this->session->beginSignIn());
+    }
+
+    private function sendDeviceLogin(SignIn $signIn): \Axiam\Sdk\Auth\DeviceToken
+    {
         try {
             // See this method's own docblock: the prior session's cookie, bearer and
             // CSRF token must not reach this endpoint, withheld per-request — the jar
@@ -1495,6 +1593,7 @@ final class AxiamClient
             // NO_SESSION_CREDENTIALS_OPTION and are still sent (§5.2 rule 1/§5.2.2 rule 4).
             $response = $this->plainHttp->post(self::DEVICE_AUTH_PATH, [
                 'cookies' => false,
+                'timeout' => Session::AUTH_TIMEOUT_SECONDS,
                 AuthMiddleware::NO_SESSION_CREDENTIALS_OPTION => true,
             ]);
         } catch (RequestException $e) {
@@ -1521,15 +1620,9 @@ final class AxiamClient
 
         $sensitive = new Sensitive($accessToken);
 
-        // Only now — a 200 with a well-formed body — does this call change session
-        // state, immediately before adopting the token (see this method's own docblock).
-        $this->onCredentialChange();
-        // §5.2 rule 1: a device holds no LoginUserInfo.
-        $this->session->changingCredentials(function () use ($sensitive): void {
-            $this->session->resetPrincipalScope();
-            $this->session->cookieJar()->clear();
-            $this->session->adoptBearerCredential($sensitive);
-        });
+        // Only now — a 200 with a well-formed body — does this call change session state
+        // (see this method's own docblock). §5.2 rule 1: a device holds no LoginUserInfo.
+        $signIn->adoptBearer($sensitive, dropCookies: true);
 
         return new \Axiam\Sdk\Auth\DeviceToken(
             accessToken: $sensitive,
@@ -2597,7 +2690,7 @@ final class AxiamClient
         }
 
         try {
-            $this->session->refreshIfNeeded()->wait();
+            $this->session->refreshNow();
         } catch (\Throwable) {
             return null;
         }
@@ -2675,9 +2768,7 @@ final class AxiamClient
     {
         $this->ensureOpen();
 
-        return $this->session->changingCredentials(function () use ($usernameOrEmail, $password): LoginResult {
-            $this->onCredentialChange();
-
+        return $this->session->signIn(function (SignIn $signIn) use ($usernameOrEmail, $password): LoginResult {
             $exchange = Opaque::startLogin($password);
 
             try {
@@ -2685,7 +2776,9 @@ final class AxiamClient
                 $body['username_or_email'] = $usernameOrEmail;
                 $body['ke1'] = $exchange->ke1();
 
-                $started = $this->opaqueStart(self::OPAQUE_LOGIN_START_PATH, $body, 'login/start');
+                $started = $this->opaqueStart(self::OPAQUE_LOGIN_START_PATH, $body, 'login/start', $signIn->options());
+                // §9 rule 10: nothing more is sent for a sign-in that was overtaken.
+                $signIn->assertCurrent();
 
                 if (!\is_string($started['ke2'] ?? null)) {
                     throw NetworkError::fromMessage('OPAQUE: login/start returned no `ke2`');
@@ -2733,14 +2826,14 @@ final class AxiamClient
                     ? $started['opaque_session']
                     : '',
                 'ke3' => $ke3,
-            ]);
+            ], $signIn->options());
 
             $status = $response->getStatusCode();
             if ($status !== 200 && $status !== 202) {
                 throw ErrorMapper::fromResponse($response, 'OPAQUE login/finish failed');
             }
 
-            return $this->handleLoginResponse($response);
+            return $this->handleLoginResponse($response, $signIn);
         });
     }
 
@@ -2792,7 +2885,8 @@ final class AxiamClient
      */
     public function opaqueEnrollmentForSelf(string $password): OpaqueEnrollment
     {
-        if ($this->principalTenantId === null) {
+        $principalTenantId = $this->session->principalTenantId();
+        if ($principalTenantId === null) {
             // fromMessage(), not `new`: the constructor is protected so that fromResponse()
             // stays the only path from a live response into this type.
             throw NetworkError::fromMessage(
@@ -2801,7 +2895,7 @@ final class AxiamClient
             );
         }
 
-        return $this->enroll($password, $this->principalTenantId);
+        return $this->enroll($password, $principalTenantId);
     }
 
     /**
@@ -2874,10 +2968,11 @@ final class AxiamClient
      * @param array<string,mixed> $body
      *
      * @return array<string,mixed>
+     * @param array<string,mixed> $options
      */
-    private function opaqueStart(string $path, array $body, string $what): array
+    private function opaqueStart(string $path, array $body, string $what, array $options = []): array
     {
-        $response = $this->postAllowingErrorStatus($path, $body);
+        $response = $this->postAllowingErrorStatus($path, $body, $options);
 
         if ($response->getStatusCode() === 404) {
             throw NetworkError::fromMessage(
@@ -2944,13 +3039,14 @@ final class AxiamClient
      * non-error outcomes of both `POST /api/v1/auth/login` and `POST /api/v1/auth/mfa/verify`
      * (openapi.json) — to a typed {@see LoginResult}. Any other status is a mapped error.
      */
-    private function handleLoginResponse(ResponseInterface $response): LoginResult
+    private function handleLoginResponse(ResponseInterface $response, SignIn $signIn): LoginResult
     {
+        $signIn->assertCurrent();
         $status = $response->getStatusCode();
         $wire = json_decode((string) $response->getBody(), true);
 
         if ($status === 200) {
-            return $this->loginResultFromSuccessBody($response, $wire, 'login');
+            return $this->loginResultFromSuccessBody($response, $wire, 'login', $signIn);
         }
 
         if ($status === 202) {
@@ -3002,19 +3098,20 @@ final class AxiamClient
      * @param mixed $wire The already-decoded response body (may be anything `json_decode`
      *     returns — validated here, not by the caller).
      */
-    private function loginResultFromSuccessBody(ResponseInterface $response, mixed $wire, string $operation): LoginResult
+    private function loginResultFromSuccessBody(
+        ResponseInterface $response,
+        mixed $wire,
+        string $operation,
+        SignIn $signIn,
+    ): LoginResult
     {
         $userId = is_array($wire) ? ($wire['user']['id'] ?? null) : null;
         if (!is_string($userId) || $userId === '') {
             throw NetworkError::fromResponse($response, $operation . ': malformed response body');
         }
 
-        // H8 fix (SDK bench harness validation): a successful login/verifyMfa/setup
-        // completion establishes the session's FIRST CSRF token (§3 non-browser CSRF
-        // capture) — without capturing it here, every state-changing call this client ever
-        // makes (refresh, checkAccess, batchCheck) omits X-CSRF-Token and fails with "CSRF
-        // validation failed" (403), since Session::csrfToken() stays null forever.
-        $this->session->captureCsrfTokenFromResponse($response);
+        // The cookies, the §3 CSRF token and the memo change together (§9 rule 10).
+        $signIn->adopt($response);
 
         // §5.2: derived from the server's own answer, never asserted by the caller and
         // never sent. Absent means `false`, which is what a server older than contract
@@ -3042,7 +3139,7 @@ final class AxiamClient
         }
         // Remember where this principal lives, so a later `opaqueEnrollmentForSelf`
         // seals against the account's own tenant without a second round trip.
-        $this->principalTenantId = $principalTenantId;
+        $this->session->recordPrincipalTenantId($principalTenantId);
         // §5.2 rule 1: this client now holds a login result, so actingTenant() gates on
         // what it reported. Shared by login/verifyMfa (via handleLoginResponse's 200
         // branch), OPAQUE's finish (loginOpaque falls through to handleLoginResponse
@@ -3071,11 +3168,12 @@ final class AxiamClient
      * §2, D-10) — the single translation point every transport in this SDK uses.
      *
      * @param array<string,mixed> $body
+     * @param array<string,mixed> $options
      */
-    private function post(Client $http, string $path, array $body): ResponseInterface
+    private function post(Client $http, string $path, array $body, array $options = []): ResponseInterface
     {
         try {
-            return $http->post($path, ['json' => $body]);
+            return $http->post($path, ['json' => $body] + $options);
         } catch (RequestException $e) {
             // Guzzle 8 moved getResponse() to BadResponseException; a bare
             // RequestException/ConnectException carries no response (works on ^7.13 and ^8.0).
@@ -3099,11 +3197,12 @@ final class AxiamClient
      * disabled"), and that has to be told apart from a genuine transport failure.
      *
      * @param array<string,mixed> $body
+     * @param array<string,mixed> $options
      */
-    private function postAllowingErrorStatus(string $path, array $body): ResponseInterface
+    private function postAllowingErrorStatus(string $path, array $body, array $options = []): ResponseInterface
     {
         try {
-            return $this->plainHttp->post($path, ['json' => $body, 'http_errors' => false]);
+            return $this->plainHttp->post($path, ['json' => $body, 'http_errors' => false] + $options);
         } catch (GuzzleException $e) {
             throw NetworkError::fromException($e, $path . ' failed');
         }
@@ -3125,6 +3224,7 @@ final class AxiamClient
     public function mfaEnroll(): MfaEnrollment
     {
         $this->ensureOpen();
+        $this->requireNotSignedOut('mfaEnroll');
 
         return $this->readMfaEnrollment(
             $this->postAllowingErrorStatus(self::MFA_ENROLL_PATH, []),
@@ -3144,6 +3244,7 @@ final class AxiamClient
     public function mfaConfirm(string $totpCode, Sensitive|string|null $currentPassword = null): bool
     {
         $this->ensureOpen();
+        $this->requireNotSignedOut('mfaConfirm');
         $body = ['totp_code' => $totpCode];
         if ($currentPassword !== null) {
             $body['current_password'] = $this->reveal($currentPassword);
@@ -3312,6 +3413,14 @@ final class AxiamClient
     }
 
     /** §38: every operation needs a signed-in caller; refused client-side, with no wire call, without one. */
+    /** §9 rule 9: after a logout an authenticated call fails without being sent. */
+    private function requireNotSignedOut(string $operation): void
+    {
+        if ($this->session->isSignedOut()) {
+            throw new AuthError($operation . ': logged out, sign in again before this call');
+        }
+    }
+
     private function requireLinkSession(string $operation): void
     {
         if ($this->session->accessToken() === null) {
@@ -3353,15 +3462,13 @@ final class AxiamClient
     {
         $this->ensureOpen();
 
-        return $this->session->changingCredentials(function () use ($setupToken, $totpCode): LoginResult {
-            $this->onCredentialChange();
-
+        return $this->session->signIn(function (SignIn $signIn) use ($setupToken, $totpCode): LoginResult {
             $http = $this->postAllowingErrorStatus(self::MFA_SETUP_CONFIRM_PATH, [
                 'setup_token' => $this->reveal($setupToken),
                 'totp_code' => $totpCode,
-            ]);
+            ], $signIn->options());
 
-            return $this->handleLoginResponse($http);
+            return $this->handleLoginResponse($http, $signIn);
         });
     }
 
@@ -3768,9 +3875,7 @@ final class AxiamClient
     ): LoginResult {
         $this->ensureOpen();
 
-        return $this->session->changingCredentials(function () use ($setupToken, $stateToken, $credentialName, $response): LoginResult {
-            $this->onCredentialChange();
-
+        return $this->session->signIn(function (SignIn $signIn) use ($setupToken, $stateToken, $credentialName, $response): LoginResult {
             $body = $this->webauthnFinishBody(
                 $stateToken,
                 $response,
@@ -3781,26 +3886,23 @@ final class AxiamClient
                 ],
             );
 
-            $http = $this->postWithoutSessionCredentials(self::WEBAUTHN_SETUP_REGISTER_FINISH_PATH, $body);
+            $http = $this->postRawJson(
+                self::WEBAUTHN_SETUP_REGISTER_FINISH_PATH,
+                $body,
+                // The setup token in the body is the only credential (§24.1).
+                $signIn->options(sendSessionCookies: false) + [AuthMiddleware::NO_SESSION_CREDENTIALS_OPTION => true],
+            );
+            $signIn->assertCurrent();
             if ($http->getStatusCode() !== 200) {
                 throw $this->setupRegisterFinishError($http);
             }
 
             $wire = json_decode((string) $http->getBody(), true);
 
-            return $this->loginResultFromSuccessBody($http, $wire, 'webauthnSetupRegisterFinish');
+            return $this->loginResultFromSuccessBody($http, $wire, 'webauthnSetupRegisterFinish', $signIn);
         });
     }
 
-    /**
-     * Runs either `*_start` call and returns the options untouched.
-     *
-     * `$withoutSessionCredentials` routes the wire call through
-     * {@see self::postWithoutSessionCredentials()} instead of {@see self::postRawJson()} — set
-     * by {@see self::webauthnSetupRegisterStart()} only: CONTRACT.md §24.1 takes no session for
-     * `setup/register/*`, and an SDK MUST NOT attach one even when a session happens to be
-     * configured.
-     */
     private function webauthnStart(string $path, string $body, bool $withoutSessionCredentials = false): WebauthnChallenge
     {
         $http = $withoutSessionCredentials
@@ -3829,23 +3931,21 @@ final class AxiamClient
     ): WebauthnLoginResult {
         $this->ensureOpen();
 
-        return $this->session->changingCredentials(function () use ($path, $stateToken, $response, $operation): WebauthnLoginResult {
-            // §17.1 rule 9 / §24.3 rule 4: memo entries are keyed by subject, and this call
-            // changes the subject.
-            $this->onCredentialChange();
-            // §5.2 rule 1: WebAuthn AUTHENTICATION completes a session without a
-            // LoginUserInfo (unlike webauthnSetupRegisterFinish, which reuses
-            // loginResultFromSuccessBody and therefore SETS the scope). A stale scope from
-            // an earlier login must not keep gating actingTenant() after this call.
-            $this->session->resetPrincipalScope();
-
-            $http = $this->postRawJson($path, $this->webauthnFinishBody($stateToken, $response, $operation));
+        return $this->session->signIn(function (SignIn $signIn) use ($path, $stateToken, $response, $operation): WebauthnLoginResult {
+            $http = $this->postRawJson(
+                $path,
+                $this->webauthnFinishBody($stateToken, $response, $operation),
+                $signIn->options(),
+            );
+            $signIn->assertCurrent();
             if ($http->getStatusCode() !== 200) {
                 throw ErrorMapper::fromResponse($http, $operation . ' failed');
             }
 
-            $this->session->captureCsrfTokenFromResponse($http);
             $wire = $this->webauthnWire($http, $operation);
+            // §17.1 rule 9 / §24.3 rule 4 / §5.2 rule 1: adoption clears the memo and what an
+            // earlier login reported; a passkey sign-in reports no LoginUserInfo.
+            $signIn->adopt($http);
 
             return new WebauthnLoginResult(
                 accessToken: new Sensitive((string) ($wire['access_token'] ?? '')),
@@ -4028,15 +4128,16 @@ final class AxiamClient
      * POSTs a body that is already JSON **text**, so the caller's bytes reach the wire
      * unmodified (§24.0). Goes through the same Guzzle client every other REST call uses, so
      * §3 CSRF, §4 cookies, §5 tenant header and §6 TLS all apply.
+     * @param array<string,mixed> $options
      */
-    private function postRawJson(string $path, string $json): ResponseInterface
+    private function postRawJson(string $path, string $json, array $options = []): ResponseInterface
     {
         try {
             return $this->plainHttp->post($path, [
                 'body' => $json,
                 'headers' => ['Content-Type' => 'application/json'],
                 'http_errors' => false,
-            ]);
+            ] + $options);
         } catch (GuzzleException $e) {
             throw NetworkError::fromException($e, $path . ' failed');
         }
@@ -4060,6 +4161,7 @@ final class AxiamClient
     private function postWithoutSessionCredentials(string $path, string $json): ResponseInterface
     {
         $scratchJar = new CookieJar();
+        $epoch = $this->session->credentialEpoch();
         try {
             $response = $this->plainHttp->post($path, [
                 'body' => $json,
@@ -4072,7 +4174,8 @@ final class AxiamClient
             throw NetworkError::fromException($e, $path . ' failed');
         }
 
-        foreach ($scratchJar as $cookie) {
+        // §9 rule 10: a late answer writes nothing.
+        foreach ($epoch === $this->session->credentialEpoch() ? $scratchJar : [] as $cookie) {
             $this->session->cookieJar()->setCookie($cookie);
         }
 
@@ -4098,10 +4201,13 @@ final class AxiamClient
     private function currentClaimsOrNull(): ?array
     {
         $token = $this->session->accessToken();
-        if ($token === null) {
-            return null;
-        }
 
+        return $token === null ? null : self::unverifiedClaims($token);
+    }
+
+    /** @return array<string,mixed>|null the payload of `$token`, its signature unchecked */
+    private static function unverifiedClaims(string $token): ?array
+    {
         $parts = explode('.', $token);
         if (count($parts) !== 3) {
             return null;
@@ -4121,7 +4227,6 @@ final class AxiamClient
         return is_array($claims) ? $claims : null;
     }
 
-    /** The `sub` claim of the current (unverified) access token, or `''` if unavailable. */
     private function currentSubjectId(): string
     {
         $claims = $this->currentClaimsOrNull();

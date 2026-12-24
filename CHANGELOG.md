@@ -30,6 +30,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whatever the server answers; an authenticated call afterwards is `AuthError` without a
   request.
 
+### Fixed: sessions, second pass (CONTRACT.md §9, §16, §17, §18)
+
+For a client that is shared by Fibers, coroutines, pending promises or requests of a
+long-running server. A plain synchronous script sees only the `logout()` and timeout entries.
+
+- **A late answer writes nothing.** A response's cookies and CSRF token are stored only while
+  the session it was sent under is still the current one, and an `/oauth2/*` answer stores none.
+- **A sign-in takes effect in one step**, and only with a usable answer: a refused, challenged or
+  undecodable one leaves no cookie behind. One that a `logout()`, `close()` or a later sign-in
+  overtook throws `AuthError`.
+- **`logout()` clears the client before it sends.** With an expired access token it refreshes once,
+  with credentials only that logout sees, then logs out; a refresh already on the wire is waited
+  for, not repeated. `mfaEnroll()` and `mfaConfirm()` fail without a request afterwards.
+- **One refresh is shared by Fibers too.** A second caller waited for nothing and failed at once;
+  a caller that is cancelled while sending no longer leaves the refresh slot occupied.
+- **Login, refresh and logout requests end after 30 seconds**, body included.
+- **A decision asked before a session change is not memoized**, and every successful refresh
+  clears the memo.
+- **`plan()`, `apply()` and `ManagementTransport::walk()` stop** before their next request once
+  the session or the acting tenant has changed.
+- **`deviceLogin()`, `devicePoll()`, `cibaPoll()` and `cibaAwait()` stop polling after a
+  `logout()` or `close()`**; `deviceLogin()` with `adoptAsCredential` also after another sign-in.
+
 ### Added
 
 - A manifest may give one role to one group or service account on several scopes. `plan()`
@@ -43,6 +66,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   groups.
 
 ### Upgrade notes
+
+- `logout()` without a usable access token now sends one `POST /api/v1/auth/refresh` before the
+  logout. A test double that counts requests sees it.
+
 
 - A manifest with two roles, groups or service accounts of one `name` under different keys,
   or one that binds a role on two resource keys of one name, is refused before any request.

@@ -108,14 +108,16 @@ final class RefreshAfterCookieExpiryTest extends TestCase
     public function testNoRefreshAfterLogout(): void
     {
         $client = $this->expiredClient();
+        // The access cookie is gone, so the logout itself refreshes once (§9 rule 9).
         $client->logout();
+        self::assertCount(1, $this->refreshBodies);
 
         try {
             $client->refresh();
             self::fail('refresh succeeded after logout');
         } catch (AuthError) {
         }
-        self::assertSame([], $this->refreshBodies);
+        self::assertCount(1, $this->refreshBodies);
     }
 
     public function testNoRefreshAfterClose(): void

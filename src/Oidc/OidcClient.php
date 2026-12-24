@@ -6,6 +6,7 @@ namespace Axiam\Sdk\Oidc;
 
 use Axiam\Sdk\Auth\JwksVerifier;
 use Axiam\Sdk\Auth\RefreshGuard;
+use Axiam\Sdk\Auth\SignIn;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\ErrorMapper;
 use Axiam\Sdk\Core\NetworkError;
@@ -701,13 +702,12 @@ final class OidcClient
             $form['scope'] = $scope;
         }
 
+        // §9 rule 10: a credential asked for before a logout or close is not adopted after it.
+        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
         $wire = $this->postToken($configuration, $form, $tenantId);
         // No nonce: rule 6 does not apply to this grant (§12.4 rule 6).
         $tokenSet = $this->toTokenSet($wire, $configuration, null);
-
-        if ($adoptAsCredential) {
-            $this->adoptCredential($tokenSet->accessToken);
-        }
+        $signIn?->adoptBearer($tokenSet->accessToken);
 
         return $tokenSet;
     }
@@ -822,12 +822,10 @@ final class OidcClient
 
         // One attempt. postToken() is not wrapped in any retry (§37.2 rule 10, §16.2), and no
         // error built from the response embeds the request (rule 12).
+        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
         $wire = $this->postToken($configuration, $form, $resolvedTenantId);
         $tokenSet = $this->toTokenSet($wire, $configuration, $rawNonce);
-
-        if ($adoptAsCredential) {
-            $this->adoptCredential($tokenSet->accessToken);
-        }
+        $signIn?->adoptBearer($tokenSet->accessToken);
 
         return $tokenSet;
     }
@@ -1053,7 +1051,10 @@ final class OidcClient
         ?OidcConfiguration $configuration,
         ?callable $remaining,
         ?callable $retrySleep = null,
+        ?\Closure $assertWanted = null,
     ): OidcTokenSet {
+        $ended = $this->session->endCount();
+        $assertWanted ??= fn () => $this->session->assertNotEndedSince($ended);
         $clientId = $this->requireClientId('devicePoll');
         $configuration ??= $this->oidcDiscover();
 
@@ -1101,7 +1102,10 @@ final class OidcClient
             'device_poll',
             $this->retryEnabled,
             $this->telemetry ?? new TelemetryDispatcher(null),
-            function (int $n) use ($url, $form, $attempt, $remaining): ResponseInterface {
+            function (int $n) use ($url, $form, $attempt, $remaining, $assertWanted): ResponseInterface {
+                if ($n > 1) {
+                    $assertWanted();
+                }
                 $previous = $attempt['last'];
                 if ($n > 1 && $previous instanceof NetworkError && $remaining !== null && $remaining() <= 0.0) {
                     // The wait ran past the deadline after all: send nothing, surface the failure.
@@ -1169,6 +1173,12 @@ final class OidcClient
         ?callable $now = null,
         ?callable $retrySleep = null,
     ): OidcTokenSet {
+        // §16/§18.1: a logout or close abandons the poll; a later sign-in does too when this
+        // one would adopt its token.
+        $signIn = $this->session->beginSignIn();
+        $assertWanted = $adoptAsCredential
+            ? $signIn->assertCurrent(...)
+            : fn () => $this->session->assertNotEndedSince($signIn->ended);
         $configuration ??= $this->oidcDiscover();
         $sleep ??= static function (int $seconds): void {
             sleep($seconds);
@@ -1224,6 +1234,7 @@ final class OidcClient
             $sleptSeconds += $roundSeconds;
 
             $sleep($roundSeconds);
+            $assertWanted();
 
             try {
                 $tokenSet = $this->devicePollWithin(
@@ -1232,9 +1243,10 @@ final class OidcClient
                     $configuration,
                     $remaining,
                     $inPollSleep,
+                    $assertWanted,
                 );
                 if ($adoptAsCredential) {
-                    $this->adoptCredential($tokenSet->accessToken);
+                    $signIn->adoptBearer($tokenSet->accessToken);
                 }
 
                 return $tokenSet;
@@ -1756,9 +1768,8 @@ final class OidcClient
      */
     public function ssoComplete(string $state, string $code): SsoCompleteResult
     {
-        return $this->session->changingCredentials(function () use ($state, $code): SsoCompleteResult {
-            $response = $this->postJson(self::SSO_CALLBACK_PATH, ['state' => $state, 'code' => $code], 'ssoComplete request failed');
-            $this->session->captureCsrfTokenFromResponse($response);
+        return $this->session->signIn(function (SignIn $signIn) use ($state, $code): SsoCompleteResult {
+            $response = $this->postJson(self::SSO_CALLBACK_PATH, ['state' => $state, 'code' => $code], 'ssoComplete request failed', $signIn->options());
 
             $wire = json_decode((string) $response->getBody(), true);
             if (
@@ -1770,12 +1781,9 @@ final class OidcClient
                 throw NetworkError::fromResponse($response, 'ssoComplete: malformed response body');
             }
 
-            // CONTRACT.md §5.2 rule 1: SSO completes a session without a LoginUserInfo — a
-            // stale scope from an EARLIER login on this client must not keep gating
-            // actingTenant() after this succeeds. Placed after the malformed-body check, so
-            // a failed/malformed completion leaves whatever scope this client already held
-            // untouched.
-            $this->session->resetPrincipalScope();
+            // Only a well-formed answer signs in (§9 rule 10). SSO reports no LoginUserInfo, so
+            // adoption also drops what an earlier login reported (§5.2 rule 1).
+            $signIn->adopt($response);
 
             return new SsoCompleteResult(
                 userId: $wire['user_id'],
@@ -2287,6 +2295,7 @@ final class OidcClient
         // own §16 retry did not (or could not) serve — a floor (§16.1) that, like any wait, the
         // deadline below caps.
         $waitSeconds = null;
+        $ended = $this->session->endCount();
 
         while (true) {
             $roundSeconds = $waitSeconds ?? $interval;
@@ -2302,6 +2311,8 @@ final class OidcClient
                 );
             }
             $clock->sleep($roundSeconds);
+            // §16/§18.1: a logout or close abandons the poll.
+            $this->session->assertNotEndedSince($ended);
 
             $status = null;
             try {
@@ -2443,6 +2454,7 @@ final class OidcClient
         ?callable $remaining = null,
         ?callable $retrySleep = null,
     ): OidcTokenSet {
+        $ended = $this->session->endCount();
         $form = $this->cibaClientAuthentication('cibaPoll');
         $configuration ??= $this->oidcDiscover();
         $url = $this->endpointUrl(
@@ -2473,7 +2485,10 @@ final class OidcClient
             'ciba_poll',
             $this->retryEnabled,
             $this->telemetry ?? new TelemetryDispatcher(null),
-            function (int $n) use ($url, $form, &$status, $attempt, $remaining): ResponseInterface {
+            function (int $n) use ($url, $form, &$status, $attempt, $remaining, $ended): ResponseInterface {
+                if ($n > 1) {
+                    $this->session->assertNotEndedSince($ended);
+                }
                 $previous = $attempt['last'];
                 if ($n > 1 && $previous instanceof NetworkError && $remaining !== null && $remaining() <= 0.0) {
                     // The wait ran past the deadline after all: send nothing, surface the failure.
@@ -2886,27 +2901,6 @@ final class OidcClient
         return $this->clientId;
     }
 
-    /**
-     * Adopt an access token as this session's bearer credential (§12.1, opt-in).
-     *
-     * The token lives only behind {@see Sensitive} in {@see Session} — never on a
-     * public property or the cookie jar — so it stays unreachable through any public
-     * getter (§12.3 rule 2). It is deliberately NOT sent to `/oauth2/*`: those
-     * endpoints authenticate the client through the form body (§12.1 note 3).
-     */
-    private function adoptCredential(Sensitive $accessToken): void
-    {
-        // A new credential: a refresh still on the wire is discarded.
-        $this->session->changingCredentials(function () use ($accessToken): void {
-            $this->session->adoptBearerCredential($accessToken);
-        });
-        // CONTRACT.md §5.2 rule 1: an adopted client-credentials/device-grant token
-        // carries no LoginUserInfo — a scope this client held from an earlier
-        // login()/verifyMfa() must not keep gating actingTenant() for a credential
-        // that is now a completely different principal (typically a service account).
-        $this->session->resetPrincipalScope();
-    }
-
     /** Read a secret that the caller may have supplied wrapped or bare (§12.3 rule 6 judgment call). */
     private static function exposeSecret(Sensitive|string $value): string
     {
@@ -2931,6 +2925,8 @@ final class OidcClient
             'form_params' => $form,
             'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
             'allow_redirects' => false,
+            // §9 rule 10: a sign-in has a total deadline that covers the body.
+            'timeout' => Session::AUTH_TIMEOUT_SECONDS,
         ];
     }
 
@@ -3211,9 +3207,8 @@ final class OidcClient
      */
     private function completeFederationSession(string $path, array $body, string $operation): SsoCompleteResult
     {
-        return $this->session->changingCredentials(function () use ($path, $body, $operation): SsoCompleteResult {
-            $response = $this->postJson($path, $body, $operation . ' request failed');
-            $this->session->captureCsrfTokenFromResponse($response);
+        return $this->session->signIn(function (SignIn $signIn) use ($path, $body, $operation): SsoCompleteResult {
+            $response = $this->postJson($path, $body, $operation . ' request failed', $signIn->options());
 
             $wire = json_decode((string) $response->getBody(), true);
             if (
@@ -3225,9 +3220,8 @@ final class OidcClient
                 throw NetworkError::fromResponse($response, $operation . ': malformed response body');
             }
 
-            // CONTRACT.md §5.2 rule 1: see ssoComplete()'s identical comment — both
-            // federation completions establish a session without a LoginUserInfo.
-            $this->session->resetPrincipalScope();
+            // As ssoComplete().
+            $signIn->adopt($response);
 
             return new SsoCompleteResult(
                 userId: $wire['user_id'],
@@ -3240,11 +3234,12 @@ final class OidcClient
 
     /**
      * @param array<string, mixed> $body the request body, JSON-encoded by Guzzle
+     * @param array<string,mixed> $options
      */
-    private function postJson(string $path, array $body, string $context): ResponseInterface
+    private function postJson(string $path, array $body, string $context, array $options = []): ResponseInterface
     {
         try {
-            return $this->http->post($path, ['json' => $body]);
+            return $this->http->post($path, ['json' => $body] + $options);
         } catch (RequestException $e) {
             // Port-brief addendum item 12: the federation endpoints document no
             // response schema for their errors — never OAuthProtocolError here.
