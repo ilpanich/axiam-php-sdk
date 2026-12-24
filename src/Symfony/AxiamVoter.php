@@ -26,6 +26,11 @@ if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::cla
      * it denies without a call. A token's user is the request's own when its identifier is the
      * AXIAM user id or that of the current token's user.
      *
+     * **Whose answer it is:** the identity in the AXIAM token of the request, not whoever the
+     * application itself has signed in; the current Symfony token's user is taken to be that
+     * identity. An application must not combine its own login of one person with the AXIAM
+     * token of another: the answer would be the token holder's, given for the signed-in one.
+     *
      * `supports()` matches any `resource:action`-shaped attribute. The part before the `:` is
      * the resource's UUID, as in
      * `is_granted('7d1f0c3a-9b2e-4f61-8a45-2c9d6e0b1a77:read')`; a name such as

@@ -19,6 +19,11 @@ use Symfony\Component\HttpFoundation\JsonResponse;
  * It answers about that user only: the `axiam` ability refuses a question about another named
  * user ({@see self::isRequestUser()}).
  *
+ * **Whose answer it is:** the identity in the AXIAM token of the request, not whoever the
+ * application itself has signed in; the application's current Laravel user is taken to be that
+ * identity. An application must not combine its own login of one person with the AXIAM token of
+ * another: the answer would be the token holder's, given for the signed-in one.
+ *
  * Zero Illuminate references. {@see AxiamServiceProvider} wires this class into the
  * `Gate::define('axiam', ...)` ability; {@see self::authorize()} can also be called directly.
  */

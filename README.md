@@ -661,6 +661,14 @@ a call. The application's own Laravel user still gets answers: the user the Gate
 (or a second copy of it, with the same class and `getAuthIdentifier()`), and any user whose
 identifier is the AXIAM user id. For Symfony the same holds for the current token's user.
 
+**Both answer for the identity in the AXIAM token of the request** (`axiam_user`), not for whoever
+the application itself has signed in. They cannot tell whether those are one person: the
+application's own user of the request is taken to be that identity. An application with its own
+login must therefore not combine it with an AXIAM token of another person. If person A is signed
+in to the application and the request carries person B's AXIAM token, the gate and the voter
+answer with B's permissions to a question asked about A. Sign the application's user in from the
+AXIAM identity, or end one session when the other changes.
+
 ### Symfony — MANUAL registration is required
 
 **Unlike Laravel, the Symfony bridge does NOT auto-discover itself.** Symfony has no
