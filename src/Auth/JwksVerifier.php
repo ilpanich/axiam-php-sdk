@@ -1145,12 +1145,16 @@ final class JwksVerifier
                 continue;
             }
             $holdsAKey = true;
-            if (!is_string($entry['kid'] ?? null) || $entry['kid'] === '') {
-                continue; // §10.1 rule 12: a key is chosen by `kid`; one without it can never be selected
+            // §10.1 rule 12: a key is chosen by `kid`; one without it can never be selected.
+            if (!is_string($entry['kid'] ?? null) || $entry['kid'] === '' || !Ed25519Jwk::isUsable($entry)) {
+                continue;
             }
             try {
                 // `+=`: the FIRST entry for a duplicate `kid` wins.
-                $keys += JWK::parseKeySet(['keys' => [$entry]]);
+                $key = JWK::parseKey($entry, Ed25519Jwk::ALGORITHM);
+                if ($key !== null) {
+                    $keys += [$entry['kid'] => $key];
+                }
             } catch (\Throwable) {
                 // unusable here: skipped
             }

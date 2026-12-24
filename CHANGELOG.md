@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A signed `exp`, `nbf` or `iat` below 0 or after the year 9999 is refused on access, ID, logout,
   security event and DPoP proof tokens. Some such values were accepted: a huge `exp` never
   expired, and a logout token ignored a huge `nbf`.
+- JWKS keys: the accepted algorithms are fixed by the SDK (`EdDSA`, Ed25519 only). A key whose
+  `alg` says anything else, `""` and `null` included, now verifies no security event token either.
 
 ### Fixed
 
@@ -42,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   redelivery reaches the handler. It was discarded as a replay and the event was lost. A handler
   that keeps failing is now retried until the message leaves the freshness window; throw
   `AmqpDropMessage` to drop it at once.
+- A JWKS key without an `alg` member now verifies access, ID and logout tokens when it is an
+  Ed25519 key. It was skipped.
 
 ## [1.7.1] - 2026-12-22
 

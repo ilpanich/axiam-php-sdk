@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Ssf;
 
+use Axiam\Sdk\Auth\Ed25519Jwk;
 use Axiam\Sdk\Auth\NumericDate;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AxiamException;
@@ -547,7 +548,7 @@ final class SsfReceiver
         }
         $keys = [];
         foreach ($entries as $jwk) {
-            if (!is_array($jwk) || ($jwk['kty'] ?? null) !== 'OKP' || ($jwk['crv'] ?? null) !== 'Ed25519') {
+            if (!is_array($jwk) || !Ed25519Jwk::isUsable($jwk)) {
                 continue;
             }
             $kid = $jwk['kid'] ?? null;
