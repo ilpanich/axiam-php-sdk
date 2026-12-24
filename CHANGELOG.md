@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   needs a synchronized clock. A `ReplayStore` is now asked to keep a `jti` for the window plus
   600 seconds. The in-memory store forgets on restart and is not shared: use a persistent, shared
   store if you act on `session-revoked` or `credential-change`.
+- **Empty keys are refused.** An empty AMQP signing key throws `InvalidArgumentException` from the
+  `Consumer` constructor, `Hmac` and `ReactorProtocol::sign`/`verify`; an empty webhook secret
+  makes `AxiamWebhooks::verify()` throw `WebhookVerificationException`.
 
 ### Security
 
@@ -36,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A signed `exp`, `nbf` or `iat` below 0 or after the year 9999 is refused on access, ID, logout,
   security event and DPoP proof tokens. Some such values were accepted: a huge `exp` never
   expired, and a logout token ignored a huge `nbf`.
+- An empty AMQP key or webhook secret verified anything signed with an empty key.
+- `verifyLocally()` and `JwksVerifier::verify()` refuse a token whose `sub` is not a non-empty
+  string. Only the framework guards did.
 - A captured security event token can no longer be replayed after the replay window ended.
 - JWKS keys: the accepted algorithms are fixed by the SDK (`EdDSA`, Ed25519 only). A key whose
   `alg` says anything else, `""` and `null` included, now verifies no security event token either.

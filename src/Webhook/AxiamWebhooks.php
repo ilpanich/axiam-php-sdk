@@ -59,6 +59,11 @@ final class AxiamWebhooks
         $tolerance = $toleranceSeconds > 0 ? $toleranceSeconds : self::DEFAULT_TOLERANCE_SECONDS;
         $clock = $now ?? static fn (): int => time();
 
+        // Contract 1.75, §13.3 rule 8: an empty secret is one anybody can sign with.
+        if ($secret->reveal() === '') {
+            throw new WebhookVerificationException('The webhook secret is empty.');
+        }
+
         // 1-2. Parse the header: exactly one `t`, at least one `v1` (a header with no
         // `v1` is always a failure — never treated as "nothing to check"), `t` must be
         // numeric.

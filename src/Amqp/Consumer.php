@@ -99,6 +99,8 @@ final class Consumer
         int $skewSeconds = ReplayGuard::DEFAULT_SKEW_SECONDS,
         ?ReplayGuard $replayGuard = null,
     ) {
+        Hmac::requireKey($signingKey);
+
         $this->replayGuard = $replayGuard ?? new ReplayGuard($skewSeconds);
     }
 

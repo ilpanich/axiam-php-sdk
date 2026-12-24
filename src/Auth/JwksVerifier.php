@@ -462,6 +462,13 @@ final class JwksVerifier
             return null;
         }
 
+        // Rule 13: `sub` is a non-empty JSON string. Read from the payload itself, because the
+        // library hands an integer above PHP_INT_MAX back as a string.
+        $payload = json_decode((string) JWT::urlsafeB64Decode($parts[1]));
+        if (!$payload instanceof \stdClass || !is_string($payload->sub ?? null) || $payload->sub === '') {
+            return null;
+        }
+
         // Rule 14 (contract 1.75): a `permissions` member, whatever its value, marks a UMA
         // permission token, which is not a sign-in.
         if (
