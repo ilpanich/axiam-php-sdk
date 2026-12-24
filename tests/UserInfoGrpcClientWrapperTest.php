@@ -132,15 +132,18 @@ final class UserInfoGrpcClientWrapperTest extends TestCase
         self::assertSame(['Bearer tok-1'], $client->calls[0]['metadata']['authorization']);
     }
 
-    public function testGetUserInfoOmitsAuthorizationMetadataWithNoToken(): void
+    public function testGetUserInfoWithNoTokenIsNotSent(): void
     {
         $client = $this->client(null);
         $client->queuedResponses[] = new GetUserInfoResponse();
         $client->queuedStatuses[] = (object) ['code' => \Grpc\STATUS_OK, 'details' => ''];
 
-        $client->getUserInfo();
-
-        self::assertArrayNotHasKey('authorization', $client->calls[0]['metadata']);
+        try {
+            $client->getUserInfo();
+            self::fail('the call was sent without a token');
+        } catch (AuthError) {
+        }
+        self::assertCount(0, $client->calls);
     }
 
     public function testGetUserInfoMapsUnauthenticatedStatusToAuthError(): void

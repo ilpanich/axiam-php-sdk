@@ -52,7 +52,7 @@ use Axiam\Sdk\Grpc\Gen\CheckAccessResponse;
  * stored in plaintext, logged, or exposed.
  *
  * §5: `x-tenant-id` metadata is injected on EVERY RPC; `authorization` metadata is
- * injected whenever `$tokenAccessor` returns a non-empty token.
+ * added from `$tokenAccessor`; a call without a token is not sent.
  */
 final class AuthzGrpcClient extends \Grpc\BaseStub
 {

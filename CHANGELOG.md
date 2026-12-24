@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: a gRPC call without an access token fails locally
+
+- The gRPC clients raise `AuthError` and send nothing when there is no access token, a client
+  certificate or not. The server refused such calls anyway.
+
 ### Changed: a device or CIBA poll is abandoned on any session change
 
 - A login, adoption, logout, close or acting-tenant switch on the client abandons a waiting device

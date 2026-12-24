@@ -196,29 +196,31 @@ final class GrpcAuthzClientTest extends TestCase
         self::assertSame(['Bearer tok-abc'], $call['metadata']['authorization']);
     }
 
-    public function testUnaryOmitsAuthorizationMetadataWhenTokenEmpty(): void
+    /** @return iterable<string, array{?string, bool}> */
+    public static function noToken(): iterable
     {
-        $response = (new CheckAccessResponse())->setAllowed(false);
-        // Empty-string token -> no authorization metadata (§5 branch).
-        $client = new AuthzGrpcClient('api.axiam.test:9443', static fn (): ?string => '', 'tenant-2');
-
-        $this->invokeUnary($client, [$response, $this->status(\Grpc\STATUS_OK)]);
-
-        $call = $client->calls[0];
-        self::assertArrayNotHasKey('authorization', $call['metadata']);
-        self::assertSame(['tenant-2'], $call['metadata']['x-tenant-id']);
+        yield 'none' => [null, false];
+        yield 'empty' => ['', false];
+        yield 'none, with a client certificate' => [null, true];
     }
 
-    public function testUnaryOmitsAuthorizationMetadataWhenTokenNull(): void
+    /** @dataProvider noToken */
+    public function testACallWithoutAnAccessTokenIsNotSent(?string $token, bool $certificate): void
     {
-        $response = new BatchCheckAccessResponse();
-        $client = new AuthzGrpcClient('api.axiam.test:9443', static fn (): ?string => null, 'tenant-3');
+        $client = new AuthzGrpcClient(
+            'api.axiam.test:9443',
+            static fn (): ?string => $token,
+            'tenant-2',
+            clientCertPem: $certificate ? 'cert' : null,
+            clientKey: $certificate ? new \Axiam\Sdk\Core\Sensitive('key') : null,
+        );
 
-        $this->invokeUnary($client, [$response, $this->status(\Grpc\STATUS_OK)], '/axiam.v1.AuthorizationService/BatchCheckAccess');
-
-        $call = $client->calls[0];
-        self::assertArrayNotHasKey('authorization', $call['metadata']);
-        self::assertSame('/axiam.v1.AuthorizationService/BatchCheckAccess', $call['method']);
+        try {
+            $this->invokeUnary($client, [new CheckAccessResponse(), $this->status(\Grpc\STATUS_OK)]);
+            self::fail('the call was sent without a token');
+        } catch (AuthError) {
+        }
+        self::assertCount(0, $client->calls);
     }
 
     public function testUnaryMapsUnauthenticatedStatusToAuthError(): void

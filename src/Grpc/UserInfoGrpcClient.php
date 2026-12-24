@@ -51,7 +51,7 @@ use Axiam\Sdk\Grpc\Gen\GetUserInfoResponse;
  * `createSsl()` call site; it is never stored in plaintext, logged, or exposed.
  *
  * §5: `x-tenant-id` metadata is injected on EVERY RPC; `authorization` metadata is
- * injected whenever `$tokenAccessor` returns a non-empty token.
+ * added from `$tokenAccessor`; a call without a token is not sent.
  */
 final class UserInfoGrpcClient extends \Grpc\BaseStub
 {

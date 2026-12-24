@@ -107,20 +107,21 @@ trait GrpcUnaryTransport
     }
 
     /**
-     * §5: Authorization + x-tenant-id metadata on EVERY RPC.
+     * §5: Authorization + x-tenant-id metadata on EVERY RPC. Without an access token the call is
+     * not sent: the server refuses every gRPC call without a bearer token, mTLS included.
+     *
+     * @throws AuthError when `$tokenAccessor` yields no token.
      *
      * @return array<string, list<string>> gRPC metadata map (each header maps to a list of values).
      */
     private function metadata(): array
     {
-        $metadata = ['x-tenant-id' => [$this->tenantId]];
-
         $token = ($this->tokenAccessor)();
-        if (\is_string($token) && $token !== '') {
-            $metadata['authorization'] = ['Bearer ' . $token];
+        if (!\is_string($token) || $token === '') {
+            throw new AuthError(sprintf('%s gRPC call not sent: no access token', self::grpcServiceLabel()));
         }
 
-        return $metadata;
+        return ['x-tenant-id' => [$this->tenantId], 'authorization' => ['Bearer ' . $token]];
     }
 
     /** CONTRACT.md §2 gRPC status -> error-type mapping. */
