@@ -66,6 +66,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- An ID token without a non-empty string `sub` is refused (`invalid_signature`), and the
+  token set with it. A logout token whose `sub` or `sid` is present but empty or not a string
+  is refused.
+
 - The Symfony voter now answers in `access_control` rules. `AxiamAuthSubscriber` records the
   signed-in user before the firewall (priority 9) and still refuses after it, so the
   application's own login and logout are not affected. It answered every such rule with a

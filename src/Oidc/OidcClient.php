@@ -1515,8 +1515,14 @@ final class OidcClient
             );
         }
 
-        $sid = is_string($claims['sid'] ?? null) ? $claims['sid'] : null;
-        $sub = is_string($claims['sub'] ?? null) ? $claims['sub'] : null;
+        // §12.7.3 rule 5: each of the two that is present names something.
+        foreach (['sid', 'sub'] as $name) {
+            if (array_key_exists($name, $claims) && (!is_string($claims[$name]) || $claims[$name] === '')) {
+                throw new AuthError("logout token {$name} is not a non-empty string");
+            }
+        }
+        $sid = $claims['sid'] ?? null;
+        $sub = $claims['sub'] ?? null;
         if ($sid === null && $sub === null) {
             throw new AuthError('logout token names neither sid nor sub, so it identifies no session');
         }

@@ -173,6 +173,25 @@ final class SignedTimeClaimsTest extends TestCase
         $this->refusedUnless($accepted, AuthError::class, static fn () => self::client()->verifyLogoutToken($token, $configuration));
     }
 
+    /** @return iterable<string, array{string, string}> */
+    public static function badLogoutSubjects(): iterable
+    {
+        yield 'sub empty' => ['sub', '""'];
+        yield 'sub a number' => ['sub', '7'];
+        yield 'sid empty' => ['sid', '""'];
+        yield 'sid a number' => ['sid', '7'];
+    }
+
+    /**
+     * §12.7.3 rule 5: each of `sid` and `sub` that is present is a non-empty string.
+     *
+     * @dataProvider badLogoutSubjects
+     */
+    public function testLogoutTokenSubjects(string $claim, string $literal): void
+    {
+        $this->checkLogoutToken($claim, $literal, false);
+    }
+
     /** @dataProvider badValues */
     public function testDpopProof(string $claim, string $literal): void
     {

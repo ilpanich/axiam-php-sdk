@@ -75,7 +75,7 @@ final class IdTokenValidator
     }
 
     /**
-     * §12.4 rules 3–6 — issuer, audience, time and nonce checks over an
+     * §12.4 rules 3–6 and 8 — issuer, audience, time, nonce and subject checks over an
      * already-signature-verified claim set. Returns the claims unchanged on success;
      * throws the matching {@see AuthError} reason code on the first failure.
      *
@@ -156,6 +156,12 @@ final class IdTokenValidator
             if (!is_string($claimedNonce) || !self::constantTimeEquals($claimedNonce, $nonce)) {
                 throw self::failure(self::REASON_NONCE_MISMATCH, 'nonce claim is absent or does not match the request nonce');
             }
+        }
+
+        // Rule 8 — the subject, or an application keyed on it would merge users.
+        $sub = $claims['sub'] ?? null;
+        if (!is_string($sub) || $sub === '') {
+            throw self::failure(self::REASON_INVALID_SIGNATURE, 'sub claim is absent or not a non-empty string');
         }
 
         return $claims;
