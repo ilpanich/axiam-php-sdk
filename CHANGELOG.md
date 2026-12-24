@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Post-quantum key exchange: where libcurl runs on OpenSSL 3.5 or later, the REST transport also
+  offers `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`, after `X25519MLKEM768`, and keeps OpenSSL's
+  other default classical groups. `postQuantumKexAvailable()` still reports on `X25519MLKEM768`
+  only. There is no `preferStrongestKex` setting: the AMQP transport (PHP streams) cannot order
+  groups.
+
 ### Upgrade notes
 
 - **A guard must now be told which audience it accepts.** `AxiamMiddleware`, `AxiamAuthSubscriber`
@@ -56,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   redelivery reaches the handler. It was discarded as a replay and the event was lost. A handler
   that keeps failing is now retried until the message leaves the freshness window; throw
   `AmqpDropMessage` to drop it at once.
+- The REST group list no longer drops P-521, X448 and the finite-field groups: a server that
+  accepts only P-521 could not be reached on OpenSSL 3.5 or later.
 - A JWKS key without an `alg` member now verifies access, ID and logout tokens when it is an
   Ed25519 key. It was skipped.
 

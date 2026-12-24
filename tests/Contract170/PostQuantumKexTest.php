@@ -220,6 +220,53 @@ final class PostQuantumKexTest extends TestCase
     }
 
     // ------------------------------------------------------------------
+    // Contract 1.75, §6.2 rule 7: the further groups
+    // ------------------------------------------------------------------
+
+    /** @return iterable<string, array{string, string}> server group, its name */
+    public static function furtherGroups(): iterable
+    {
+        yield 'SecP256r1MLKEM768' => ['p256mlkem768', 'SecP256r1MLKEM768'];
+        yield 'SecP384r1MLKEM1024' => ['p384mlkem1024', 'SecP384r1MLKEM1024'];
+        yield 'P-521, a classical group the list keeps' => ['p521', 'secp521r1'];
+    }
+
+    /** @dataProvider furtherGroups */
+    public function testRestReachesAServerThatAcceptsOnlyAFurtherGroup(string $group, string $name): void
+    {
+        [$port, $ca] = $this->startServer($group);
+        $client = new AxiamClient("https://127.0.0.1:{$port}", 'acme', customCa: $ca, retryEnabled: false);
+        if ($group !== 'p521' && (!$client->postQuantumKexAvailable()->rest || !self::goHasNistHybrids())) {
+            self::markTestSkipped('needs libcurl on OpenSSL >= 3.5 and Go >= 1.26');
+        }
+
+        self::assertFalse(self::connectionFailed(self::restCall($client)));
+        self::assertSame("HANDSHAKE OK {$name}", $this->handshake());
+    }
+
+    public function testTheDefaultClientHelloListsTheGroupsInOrderAndNoPureMlKem(): void
+    {
+        [$port, $ca] = $this->startServer('x25519', hello: true);
+        $client = new AxiamClient("https://127.0.0.1:{$port}", 'acme', customCa: $ca, retryEnabled: false);
+        if (!$client->postQuantumKexAvailable()->rest) {
+            self::markTestSkipped('needs libcurl on OpenSSL >= 3.5');
+        }
+        self::restCall($client);
+
+        $ids = array_map('intval', array_slice(explode(' ', $this->handshake()), 1));
+        // X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024, x25519, secp256r1, secp384r1.
+        self::assertSame([4588, 4587, 4589, 29, 23, 24], array_slice($ids, 0, 6));
+        self::assertSame([], array_intersect($ids, [512, 513, 514]), 'no pure ML-KEM group');
+    }
+
+    private static function goHasNistHybrids(): bool
+    {
+        preg_match('/go(\d+\.\d+)/', (string) shell_exec('go env GOVERSION 2>/dev/null'), $m);
+
+        return version_compare($m[1] ?? '0', '1.26', '>=');
+    }
+
+    // ------------------------------------------------------------------
     // Required tests 1-3, AMQP (the §22 reactor's amqps:// connection)
     // ------------------------------------------------------------------
 
@@ -358,18 +405,18 @@ final class PostQuantumKexTest extends TestCase
     }
 
     /**
-     * Starts the test server accepting only `$group` ('hybrid' | 'x25519').
+     * Starts the test server accepting only `$group` (see the server's `-group`).
      *
      * @return array{0: int, 1: string} the port, and the path of the certificate to trust
      */
-    private function startServer(string $group): array
+    private function startServer(string $group, bool $hello = false): array
     {
         if (self::$serverBinary === '' || self::$dir === null) {
             self::markTestSkipped(self::$skipReason);
         }
         $ca = self::$dir . "/ca-{$group}-" . bin2hex(random_bytes(4)) . '.pem';
         $process = proc_open(
-            [self::$serverBinary, '-group', $group, '-ca-out', $ca],
+            [self::$serverBinary, '-group', $group, '-ca-out', $ca, '-hello=' . ($hello ? 'true' : 'false')],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
             $pipes,
         );
