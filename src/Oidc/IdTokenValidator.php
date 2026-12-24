@@ -45,6 +45,9 @@ final class IdTokenValidator
     public const REASON_TOKEN_EXPIRED = 'token_expired';
     public const REASON_NONCE_MISMATCH = 'nonce_mismatch';
 
+    /** A code exchange that asked for `openid` was answered without an `id_token`. */
+    public const REASON_ID_TOKEN_MISSING = 'id_token_missing';
+
     private function __construct()
     {
         // Static-only utility class.

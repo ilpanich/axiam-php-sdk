@@ -16,6 +16,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
+use Axiam\Sdk\Tests\Fixtures\ConformingTokenServerTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -35,6 +36,8 @@ use Psr\Log\AbstractLogger;
  */
 final class OidcLoginGlueBindingTest extends TestCase
 {
+    use ConformingTokenServerTrait;
+
     private const BASE_URL = 'https://api.test';
     private const REDIRECT = 'https://app.test/callback';
     private const HOST_COOKIE = '__Host-axiam_oidc_bind';
@@ -72,7 +75,7 @@ final class OidcLoginGlueBindingTest extends TestCase
     private function client(array $queue): AxiamClient
     {
         $this->history = [];
-        $stack = HandlerStack::create(new MockHandler($queue));
+        $stack = HandlerStack::create($this->conforming(new MockHandler($queue), self::BASE_URL, 'my-app'));
         $stack->push(Middleware::history($this->history));
 
         return new AxiamClient(self::BASE_URL, 'acme-tenant', oidcClientId: 'my-app', oidcTenantId: '55555555-5555-5555-5555-555555555555', transportHandler: $stack);
@@ -112,7 +115,7 @@ final class OidcLoginGlueBindingTest extends TestCase
     {
         // Discovery is fetched once and cached per client, so begin() consumes the one
         // discovery response and a callback's exchange consumes the token response.
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), $store, self::REDIRECT);
         $login = $flow->begin('/dashboard');
 
@@ -160,7 +163,7 @@ final class OidcLoginGlueBindingTest extends TestCase
 
     public function testEveryLoginDrawsAFreshValue(): void
     {
-        $flow = new OidcLoginFlow($this->client([$this->discovery()]), new MemoryOidcStateStore(), self::REDIRECT);
+        $flow = new OidcLoginFlow($this->client([$this->discovery()]), $this->stateStore(), self::REDIRECT);
 
         self::assertNotSame(self::cookieValue($flow->begin()), self::cookieValue($flow->begin()));
     }
@@ -168,7 +171,7 @@ final class OidcLoginGlueBindingTest extends TestCase
     public function testLoopbackPlainHttpUsesTheFallbackNameWithoutSecureAndNowhereElseDoes(): void
     {
         foreach (['http://localhost:8080/cb', 'http://127.0.0.1/cb', 'http://[::1]:3000/cb', 'HTTP://LocalHost/cb'] as $uri) {
-            $flow = new OidcLoginFlow($this->client([$this->discovery()]), new MemoryOidcStateStore(), $uri);
+            $flow = new OidcLoginFlow($this->client([$this->discovery()]), $this->stateStore(), $uri);
             $outcome = $flow->begin();
             $cookie = (string) ($outcome->setCookie ?? null);
             self::assertSame('axiam_oidc_bind', $flow->bindingCookieName(), $uri);
@@ -200,7 +203,7 @@ final class OidcLoginGlueBindingTest extends TestCase
      */
     public function testALoginCompletedByARequestWithNoCookieIsRefused(): void
     {
-        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), new MemoryOidcStateStore(), self::REDIRECT);
+        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), $this->stateStore(), self::REDIRECT);
         $login = $flow->begin();
         $called = false;
 
@@ -311,7 +314,7 @@ final class OidcLoginGlueBindingTest extends TestCase
 
     public function testAnEntryStoredWithNoDigestIsRefusedEvenWithACookie(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $store->save(new OidcStateEntry('state-1', 'nonce-1', new Sensitive('verifier-1'), self::REDIRECT)); // a 1.67 entry
         $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), $store, self::REDIRECT);
         $called = false;
@@ -398,7 +401,7 @@ final class OidcLoginGlueBindingTest extends TestCase
                 $this->lines[] = $message . ' ' . json_encode($context);
             }
         };
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $flow = new OidcLoginFlow(
             $this->client([$this->discovery(), new Response(409, [], 'conflict')]),
             $store,
@@ -432,7 +435,7 @@ final class OidcLoginGlueBindingTest extends TestCase
                 $this->lines[] = $message . ' ' . json_encode($context);
             }
         };
-        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), new MemoryOidcStateStore(), self::REDIRECT, null, $logger);
+        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), $this->stateStore(), self::REDIRECT, null, $logger);
         $login = $flow->begin();
 
         $flow->complete(self::stateOf($login), 'code', null, null, null, static function (): void {
@@ -476,7 +479,7 @@ final class OidcLoginGlueBindingTest extends TestCase
                 $this->lines[] = $message . ' ' . json_encode($context);
             }
         };
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $flow = new OidcLoginFlow($this->client([$this->discovery()]), $store, self::REDIRECT, null, $logger);
         $login = $flow->begin();
         $value = self::cookieValue($login);
@@ -513,7 +516,7 @@ final class OidcLoginGlueBindingTest extends TestCase
     /** @dataProvider unsafeReturnTo */
     public function testAnUnsafeReturnToIsDroppedAtLoginAndNeverFollowed(string $returnTo): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), $store, self::REDIRECT);
         $login = $flow->begin($returnTo);
         $stateStored = null;
@@ -531,7 +534,7 @@ final class OidcLoginGlueBindingTest extends TestCase
     {
         // An entry a caller-supplied store hands back, or one written by older glue: the check at
         // the redirect is the one that matters.
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $store->save(new OidcStateEntry('state-1', 'n', new Sensitive('v'), self::REDIRECT, $returnTo, hash('sha256', 'cookie-1')));
         $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), $store, self::REDIRECT);
 
@@ -543,7 +546,7 @@ final class OidcLoginGlueBindingTest extends TestCase
 
     public function testASameOriginRelativePathIsStoredAndFollowed(): void
     {
-        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), new MemoryOidcStateStore(), self::REDIRECT);
+        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), $this->stateStore(), self::REDIRECT);
         $login = $flow->begin('/dashboard?tab=1#frag');
 
         $outcome = $flow->complete(self::stateOf($login), 'code', null, null, null, null, self::cookieIfAny($login));
@@ -554,7 +557,7 @@ final class OidcLoginGlueBindingTest extends TestCase
 
     public function testTheConfiguredSuccessRedirectStillWinsOverAValidReturnTo(): void
     {
-        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), new MemoryOidcStateStore(), self::REDIRECT);
+        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), $this->stateStore(), self::REDIRECT);
         $login = $flow->begin('/dashboard');
 
         $outcome = $flow->complete(self::stateOf($login), 'code', null, null, '/welcome', null, self::cookieIfAny($login));
@@ -570,7 +573,7 @@ final class OidcLoginGlueBindingTest extends TestCase
 
             return $value === 'https://app.example/x';
         };
-        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse(), $this->tokenResponse()]), new MemoryOidcStateStore(), self::REDIRECT, null, new \Psr\Log\NullLogger(), $predicate);
+        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse(), $this->tokenResponse()]), $this->stateStore(), self::REDIRECT, null, new \Psr\Log\NullLogger(), $predicate);
 
         $accepted = $flow->begin('https://app.example/x');
         $outcome = $flow->complete(self::stateOf($accepted), 'code', null, null, null, null, self::cookieIfAny($accepted));
@@ -587,7 +590,7 @@ final class OidcLoginGlueBindingTest extends TestCase
 
     public function testAPredicateThatThrowsAcceptsNothing(): void
     {
-        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), new MemoryOidcStateStore(), self::REDIRECT, null, new \Psr\Log\NullLogger(), static function (string $v): bool {
+        $flow = new OidcLoginFlow($this->client([$this->discovery(), $this->tokenResponse()]), $this->stateStore(), self::REDIRECT, null, new \Psr\Log\NullLogger(), static function (string $v): bool {
             throw new \RuntimeException('boom');
         });
         $login = $flow->begin('https://app.example/x');

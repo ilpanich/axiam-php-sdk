@@ -572,7 +572,18 @@ final class OidcClient
 
         $wire = $this->postToken($configuration, $form, $tenantId);
 
-        return $this->toTokenSet($wire, $configuration, $nonce);
+        $tokens = $this->toTokenSet($wire, $configuration, $nonce);
+
+        // This grant asked for `openid` and expects a nonce: without an `id_token` none of
+        // §12.4 can be checked, so the whole answer is refused.
+        if ($tokens->idToken === null) {
+            throw new AuthError(
+                'id_token validation failed (id_token_missing): the token response carries no id_token',
+                reason: IdTokenValidator::REASON_ID_TOKEN_MISSING,
+            );
+        }
+
+        return $tokens;
     }
 
     // -------------------------------------------------------------------------

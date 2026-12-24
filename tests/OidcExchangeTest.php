@@ -106,13 +106,43 @@ final class OidcExchangeTest extends TestCase
         ]);
     }
 
+    /** @return iterable<string, array{array<string,mixed>}> */
+    public static function answersWithoutAnIdToken(): iterable
+    {
+        yield 'absent' => [['scope' => 'openid profile']];
+        yield 'empty' => [['id_token' => '']];
+        yield 'not a string' => [['id_token' => 7, 'refresh_token' => 'r']];
+    }
+
+    /**
+     * The authorization asked for `openid` and a nonce is expected, so an answer without an
+     * `id_token` is refused and nothing of it is handed out.
+     *
+     * @dataProvider answersWithoutAnIdToken
+     *
+     * @param array<string,mixed> $extra
+     */
+    public function testAnExchangeAnswerWithoutAnIdTokenIsRefused(array $extra): void
+    {
+        $client = $this->client([$this->tokenResponse($extra)]);
+
+        try {
+            $client->oidcExchange(code: 'c', codeVerifier: 'v', redirectUri: 'https://app.test/cb', nonce: 'n', configuration: $this->configuration());
+            self::fail('the answer was accepted');
+        } catch (AuthError $e) {
+            self::assertSame('id_token_missing', $e->getReason());
+        }
+    }
+
     // --- happy path: form-encoded body + ?tenant_id= query param ----------------------
 
     public function testHappyPathSendsFormEncodedBodyWithTenantIdQueryParam(): void
     {
         $history = [];
         $client = $this->client([
-            $this->tokenResponse(),
+            $this->tokenResponse(['id_token' => $this->validIdToken('nonce-value')]),
+            $this->jwksDiscoveryResponse(),
+            $this->jwksResponse(),
         ], $history);
 
         $tokens = $client->oidcExchange(
@@ -127,9 +157,9 @@ final class OidcExchangeTest extends TestCase
         self::assertSame('access-token-abc', $tokens->accessToken->reveal());
         self::assertSame('Bearer', $tokens->tokenType);
         self::assertSame(900, $tokens->expiresIn);
-        self::assertNull($tokens->idToken, 'no id_token in the response -> no id_claims either');
+        self::assertNotNull($tokens->idToken);
 
-        self::assertCount(1, $history);
+        self::assertCount(3, $history);
         $request = $history[0]['request'];
         self::assertSame('POST', $request->getMethod());
         self::assertSame('application/x-www-form-urlencoded', $request->getHeaderLine('Content-Type'));
@@ -154,7 +184,7 @@ final class OidcExchangeTest extends TestCase
 
     public function testCodeVerifierAcceptsSensitiveWrapperOrBareString(): void
     {
-        $client = $this->client([$this->tokenResponse()]);
+        $client = $this->client([$this->tokenResponse(['id_token' => $this->validIdToken('nonce')]), $this->jwksDiscoveryResponse(), $this->jwksResponse()]);
 
         $tokens = $client->oidcExchange(
             code: 'code',
@@ -229,7 +259,7 @@ final class OidcExchangeTest extends TestCase
             grant_types_supported: ['authorization_code'],
         );
         $history = [];
-        $client = $this->client([$this->tokenResponse()], $history);
+        $client = $this->client([$this->tokenResponse(['id_token' => $this->validIdToken('n')]), $this->jwksDiscoveryResponse(), $this->jwksResponse()], $history);
 
         $client->oidcExchange(code: 'c', codeVerifier: 'v', redirectUri: 'https://app.test/cb', nonce: 'n', configuration: $configuration);
 

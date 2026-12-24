@@ -15,6 +15,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response as PsrResponse;
+use Axiam\Sdk\Tests\Fixtures\ConformingTokenServerTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -31,6 +32,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class OidcLoginGlueControllersMiddlewareTest extends TestCase
 {
+    use ConformingTokenServerTrait;
+
     private const BASE_URL = 'https://api.test';
     private const REDIRECT = 'https://app.test/callback';
     private const COOKIE = '__Host-axiam_oidc_bind';
@@ -65,11 +68,11 @@ final class OidcLoginGlueControllersMiddlewareTest extends TestCase
         ]));
         $token = new PsrResponse(200, [], (string) json_encode(['access_token' => 'a', 'token_type' => 'Bearer', 'expires_in' => 900]));
         $this->history = [];
-        $stack = HandlerStack::create(new MockHandler([$discovery, $token, $token]));
+        $stack = HandlerStack::create($this->conforming(new MockHandler([$discovery, $token, $token]), self::BASE_URL, 'my-app'));
         $stack->push(Middleware::history($this->history));
         $client = new AxiamClient(self::BASE_URL, 'acme-tenant', oidcClientId: 'my-app', oidcTenantId: '55555555-5555-5555-5555-555555555555', transportHandler: $stack);
 
-        return new OidcLoginFlow($client, new MemoryOidcStateStore(), self::REDIRECT, null, new \Psr\Log\NullLogger(), $allowReturnTo);
+        return new OidcLoginFlow($client, $this->stateStore(), self::REDIRECT, null, new \Psr\Log\NullLogger(), $allowReturnTo);
     }
 
     private function tokenRequests(): int

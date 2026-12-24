@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security: a code exchange without an `id_token` is refused
+
+- `oidcExchange` raises `AuthError` with reason `id_token_missing` when the answer has no
+  `id_token`, and hands out none of its tokens. Before, it was accepted with nothing checked.
+
 ### Changed: a gRPC call without an access token fails locally
 
 - The gRPC clients raise `AuthError` and send nothing when there is no access token, a client
