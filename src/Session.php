@@ -103,6 +103,12 @@ final class Session
     private ?Sensitive $adoptedAccessToken = null;
 
     /**
+     * Whether the adopted token has a session of its own at the server, which `logout` then
+     * ends. Only a native sign-in token has one (CONTRACT.md §6.1 rule 11).
+     */
+    private bool $adoptedNamesSession = false;
+
+    /**
      * CONTRACT.md §5.2 rule 1 (contract 1.51): the tenant this client currently ACTS ON,
      * sent as `X-Axiam-Tenant` by {@see \Axiam\Sdk\Rest\AuthMiddleware} on every
      * `/api/v1` request while set, and on NO request while `null` (the default — byte-
@@ -197,6 +203,7 @@ final class Session
      */
     public function adoptBearerCredential(Sensitive $accessToken): void
     {
+        $this->adoptedNamesSession = false;
         $this->adoptedAccessToken = $accessToken;
     }
 
@@ -476,12 +483,13 @@ final class Session
      * the access cookie before the bearer and would keep acting as the previous user.
      * `$dropCookies` is no longer consulted.
      */
-    public function adoptBearer(SignIn $signIn, Sensitive $accessToken, bool $dropCookies): void
+    public function adoptBearer(SignIn $signIn, Sensitive $accessToken, bool $dropCookies, bool $namesSession = false): void
     {
         $this->assertCurrent($signIn);
         $this->cookieJar->clear();
         $this->csrfToken = null;
         $this->adoptedAccessToken = $accessToken;
+        $this->adoptedNamesSession = $namesSession;
         $this->adopted($signIn);
     }
 
@@ -523,6 +531,9 @@ final class Session
             $token !== null && !$expired && !(is_int($exp) && $exp <= time()),
             $this->csrfToken,
             $this->flight?->running === true ? $this->flight : null,
+            $this->cookieValue('axiam_access') === null
+                && $this->adoptedAccessToken !== null
+                && !$this->adoptedNamesSession,
         );
         $this->signOut();
 

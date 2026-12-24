@@ -81,11 +81,12 @@ final class SignIn
      * Makes a bearer token the session's credential.
      *
      * @param bool $dropCookies Ignored: the cookie session is always dropped. Kept for compatibility.
+     * @param bool $namesSession Whether the token has a session of its own for `logout` to end.
      *
      * @throws \Axiam\Sdk\Core\AuthError
      */
-    public function adoptBearer(Sensitive $accessToken, bool $dropCookies = false): void
+    public function adoptBearer(Sensitive $accessToken, bool $dropCookies = false, bool $namesSession = false): void
     {
-        $this->session->adoptBearer($this, $accessToken, $dropCookies);
+        $this->session->adoptBearer($this, $accessToken, $dropCookies, $namesSession);
     }
 }

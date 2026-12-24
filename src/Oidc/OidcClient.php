@@ -836,7 +836,7 @@ final class OidcClient
         $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
         $wire = $this->postToken($configuration, $form, $resolvedTenantId);
         $tokenSet = $this->toTokenSet($wire, $configuration, $rawNonce);
-        $signIn?->adoptBearer($tokenSet->accessToken);
+        $signIn?->adoptBearer($tokenSet->accessToken, namesSession: true);
 
         return $tokenSet;
     }

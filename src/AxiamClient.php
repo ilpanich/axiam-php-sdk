@@ -1383,6 +1383,10 @@ final class AxiamClient
      * cookie jar (§4) and the captured CSRF token (§3). The session id comes from the current
      * access token's `jti` claim (unverified decode — an operational hint only, never an
      * authorization decision, mirroring the Python/C# sibling SDKs).
+     *
+     * A logout ends only a session this client's own sign-in created. An adopted native sign-in
+     * token is sent. A device-certificate, client-credentials or device-grant token is dropped
+     * here and nothing is sent: it names no session the server could end.
      */
     public function logout(): void
     {
@@ -1399,6 +1403,10 @@ final class AxiamClient
      */
     private function sendLogout(DetachedSession $held): void
     {
+        if ($held->nothingToEnd) {
+            return;
+        }
+
         $refreshed = false;
         if ($held->inFlight !== null) {
             // The refresh token is single-use: take the answer of the refresh already sent.

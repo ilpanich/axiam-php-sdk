@@ -1549,4 +1549,48 @@ final class SessionMatrixTest extends TestCase
 
         self::assertSame(self::token('b'), $tokens->accessToken->reveal());
     }
+
+    // -- logout of an adopted credential (rule 4) ------------------------------
+
+    /** @return iterable<string, array{string, \Closure(AxiamClient): mixed, 2?: array<string,mixed>}> */
+    public static function credentialsThatNameNoSessionOfTheirOwn(): iterable
+    {
+        yield 'device certificate' => ['/api/v1/auth/device', static fn (AxiamClient $c) => $c->authenticateDevice(), ['clientCert' => self::PEM_CERT, 'clientKey' => self::PEM_KEY]];
+        yield 'client credentials' => ['/oauth2/token', static fn (AxiamClient $c) => $c->loginClientCredentials(adoptAsCredential: true)];
+        yield 'device grant' => ['/oauth2/token', static fn (AxiamClient $c) => $c->deviceLogin(static fn () => null, adoptAsCredential: true, sleep: static fn () => null)];
+    }
+
+    /**
+     * @dataProvider credentialsThatNameNoSessionOfTheirOwn
+     *
+     * @param array<string,mixed> $extra
+     */
+    public function testLogoutOfACredentialWithoutItsOwnSessionSendsNothing(string $path, \Closure $signIn, array $extra = []): void
+    {
+        $this->scriptSignIn($path);
+        $client = $this->signedIn($extra);
+        $this->script[$path] = [self::signInAnswer($path, 'b')];
+        $signIn($client);
+        $this->sent = [];
+
+        $client->logout();
+
+        self::assertSame([], $this->sent);
+        self::assertSignedOut($client);
+    }
+
+    public function testLogoutOfANativeSignInSendsItsToken(): void
+    {
+        $this->scriptSignIn('/oauth2/token');
+        $client = $this->signedIn();
+        $this->script['/oauth2/token'] = [self::signInAnswer('/oauth2/token', 'b')];
+        $client->loginWithProviderIdToken('google', 'provider-token', 'raw-nonce', adoptAsCredential: true);
+        $this->sent = [];
+
+        $client->logout();
+
+        self::assertCount(1, $this->sent);
+        self::assertSame('Bearer ' . self::token('b'), $this->sentTo(self::LOGOUT)[0]->getHeaderLine('Authorization'));
+        self::assertSignedOut($client);
+    }
 }

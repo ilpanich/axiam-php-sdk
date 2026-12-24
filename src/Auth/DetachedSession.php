@@ -20,6 +20,8 @@ final class DetachedSession
      * @param bool               $usable      Whether that token can still be presented.
      * @param string|null        $csrfToken   The CSRF token.
      * @param RefreshFlight|null $inFlight    A refresh already on the wire.
+     * @param bool               $nothingToEnd The credential has no session of its own at the
+     *                                        server: nothing is sent for it.
      */
     public function __construct(
         public readonly CookieJar $cookies,
@@ -27,6 +29,7 @@ final class DetachedSession
         public bool $usable,
         public ?string $csrfToken,
         public readonly ?RefreshFlight $inFlight,
+        public readonly bool $nothingToEnd = false,
     ) {
     }
 
