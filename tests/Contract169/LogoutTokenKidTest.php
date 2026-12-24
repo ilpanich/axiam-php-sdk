@@ -90,6 +90,7 @@ final class LogoutTokenKidTest extends TestCase
             oidcClientId: self::CLIENT_ID,
             oidcTenantId: self::TENANT_UUID,
             transportHandler: HandlerStack::create(new MockHandler(array_fill(0, $copies, new Response(200, [], $jwks)))),
+            acceptAnyTenantAudience: true,
         );
     }
 
@@ -217,6 +218,7 @@ final class LogoutTokenKidTest extends TestCase
         $verifier = new JwksVerifier(
             new Client(['handler' => HandlerStack::create(new MockHandler(array_fill(0, 6, new Response(200, [], $this->twoKeyJwks()))))]),
             self::BASE_URL,
+            acceptAnyTenantAudience: true,
         );
 
         $logout = $this->signWithHeader($this->serverHeader(), $this->serverClaims());

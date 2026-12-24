@@ -106,6 +106,7 @@ final class McpSymfonyTest extends TestCase
             self::TENANT,
             transportHandler: new MockHandler($queue),
             expectedAudience: $expectedAudience,
+            acceptAnyTenantAudience: $expectedAudience === null,
         );
     }
 

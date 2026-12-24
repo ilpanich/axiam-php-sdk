@@ -65,6 +65,7 @@ final class AxiamClientBehaviorTest extends TestCase
             orgSlug: $orgSlug,
             orgId: $orgId,
             transportHandler: new MockHandler($queue),
+            acceptAnyTenantAudience: true,
         );
     }
 
@@ -73,7 +74,7 @@ final class AxiamClientBehaviorTest extends TestCase
     public function testOrgSlugAndOrgIdTogetherThrow(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new AxiamClient(self::BASE_URL, self::TENANT, orgSlug: 'acme', orgId: 'org-uuid-1');
+        new AxiamClient(self::BASE_URL, self::TENANT, orgSlug: 'acme', orgId: 'org-uuid-1', acceptAnyTenantAudience: true);
     }
 
     // --- login(): org identifier wire branches -------------------------------------

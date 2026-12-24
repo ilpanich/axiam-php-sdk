@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Symfony;
 
+use Axiam\Sdk\Auth\IdentityClaims;
 use Axiam\Sdk\AxiamClient;
+use Axiam\Sdk\Management\ValidationError;
 
 // D-01: the entire class definition is wrapped in a `class_exists` guard (mirrors the
 // Laravel `AxiamServiceProvider`'s wrapper, defense-in-depth) so this file never fatals
@@ -34,8 +36,21 @@ if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::cla
      */
     final class AxiamVoter extends \Symfony\Component\Security\Core\Authorization\Voter\Voter
     {
-        public function __construct(private readonly AxiamClient $client)
-        {
+        /**
+         * @param AxiamClient $client The client the checks are made with.
+         * @param \Symfony\Component\HttpFoundation\RequestStack|null $requests Required when the
+         *        client accepts UMA permission tokens: the voter reads the request's
+         *        `axiam_user` from it to stay within them (§11.2 rule 12).
+         *
+         * @throws ValidationError When the client accepts permission tokens and `$requests` is null.
+         */
+        public function __construct(
+            private readonly AxiamClient $client,
+            private readonly ?\Symfony\Component\HttpFoundation\RequestStack $requests = null,
+        ) {
+            if ($requests === null && $client->acceptsPermissionTokens()) {
+                throw new ValidationError('AxiamVoter: a client with acceptPermissionTokens needs the RequestStack');
+            }
         }
 
         protected function supports(string $attribute, mixed $subject): bool
@@ -54,7 +69,16 @@ if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::cla
             // Server's additive-only RBAC is authoritative — no client-side
             // deny-override, no caching beyond the token's own remaining TTL.
             // AxiamClient::can() takes (action, resource) (CONTRACT.md §1, SDK-Q09).
-            return $this->client->can($action, $resource);
+            $user = $this->requests?->getCurrentRequest()?->attributes->get('axiam_user');
+            if (!is_array($user) || !array_key_exists('permissions', $user)) {
+                return $this->client->can($action, $resource);
+            }
+
+            // A permission token: nothing outside its list, and then the server's decision for
+            // the token's user.
+            return IdentityClaims::permits($user, $action, $resource)
+                && is_string($user['user_id'] ?? null)
+                && $this->client->checkAccess($action, $resource, null, $user['user_id']);
         }
     }
 }

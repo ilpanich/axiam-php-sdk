@@ -176,7 +176,7 @@ final class RevocationFeedTest extends TestCase
         // The I4 twin: a verifier built exactly as every caller builds one today. The
         // session IS revoked on the server, and this verifier neither knows nor asks.
         $http = $this->http($this->servedKeys());
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300);
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, acceptAnyTenantAudience: true);
 
         self::assertNotNull($verifier->verify($this->token(self::PINNED_SID), self::TENANT));
         self::assertSame(0, $this->feedFetches());
@@ -190,7 +190,7 @@ final class RevocationFeedTest extends TestCase
             ...$this->servedKeys(),
             new Response(200, [], $this->feedBody([self::PINNED_ENTRY])),
         ]);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL));
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL), acceptAnyTenantAudience: true);
         $jwt = $this->token(self::PINNED_SID);
 
         self::assertNull($verifier->verify($jwt, self::TENANT));
@@ -209,7 +209,7 @@ final class RevocationFeedTest extends TestCase
             ...$this->servedKeys(),
             new Response(200, [], $this->feedBody([self::PINNED_ENTRY])),
         ]);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL));
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL), acceptAnyTenantAudience: true);
         $jwt = $this->token('some-other-session');
 
         for ($i = 0; $i < 25; ++$i) {
@@ -225,7 +225,7 @@ final class RevocationFeedTest extends TestCase
             ...$this->servedKeys(),
             new Response(200, [], $this->feedBody([self::PINNED_ENTRY])),
         ]);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL));
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL), acceptAnyTenantAudience: true);
 
         self::assertNotNull($verifier->verify($this->token('a-session-nobody-revoked'), self::TENANT));
     }
@@ -240,7 +240,7 @@ final class RevocationFeedTest extends TestCase
             ...$this->servedKeys(),
             new \RuntimeException('connection refused'),
         ]);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL));
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL), acceptAnyTenantAudience: true);
 
         self::assertNotNull($verifier->verify($this->token(self::PINNED_SID), self::TENANT));
     }
@@ -249,7 +249,7 @@ final class RevocationFeedTest extends TestCase
     public function testAnUnusableDocumentBehavesAsNoFeedAtAll(Response $response): void
     {
         $http = $this->http([...$this->servedKeys(), $response]);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL));
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL), acceptAnyTenantAudience: true);
 
         // Every one of these documents names this very session. An SDK that ignored the
         // defect would reject; acceptance here is §10.4 rule 3.
@@ -286,7 +286,7 @@ final class RevocationFeedTest extends TestCase
             new Response(500, [], '{}'),
         ]);
         $feed = new RevocationFeed($http, self::BASE_URL);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, $feed);
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, $feed, acceptAnyTenantAudience: true);
         $jwt = $this->token(self::PINNED_SID);
 
         self::assertNull($verifier->verify($jwt, self::TENANT));
@@ -306,7 +306,7 @@ final class RevocationFeedTest extends TestCase
         }
 
         $http = $this->http([...$this->servedKeys(), new Response(200, [], $this->feedBody($entries))]);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL));
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL), acceptAnyTenantAudience: true);
 
         // Listed in the document, and admitted — because the whole set was dropped. A
         // truncating implementation would admit some revoked sessions and report none.
@@ -318,7 +318,7 @@ final class RevocationFeedTest extends TestCase
     public function testATokenFailingASectionTenOneRuleIsRejectedWithoutConsultingTheFeed(): void
     {
         $http = $this->http([...$this->servedKeys(), new Response(200, [], $this->feedBody([]))]);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL));
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL), acceptAnyTenantAudience: true);
 
         // Wrong tenant: rejected by §10.1 long before §10.4 could have an opinion.
         $jwt = $this->sign([
@@ -336,7 +336,7 @@ final class RevocationFeedTest extends TestCase
     public function testAnExpiredTokenIsRejectedWithoutConsultingTheFeed(): void
     {
         $http = $this->http([...$this->servedKeys(), new Response(200, [], $this->feedBody([]))]);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL));
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL), acceptAnyTenantAudience: true);
 
         $jwt = $this->sign([
             'sub' => 'user-1',
@@ -360,7 +360,7 @@ final class RevocationFeedTest extends TestCase
             ...$this->servedKeys(),
             new Response(200, [], $this->feedBody([RevocationFeed::entryFor('')])),
         ]);
-        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL));
+        $verifier = new JwksVerifier($http, self::BASE_URL, 300, null, null, new RevocationFeed($http, self::BASE_URL), acceptAnyTenantAudience: true);
 
         self::assertNotNull($verifier->verify($this->token(null), self::TENANT));
     }

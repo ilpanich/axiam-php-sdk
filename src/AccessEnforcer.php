@@ -7,6 +7,7 @@ namespace Axiam\Sdk;
 use Axiam\Sdk\Attributes\RequireAccess;
 use Axiam\Sdk\Attributes\RequireRole;
 use Axiam\Sdk\Attributes\RequireScope;
+use Axiam\Sdk\Auth\IdentityClaims;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AuthzError;
 use Axiam\Sdk\Core\AxiamException;
@@ -109,7 +110,7 @@ final class AccessEnforcer
     ) {
         $this->logger = $logger ?? new NullLogger();
         $this->mcp = $resourceMetadataUrl !== null
-            ? McpGuardOptions::build(self::class, $resourceMetadataUrl, $client->expectedAudience())
+            ? McpGuardOptions::build(self::class, $resourceMetadataUrl, $client->expectedAudiences())
             : null;
     }
 
@@ -170,6 +171,10 @@ final class AccessEnforcer
             return $authFailure;
         }
 
+        if (array_key_exists('permissions', (array) $identity)) {
+            return $this->authorizationDenied('a permission token holds no role');
+        }
+
         /** @var array{user_id: string, tenant_id: string, roles?: list<string>|null} $identity — narrowed: enforceAuth() above returned null, so $identity is non-null here. */
         $roles = $identity['roles'] ?? null;
         $held = is_array($roles) ? array_values(array_filter($roles, 'is_string')) : [];
@@ -209,6 +214,10 @@ final class AccessEnforcer
         $authFailure = $this->enforceAuth($identity);
         if ($authFailure !== null) {
             return $authFailure;
+        }
+
+        if (array_key_exists('permissions', (array) $identity)) {
+            return $this->authorizationDenied('a permission token holds no scope');
         }
 
         /** @var array{user_id: string, tenant_id: string, scopes?: list<string>|null} $identity */
@@ -286,6 +295,18 @@ final class AccessEnforcer
 
         /** @var array{user_id: string, tenant_id: string, roles?: list<string>|null, scopes?: list<string>|null} $identity */
         $subjectId = $identity['user_id'];
+
+        // §11.2 rule 12: a permission token is never used beyond what it lists, and no check
+        // is made for anything else.
+        if (!IdentityClaims::permits($identity, $attribute->action, $resource)) {
+            return $this->withChallenge(
+                $this->authorizationDenied(sprintf('forbidden: cannot %s %s', $attribute->action, $resource)),
+                $attribute->action,
+                $resource,
+                scope: $attribute->scope,
+                reasonCode: null,
+            );
+        }
 
         try {
             $decision = $this->client->checkAccessDecision($attribute->action, $resource, $attribute->scope, $subjectId);

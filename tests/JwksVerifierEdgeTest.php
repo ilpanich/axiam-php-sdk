@@ -50,7 +50,7 @@ final class JwksVerifierEdgeTest extends TestCase
     {
         $client = new Client(['handler' => HandlerStack::create(new MockHandler($queue))]);
 
-        return new JwksVerifier($client, self::BASE_URL);
+        return new JwksVerifier($client, self::BASE_URL, acceptAnyTenantAudience: true);
     }
 
     private function base64url(string $raw): string

@@ -43,7 +43,7 @@ final class TenantComparandDiagnosticTest extends TestCase
             new Response(200, [], (string) file_get_contents(self::FIXTURES . '/ed25519_jwks.json')),
         ]));
 
-        return new JwksVerifier(new Client(['handler' => $stack]), 'https://api.test');
+        return new JwksVerifier(new Client(['handler' => $stack]), 'https://api.test', acceptAnyTenantAudience: true);
     }
 
     /** @param array<string,mixed> $overrides */

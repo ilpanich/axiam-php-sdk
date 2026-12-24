@@ -35,7 +35,7 @@ final class AccessTokenRules10To12Test extends TestCase
             new Response(200, [], $jwks),
         ]);
 
-        return new JwksVerifier(new Client(['handler' => HandlerStack::create($mock)]), 'https://api.test');
+        return new JwksVerifier(new Client(['handler' => HandlerStack::create($mock)]), 'https://api.test', acceptAnyTenantAudience: true);
     }
 
     /** @return iterable<string, array{string}> */

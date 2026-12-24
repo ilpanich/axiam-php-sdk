@@ -313,12 +313,13 @@ final class AxiamClient
      *        no issuer check is performed at all; once supplied, a token whose `iss`
      *        differs (or which carries no `iss`) is rejected. There is no default value
      *        and no hardcoded AXIAM issuer anywhere in this SDK.
-     * @param string|null $expectedAudience CONTRACT.md §10.1 rule 6: the `aud` value local
-     *        token verification requires. CONDITIONAL and unset by default — `null` means
-     *        no audience check at all; once supplied, a token whose `aud` does not contain
-     *        it (including one with no `aud`) is rejected. An app guarding a user-facing
-     *        resource server should generally expect `axiam:user`; it is not defaulted,
-     *        because a service-to-service guard legitimately expects a different audience.
+     * @param string|list<string>|null $expectedAudience CONTRACT.md §10.1 rule 6: the `aud`
+     *        value, or values, local token verification accepts; blank values and empty lists
+     *        count as not stated. No default (`axiam:user` suits signed-in users, `axiam:m2m`
+     *        services). Contract 1.75: the framework guards refuse to be built, and the
+     *        `verifyLocally*` calls refuse with {@see \Axiam\Sdk\Management\ValidationError},
+     *        unless this or `$acceptAnyTenantAudience` is set, and not both. A client used
+     *        without a guard needs neither.
      * @param string|null $actingTenant CONTRACT.md §5.2 rule 1 (contract 1.51): the
      *        construction-time form of the acting-tenant switch — the tenant UUID this
      *        client acts on from its very first request, sent as `X-Axiam-Tenant` on
@@ -331,6 +332,10 @@ final class AxiamClient
      *        (§5 rule 2's `X-Tenant-ID`, sent unconditionally and never read by the server
      *        as a tenant switch). See {@see self::actingTenant()} for the on-client form
      *        and its gating.
+     * @param bool $acceptAnyTenantAudience Accept a token with any audience of this tenant
+     *        (contract 1.75). Cannot be combined with `$expectedAudience`.
+     * @param bool $acceptPermissionTokens Accept a UMA permission token (RPT) on the guards
+     *        and `verifyLocally*` (CONTRACT.md §10.1 rule 14). Off by default.
      */
     public function __construct(
         string $baseUrl,
@@ -349,11 +354,13 @@ final class AxiamClient
         Sensitive|string|null $oidcClientSecret = null,
         ?string $oidcTenantId = null,
         ?string $expectedIssuer = null,
-        ?string $expectedAudience = null,
+        string|array|null $expectedAudience = null,
         bool $retryEnabled = true,
         float $decisionMemoTtlMs = 0.0,
         ?callable $telemetryHook = null,
         ?string $actingTenant = null,
+        bool $acceptAnyTenantAudience = false,
+        bool $acceptPermissionTokens = false,
     ) {
         // §17.1 rule 1: off unless the caller asked for it. §19: inert unless a hook
         // was installed.
@@ -519,8 +526,10 @@ final class AxiamClient
             // §10.1 rules 5/6 are CONDITIONAL — normalize '' to null so an empty config
             // value can never be mistaken for "expect the empty string".
             ($expectedIssuer ?? '') !== '' ? $expectedIssuer : null,
-            ($expectedAudience ?? '') !== '' ? $expectedAudience : null,
+            $expectedAudience,
             telemetry: $this->telemetry,
+            acceptAnyTenantAudience: $acceptAnyTenantAudience,
+            acceptPermissionTokens: $acceptPermissionTokens,
         );
 
         $resolvedRestOnly = $restOnly ?? ($grpcTarget === null);
@@ -1078,8 +1087,34 @@ final class AxiamClient
     }
 
     /**
-     * The `$expectedAudience` this client was constructed with (CONTRACT.md §10.1 rule
-     * 6), or `null` when no audience check is configured.
+     * Refuses a client whose audience configuration cannot guard anything.
+     *
+     * @internal Called by the framework guards at construction.
+     */
+    public function assertGuardConfigured(): void
+    {
+        $this->jwksVerifier->assertGuardConfigured();
+    }
+
+    /** Whether this client's guards accept UMA permission tokens (§10.1 rule 14). */
+    public function acceptsPermissionTokens(): bool
+    {
+        return $this->jwksVerifier->acceptsPermissionTokens();
+    }
+
+    /**
+     * Every audience local verification accepts; empty when none is configured.
+     *
+     * @return list<string>
+     */
+    public function expectedAudiences(): array
+    {
+        return $this->jwksVerifier->expectedAudiences();
+    }
+
+    /**
+     * The single `$expectedAudience` this client was constructed with (CONTRACT.md §10.1 rule
+     * 6), or `null` when none, or more than one, is configured.
      *
      * Public so a §10 guard built around this client can read back its own audience
      * configuration without a second, independently-configured copy —

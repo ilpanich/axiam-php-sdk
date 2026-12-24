@@ -91,7 +91,7 @@ final class Sec085GuardCredentialSubstitutionTest extends TestCase
             return \GuzzleHttp\Promise\Create::promiseFor($response);
         };
 
-        $client = new AxiamClient(self::BASE_URL, self::FIXTURE_TENANT, transportHandler: $handler);
+        $client = new AxiamClient(self::BASE_URL, self::FIXTURE_TENANT, transportHandler: $handler, acceptAnyTenantAudience: true);
         $client->login('app@example.test', 'secret');
 
         // Guard the guard: if this ever stops holding, the tests below would pass for the

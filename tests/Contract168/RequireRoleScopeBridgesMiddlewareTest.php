@@ -109,7 +109,7 @@ final class RequireRoleScopeBridgesMiddlewareTest extends TestCase
             new PsrResponse(200, [], $jwks),
         ]);
 
-        return new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: $mock);
+        return new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: $mock, acceptAnyTenantAudience: true);
     }
 
     // ---- PHP-R1-1: stacked #[RequireScope] is repeatable and all-must-pass --------------
@@ -192,7 +192,7 @@ final class RequireRoleScopeBridgesMiddlewareTest extends TestCase
 
     private function laravelAttributeModeStatus(Request $request): int
     {
-        $client = new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: new MockHandler([]));
+        $client = new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: new MockHandler([]), acceptAnyTenantAudience: true);
         $request->attributes->set('axiam_user', ['user_id' => 'user-1', 'tenant_id' => self::TENANT, 'roles' => ['admin'], 'scopes' => ['admin']]);
 
         return (new AxiamAccessMiddleware(new AccessEnforcer($client)))
@@ -238,7 +238,7 @@ final class RequireRoleScopeBridgesMiddlewareTest extends TestCase
     {
         $request = Contract168Request::create('/x', 'GET');
         $request->fakeRoute = new Contract168Route('Closure');
-        $client = new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: new MockHandler([]));
+        $client = new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: new MockHandler([]), acceptAnyTenantAudience: true);
 
         $response = (new AxiamAccessMiddleware(new AccessEnforcer($client)))->handle($request, static fn (Request $r): JsonResponse => new JsonResponse([]));
 

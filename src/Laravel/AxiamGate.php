@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Laravel;
 
+use Axiam\Sdk\Auth\IdentityClaims;
 use Axiam\Sdk\AxiamClient;
+use Axiam\Sdk\Management\ValidationError;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 /**
@@ -26,8 +28,19 @@ use Symfony\Component\HttpFoundation\JsonResponse;
  */
 final class AxiamGate
 {
-    public function __construct(private readonly AxiamClient $client)
+    /**
+     * @param AxiamClient $client The client the checks are made with.
+     * @param (\Closure(): (array<string,mixed>|null))|null $identity Returns the current
+     *        request's `axiam_user`. Required when the client accepts UMA permission tokens,
+     *        so that the gate can stay within them (§11.2 rule 12).
+     *
+     * @throws ValidationError When the client accepts permission tokens and `$identity` is null.
+     */
+    public function __construct(private readonly AxiamClient $client, private readonly ?\Closure $identity = null)
     {
+        if ($identity === null && $client->acceptsPermissionTokens()) {
+            throw new ValidationError('AxiamGate: a client with acceptPermissionTokens needs the identity provider');
+        }
     }
 
     /**
@@ -41,7 +54,16 @@ final class AxiamGate
         // AxiamClient::can() takes (action, resource) (CONTRACT.md §1, SDK-Q09) — this
         // method's own (resource, action) parameter order mirrors Laravel's
         // `can:axiam,<resource>,<action>` middleware syntax and is unaffected.
-        return $this->client->can($action, $resource);
+        $user = $this->identity !== null ? ($this->identity)() : null;
+        if ($user === null || !array_key_exists('permissions', $user)) {
+            return $this->client->can($action, $resource);
+        }
+
+        // A permission token: nothing outside its list, and then the server's decision for
+        // the token's user.
+        return IdentityClaims::permits($user, $action, $resource)
+            && is_string($user['user_id'] ?? null)
+            && $this->client->checkAccess($action, $resource, null, $user['user_id']);
     }
 
     /**

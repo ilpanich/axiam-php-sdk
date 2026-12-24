@@ -64,7 +64,7 @@ final class Contract101LocalVerificationTest extends TestCase
     {
         $client = new Client(['handler' => HandlerStack::create(new MockHandler($queue))]);
 
-        return new JwksVerifier($client, 'https://api.test', 300, $issuer, $audience);
+        return new JwksVerifier($client, 'https://api.test', 300, $issuer, $audience, acceptAnyTenantAudience: $audience === null);
     }
 
     /** @return list<Response> */

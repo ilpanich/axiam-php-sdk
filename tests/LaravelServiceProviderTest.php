@@ -200,6 +200,7 @@ final class LaravelServiceProviderTest extends TestCase
             'axiam.base_url' => 'https://api.test',
             'axiam.tenant' => 'acme-tenant',
             'axiam.custom_ca' => '/etc/ssl/custom-ca.pem',
+            'axiam.expected_audience' => 'axiam:user',
         ], $router, $gate);
 
         $provider = new AxiamServiceProvider($app);
@@ -214,11 +215,31 @@ final class LaravelServiceProviderTest extends TestCase
         self::assertInstanceOf(AxiamGate::class, $app->make(AxiamGate::class));
     }
 
+    /** Contract 1.75: an audience list and the two opt-ins reach the client; "false" is false. */
+    public function testTheGuardPolicyKeysReachTheClient(): void
+    {
+        $app = $this->makeApp([
+            'axiam.base_url' => 'https://api.test',
+            'axiam.tenant' => 'acme-tenant',
+            'axiam.expected_audience' => ['axiam:user', 'axiam:m2m'],
+            'axiam.accept_any_tenant_audience' => 'false',
+            'axiam.accept_permission_tokens' => 'true',
+        ], $this->makeRouter(), $this->makeGate());
+        (new AxiamServiceProvider($app))->register();
+
+        $client = $app->make(AxiamClient::class);
+        self::assertSame(['axiam:user', 'axiam:m2m'], $client->expectedAudiences());
+        self::assertTrue($client->acceptsPermissionTokens());
+        $client->assertGuardConfigured();
+        self::assertInstanceOf(AxiamGate::class, $app->make(AxiamGate::class));
+    }
+
     public function testRegisterFallsBackToEnvWhenNoConfigBound(): void
     {
         $this->setEnv('AXIAM_BASE_URL', 'https://env.test');
         $this->setEnv('AXIAM_TENANT', 'env-tenant');
         // AXIAM_CUSTOM_CA left unset -> customCa resolves to null -> verify === true.
+        $this->setEnv('AXIAM_EXPECTED_AUDIENCE', 'axiam:user');
 
         $router = $this->makeRouter();
         $gate = $this->makeGate();

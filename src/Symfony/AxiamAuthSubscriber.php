@@ -85,8 +85,9 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             private readonly string $tenant,
             ?string $resourceMetadataUrl = null,
         ) {
+            $client->assertGuardConfigured();
             $this->mcp = $resourceMetadataUrl !== null
-                ? McpGuardOptions::build(self::class, $resourceMetadataUrl, $client->expectedAudience())
+                ? McpGuardOptions::build(self::class, $resourceMetadataUrl, $client->expectedAudiences())
                 : null;
         }
 
@@ -204,7 +205,7 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
                 return;
             }
 
-            $request->attributes->set('axiam_user', [
+            $identity = [
                 'user_id' => $userId,
                 'tenant_id' => $claimedTenantId,
                 // N15 (contract 1.68): `roles` is the token's `roles` claim and nothing else —
@@ -212,7 +213,13 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
                 // `scopes` is the `scope` claim, read only by require_scope. Never one from the other.
                 'roles' => \Axiam\Sdk\Auth\IdentityClaims::roles($claims),
                 'scopes' => \Axiam\Sdk\Auth\IdentityClaims::scopes($claims),
-            ]);
+            ];
+            // Present only for an admitted UMA permission token (§10.1 rule 14).
+            $permissions = \Axiam\Sdk\Auth\IdentityClaims::permissions($claims);
+            if ($permissions !== null) {
+                $identity['permissions'] = $permissions;
+            }
+            $request->attributes->set('axiam_user', $identity);
         }
 
         /**

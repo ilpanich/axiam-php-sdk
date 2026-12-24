@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **A guard must now be told which audience it accepts.** `AxiamMiddleware`, `AxiamAuthSubscriber`
+  and `verifyLocally()` / `verifyWithProofs()` / `verifyLocallyOrFallback()` refuse with a
+  `ValidationError` unless the client has `expectedAudience` (usually `'axiam:user'` for signed-in
+  users, `'axiam:m2m'` for services; a list is allowed) or `acceptAnyTenantAudience: true`, and
+  never both. With Laravel: `axiam.expected_audience` / `AXIAM_EXPECTED_AUDIENCE`, or
+  `axiam.accept_any_tenant_audience` / `AXIAM_ACCEPT_ANY_TENANT_AUDIENCE`. Under PHP-FPM a guard
+  is built per request, so a missing setting answers 500 to every guarded request; search the log
+  for `AXIAM guard configuration error`.
+- **UMA permission tokens (RPT) are refused.** A token with a `permissions` claim gets 401. A
+  resource server that takes them sets `acceptPermissionTokens: true`
+  (`axiam.accept_permission_tokens` / `AXIAM_ACCEPT_PERMISSION_TOKENS`).
+
+### Security
+
+- Guards no longer accept a token of any audience by default, nor a UMA permission token as a
+  sign-in. With the opt-in, `require_access`, `AxiamGate` and `AxiamVoter` stay within the listed
+  permissions, `require_role` and `require_scope` answer 403, and `axiam_user` carries the
+  unexpired `permissions`. A client that opts in and builds `AxiamGate` or `AxiamVoter` itself
+  passes the identity closure or the `RequestStack`.
+
 ### Fixed
 
 - OPAQUE: reading the library's error message no longer raises a `TypeError`. A wrong password

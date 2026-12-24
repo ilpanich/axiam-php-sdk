@@ -88,7 +88,7 @@ final class JwksStaleIfErrorTest extends TestCase
             };
         };
 
-        return new JwksVerifier(new Client(['handler' => $handler]), self::BASE_URL, $ttl, null, null, null, fn (): int => $this->now);
+        return new JwksVerifier(new Client(['handler' => $handler]), self::BASE_URL, $ttl, null, null, null, fn (): int => $this->now, acceptAnyTenantAudience: true);
     }
 
     private function heldKidToken(): string
@@ -253,8 +253,8 @@ final class JwksStaleIfErrorTest extends TestCase
         });
         $http = new Client(['handler' => static fn () => new FulfilledPromise(new Response(404))]);
 
-        new JwksVerifier($http, self::BASE_URL, 3600, null, null, null, null, $telemetry);
-        new JwksVerifier($http, self::BASE_URL, 120, null, null, null, null, $telemetry);
+        new JwksVerifier($http, self::BASE_URL, 3600, null, null, null, null, $telemetry, acceptAnyTenantAudience: true);
+        new JwksVerifier($http, self::BASE_URL, 120, null, null, null, null, $telemetry, acceptAnyTenantAudience: true);
 
         self::assertCount(1, $events);
         self::assertInstanceOf(\Axiam\Sdk\Core\ConfigClampedEvent::class, $events[0]);
@@ -458,7 +458,7 @@ final class JwksStaleIfErrorTest extends TestCase
         self::assertIsResource($proc);
         try {
             usleep(500000);
-            $v = new JwksVerifier(new Client(['base_uri' => 'http://127.0.0.1:' . $port]), 'http://127.0.0.1:' . $port);
+            $v = new JwksVerifier(new Client(['base_uri' => 'http://127.0.0.1:' . $port]), 'http://127.0.0.1:' . $port, acceptAnyTenantAudience: true);
             $t = microtime(true);
             self::assertFalse($this->accepts($v));
             $elapsed = microtime(true) - $t;
@@ -509,7 +509,7 @@ final class JwksStaleIfErrorTest extends TestCase
         $this->expectException(\Axiam\Sdk\Core\AxiamException::class);
         $this->expectExceptionMessageMatches('/cURL/');
 
-        new JwksVerifier(new Client(['handler' => \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\StreamHandler())]), self::BASE_URL);
+        new JwksVerifier(new Client(['handler' => \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\StreamHandler())]), self::BASE_URL, acceptAnyTenantAudience: true);
     }
 
     public function testARealRedirectIsNeverFollowed(): void
@@ -533,7 +533,7 @@ final class JwksStaleIfErrorTest extends TestCase
             for ($i = 0; $i < 50 && @fsockopen('127.0.0.1', $port) === false; $i++) {
                 usleep(100000);
             }
-            $v = new JwksVerifier(new Client(['base_uri' => 'http://127.0.0.1:' . $port]), 'http://127.0.0.1:' . $port);
+            $v = new JwksVerifier(new Client(['base_uri' => 'http://127.0.0.1:' . $port]), 'http://127.0.0.1:' . $port, acceptAnyTenantAudience: true);
             self::assertFalse($this->accepts($v));
 
             $seen = (string) @file_get_contents($log);
@@ -565,7 +565,7 @@ final class JwksStaleIfErrorTest extends TestCase
     {
         $this->expectException(\Axiam\Sdk\Core\AxiamException::class);
 
-        new JwksVerifier(new Client(['handler' => new \GuzzleHttp\Handler\StreamHandler()]), self::BASE_URL);
+        new JwksVerifier(new Client(['handler' => new \GuzzleHttp\Handler\StreamHandler()]), self::BASE_URL, acceptAnyTenantAudience: true);
     }
 
     public function testRequestsOverrideAClientLevelStreamDefault(): void
@@ -590,7 +590,7 @@ final class JwksStaleIfErrorTest extends TestCase
         self::assertIsResource($proc);
         try {
             usleep(500000);
-            $v = new JwksVerifier(new Client(['base_uri' => 'http://127.0.0.1:' . $port, 'stream' => true]), 'http://127.0.0.1:' . $port);
+            $v = new JwksVerifier(new Client(['base_uri' => 'http://127.0.0.1:' . $port, 'stream' => true]), 'http://127.0.0.1:' . $port, acceptAnyTenantAudience: true);
             $t = microtime(true);
             self::assertFalse($this->accepts($v));
             self::assertLessThan(14.0, microtime(true) - $t);

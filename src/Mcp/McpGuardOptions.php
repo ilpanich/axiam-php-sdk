@@ -46,18 +46,18 @@ final class McpGuardOptions
      *        guard refused (e.g. `AxiamMiddleware`, `AxiamAuthSubscriber`).
      * @param string $resourceMetadataUrl CONTRACT.md §28.5's option — the document's
      *        URL. Setting it on a guard is what turns §28 on for that guard.
-     * @param string|null $expectedAudience The SAME §10.1 row 6 `expectedAudience` the
+     * @param string|list<string>|null $expectedAudience The SAME §10.1 row 6 `expectedAudience` the
      *        {@see \Axiam\Sdk\AxiamClient} this guard was built from was constructed
-     *        with — read via {@see \Axiam\Sdk\AxiamClient::expectedAudience()}. §28 adds
+     *        with — read via {@see \Axiam\Sdk\AxiamClient::expectedAudiences()}. §28 adds
      *        no second audience option.
      *
-     * @throws ValidationError When `$expectedAudience` is `null`/empty (CONTRACT.md
+     * @throws ValidationError When `$expectedAudience` states none (CONTRACT.md
      *         §28.5 rule 2), or `$resourceMetadataUrl` is outside §28.4's syntax for
      *         `resource_metadata`.
      */
-    public static function build(string $operation, string $resourceMetadataUrl, ?string $expectedAudience): self
+    public static function build(string $operation, string $resourceMetadataUrl, string|array|null $expectedAudience): self
     {
-        if ($expectedAudience === null || $expectedAudience === '') {
+        if ($expectedAudience === null || $expectedAudience === '' || $expectedAudience === []) {
             throw new ValidationError(
                 sprintf(
                     'resourceMetadataUrl: requires expectedAudience to be set on the same AxiamClient '

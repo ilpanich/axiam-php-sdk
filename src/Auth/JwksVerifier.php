@@ -8,6 +8,8 @@ use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AxiamException;
 use Axiam\Sdk\Core\ConfigClampedEvent;
 use Axiam\Sdk\Core\TelemetryDispatcher;
+use Axiam\Sdk\Management\FieldError;
+use Axiam\Sdk\Management\ValidationError;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use GuzzleHttp\ClientInterface;
@@ -42,8 +44,8 @@ use Psr\Http\Message\ResponseInterface;
  *     an empty expected tenant, fails closed.
  *  5. **`iss`** — checked only when this verifier was constructed with an expected
  *     issuer. Unset by default.
- *  6. **`aud`** — checked only when this verifier was constructed with an expected
- *     audience. Unset by default; both RFC 7519 shapes (single string, array) honoured.
+ *  6. **`aud`** — must contain one of the configured audiences, unless the verifier was told
+ *     to accept any audience of the tenant; both RFC 7519 shapes (single string, array).
  *  7. **clock skew** — {@see self::CLOCK_SKEW_LEEWAY_SECONDS}, a named 60-second
  *     constant applied to rules 2 and 3, deliberately not operator-configurable.
  *  9. **`cnf` (contract 1.51)** — a token carrying `cnf` is not a bearer token and
@@ -73,6 +75,10 @@ use Psr\Http\Message\ResponseInterface;
  * requires a PSR-18 client + PSR-17 request factory + PSR-6 cache pool, a dependency
  * chain D-07 explicitly avoids. This hand-rolled TTL cache mirrors every sibling SDK's
  * own JWKS-cache shape (e.g. the Python SDK's `_jwks.py`).
+ *
+ * Contract 1.75: a verifier with neither an expected audience nor the opt-out refuses every
+ * call with a {@see ValidationError}, before the token is read, and a UMA permission token is
+ * refused unless the verifier was told to accept it (rule 14).
  *
  * `verify()` never throws on attacker-controlled token input — malformed/short/
  * non-3-part tokens, unknown algorithms, unknown kids, bad signatures, and every §10.1
@@ -181,6 +187,9 @@ final class JwksVerifier
      */
     private ?PromiseInterface $inFlightFetch = null;
 
+    /** @var list<string> The configured audiences; empty when none was stated. */
+    private readonly array $audiences;
+
     /**
      * @param string      $expectedIssuer   The `iss` value this verifier requires
      *                                      (CONTRACT.md §10.1 rule 5). CONDITIONAL:
@@ -189,21 +198,23 @@ final class JwksVerifier
      *                                      whose `iss` differs — or which carries no
      *                                      `iss` — is rejected. There is no default and
      *                                      no hardcoded AXIAM issuer.
-     * @param string|null $expectedAudience The `aud` value this verifier requires
-     *                                      (CONTRACT.md §10.1 rule 6). CONDITIONAL:
-     *                                      `null` (the default) means no audience check
-     *                                      at all; once supplied, a token whose `aud`
-     *                                      does not contain it — including one with no
-     *                                      `aud` at all — is rejected. A guard fronting
-     *                                      a user-facing resource server should
-     *                                      generally expect `axiam:user`.
+     * @param string|list<string>|null $expectedAudience The `aud` value, or values, this
+     *                                      verifier requires (CONTRACT.md §10.1 rule 6): a
+     *                                      token is accepted when its `aud` contains one of
+     *                                      them. A blank value, an empty list and a list with
+     *                                      a blank member count as not stated. There is no
+     *                                      default; `axiam:user` suits a resource server for
+     *                                      signed-in users, `axiam:m2m` one for services.
+     *                                      Contract 1.75: {@see self::verify()} refuses to
+     *                                      run unless this or `$acceptAnyTenantAudience` is
+     *                                      set, and not both.
      */
     public function __construct(
         private readonly ClientInterface $http,
         private readonly string $baseUrl,
         private readonly ?int $cacheTtlSeconds = null,
         private readonly ?string $expectedIssuer = null,
-        private readonly ?string $expectedAudience = null,
+        string|array|null $expectedAudience = null,
         /**
          * The CONTRACT.md §10.4 session-revocation feed (contract 1.44). OPTIONAL, and
          * null — the default — is the feature OFF: nothing is fetched, and this verifier
@@ -224,7 +235,21 @@ final class JwksVerifier
          */
         ?\Closure $clock = null,
         ?TelemetryDispatcher $telemetry = null,
+        /**
+         * The explicit statement that a token with ANY audience of this tenant is accepted
+         * (contract 1.75). Relaxes the audience check only. Cannot be combined with
+         * `$expectedAudience`.
+         */
+        private readonly bool $acceptAnyTenantAudience = false,
+        /**
+         * Accept a UMA permission token (an RPT: any token with a `permissions` claim) on this
+         * verifier (CONTRACT.md §10.1 rule 14). Off by default. A resource server that turns it
+         * on MUST decide what the holder may do from the `permissions` list, never from the
+         * sign-in alone.
+         */
+        private readonly bool $acceptPermissionTokens = false,
     ) {
+        $this->audiences = self::normalizeAudiences($expectedAudience);
         $this->clock = $clock ?? static fn (): int => time();
         self::requireDeadlineCapableTransport($this->http);
         $this->ttl = max(0, min(self::MAX_TTL_SECONDS, $this->cacheTtlSeconds ?? self::MAX_TTL_SECONDS));
@@ -240,8 +265,62 @@ final class JwksVerifier
     }
 
     /**
-     * The `$expectedAudience` this verifier was constructed with (CONTRACT.md §10.1
-     * rule 6), or `null` when no audience check is configured.
+     * @param string|array<mixed>|null $audience
+     *
+     * @return list<string> Empty when the value states no audience.
+     */
+    private static function normalizeAudiences(string|array|null $audience): array
+    {
+        $list = [];
+        foreach ((array) $audience as $member) {
+            if (!is_string($member) || trim($member) === '') {
+                return [];
+            }
+            $list[] = $member;
+        }
+
+        return $list;
+    }
+
+    /**
+     * Refuses a verifier whose audience configuration cannot guard anything: none stated, or
+     * both an audience and the opt-out (contract 1.75, §10.1 rule 6).
+     *
+     * @internal Called by the framework guards at construction and by {@see self::verify()}.
+     *
+     * @throws ValidationError Naming both options.
+     */
+    public function assertGuardConfigured(): void
+    {
+        if (($this->audiences !== []) !== $this->acceptAnyTenantAudience) {
+            return;
+        }
+        $message = 'AXIAM guard configuration error: state the audience this resource server accepts with '
+            . "expectedAudience (usually 'axiam:user' for signed-in users or 'axiam:m2m' for services), "
+            . 'or set acceptAnyTenantAudience to accept any audience of the tenant; set exactly one of the two.';
+
+        throw new ValidationError($message, [new FieldError('expectedAudience', $message)]);
+    }
+
+    /** Whether {@see self::$acceptPermissionTokens} was set. */
+    public function acceptsPermissionTokens(): bool
+    {
+        return $this->acceptPermissionTokens;
+    }
+
+    /**
+     * Every audience this verifier accepts; empty when none is configured.
+     *
+     * @return list<string>
+     */
+    public function expectedAudiences(): array
+    {
+        return $this->audiences;
+    }
+
+    /**
+     * The single audience this verifier was constructed with (CONTRACT.md §10.1
+     * rule 6), or `null` when none, or more than one, is configured.
      *
      * Public so a §10 guard built around this verifier can read back its own audience
      * configuration — {@see \Axiam\Sdk\Mcp\McpGuardOptions::build()} (CONTRACT.md §28.5
@@ -250,7 +329,7 @@ final class JwksVerifier
      */
     public function expectedAudience(): ?string
     {
-        return $this->expectedAudience;
+        return count($this->audiences) === 1 ? $this->audiences[0] : null;
     }
 
     /**
@@ -278,6 +357,8 @@ final class JwksVerifier
      *
      * @return array<string,mixed>|null Verified claims, or null on any verification
      *                                   failure (never throws on attacker input).
+     *
+     * @throws ValidationError When the audience configuration is missing or contradictory.
      */
     public function verify(string $jwt, string $expectedTenantId): ?array
     {
@@ -303,6 +384,8 @@ final class JwksVerifier
      */
     public function verifyWithProofs(string $jwt, string $expectedTenantId, PresentedProofs $proofs): ?array
     {
+        $this->assertGuardConfigured();
+
         if ($expectedTenantId === '') {
             // §10.1 rule 4: "no configured tenant to compare against MUST fail closed".
             return null;
@@ -376,6 +459,15 @@ final class JwksVerifier
         }
 
         if (!$this->applyClaimPolicy($claims, $expectedTenantId)) {
+            return null;
+        }
+
+        // Rule 14 (contract 1.75): a `permissions` member, whatever its value, marks a UMA
+        // permission token, which is not a sign-in.
+        if (
+            array_key_exists('permissions', $claims)
+            && (!$this->acceptPermissionTokens || IdentityClaims::parsePermissions($claims['permissions']) === null)
+        ) {
             return null;
         }
 
@@ -462,14 +554,19 @@ final class JwksVerifier
             return false;
         }
 
-        // Rule 6 — aud: checked ONLY when an expected audience was configured. RFC 7519
-        // §4.1.3 permits a single string or an array of strings; an absent aud can never
-        // contain the expectation, so it fails closed with no special case.
-        if ($this->expectedAudience !== null && !self::audienceContains($claims['aud'] ?? null, $this->expectedAudience)) {
-            return false;
+        // Rule 6 — aud: one of the configured audiences, unless the caller opted out. RFC
+        // 7519 §4.1.3 permits a single string or an array of strings; an absent aud can
+        // never contain an expectation, so it fails closed with no special case.
+        if ($this->acceptAnyTenantAudience) {
+            return true;
+        }
+        foreach ($this->audiences as $audience) {
+            if (self::audienceContains($claims['aud'] ?? null, $audience)) {
+                return true;
+            }
         }
 
-        return true;
+        return false;
     }
 
     /** Guards {@see self::warnOnceIfTenantComparandLooksLikeASlug()} to one emission per process. */

@@ -68,7 +68,7 @@ final class SymfonyAuthSubscriberTest extends TestCase
     /** @param list<Response> $queue */
     private function clientWith(array $queue, string $tenant = self::FIXTURE_TENANT): AxiamClient
     {
-        return new AxiamClient(self::BASE_URL, $tenant, transportHandler: new MockHandler($queue));
+        return new AxiamClient(self::BASE_URL, $tenant, transportHandler: new MockHandler($queue), acceptAnyTenantAudience: true);
     }
 
     private function requestEvent(Request $request): RequestEvent

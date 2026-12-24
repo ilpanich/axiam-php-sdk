@@ -339,11 +339,14 @@ final class Mcp
      * DIFFERENT ones — the resource and the metadata URL — so each is compared against
      * its own counterpart, never against the other.
      *
+     * @param string|list<string>|null $guardExpectedAudience The guard's audience or audiences;
+     *        exactly one of them must be the document's `resource`.
+     *
      * @throws ValidationError When the guard's `resourceMetadataUrl` is not exactly the
      *         document's `metadataUrl`, or its expected audience is not exactly the
      *         document's `resource`.
      */
-    public static function checkGuardAgreement(ProtectedResourceMetadata $metadata, McpGuardOptions $guard, ?string $guardExpectedAudience): void
+    public static function checkGuardAgreement(ProtectedResourceMetadata $metadata, McpGuardOptions $guard, string|array|null $guardExpectedAudience): void
     {
         if ($guard->resourceMetadataUrl !== $metadata->metadataUrl) {
             self::refuse(
@@ -356,12 +359,14 @@ final class Mcp
             );
         }
         $resource = $metadata->document['resource'] ?? null;
-        if ($guardExpectedAudience !== $resource) {
+        // §28.5 rule 3: of several audiences, exactly one must be the document's `resource`.
+        $audiences = (array) $guardExpectedAudience;
+        if (count(array_keys($audiences, $resource, true)) !== 1) {
             self::refuse(
                 'expectedAudience',
                 sprintf(
                     'is %s but this document announces %s — the document would announce one identifier while the guard checked aud against another, so every token the flow produced would be refused',
-                    self::quote((string) $guardExpectedAudience),
+                    self::quote(implode(', ', $audiences)),
                     self::quote((string) $resource),
                 ),
             );
