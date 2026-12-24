@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * examples/uma_client.php — UMA 2.0 (CONTRACT.md §20), the CLIENT half of the pair.
  *
- * Run examples/uma_resource_server.php first; this program talks to it.
+ * Start examples/uma_resource_server.php first; this program talks to it.
  *
  * The flow, which is the whole reason UMA exists:
  *
@@ -60,6 +60,7 @@ $http = new HttpClient(['http_errors' => false]);
 $client = new AxiamClient(
     baseUrl: envOr('AXIAM_BASE_URL', 'https://localhost:8443'),
     tenant: envOr('AXIAM_TENANT', 'acme'),
+    customCa: getenv('AXIAM_CUSTOM_CA') ?: null,
     oidcClientId: envOr('AXIAM_OIDC_CLIENT_ID', 'invoices-client'),
     oidcClientSecret: envOr('AXIAM_OIDC_CLIENT_SECRET', 'client-secret'),
     oidcTenantId: envOr('AXIAM_TENANT_ID', '00000000-0000-0000-0000-000000000000'),

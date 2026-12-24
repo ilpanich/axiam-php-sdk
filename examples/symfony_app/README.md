@@ -38,7 +38,8 @@ out of scope for this phase. Without a published Flex recipe, a Symfony applicat
        Axiam\Sdk\AxiamClient:
            arguments:
                $baseUrl: '%env(AXIAM_BASE_URL)%'
-               $tenant: '%env(AXIAM_TENANT)%'
+               $tenant: '%env(AXIAM_TENANT)%'          # the tenant UUID
+               $expectedAudience: 'axiam:user'          # required by every guard
 
        Axiam\Sdk\Symfony\AxiamAuthSubscriber:
            arguments:
@@ -69,6 +70,8 @@ experience than the Laravel bridge, not a lesser-quality one.
 |---|---|---|
 | `$baseUrl` (`AxiamClient` service arg) | `AXIAM_BASE_URL` | yes |
 | `$tenant` (`AxiamClient`/`AxiamAuthSubscriber` service arg) | `AXIAM_TENANT` | yes (D-13 — AXIAM is multi-tenant, there is no default tenant) |
+| `$expectedAudience` (`AxiamClient` service arg) | `AXIAM_EXPECTED_AUDIENCE` | yes, unless `$acceptAnyTenantAudience: true`; the guard refuses to be built without one |
+| `$oidcClientId` / `$oidcClientSecret` / `$oidcTenantId` | `AXIAM_SA_CLIENT_ID` / `AXIAM_SA_CLIENT_SECRET` / `AXIAM_TENANT` | for permission checks: a service account whose role grants `authz:check_as` |
 | `$customCa` (`AxiamClient` service arg) | `AXIAM_CUSTOM_CA` | no — a CA bundle **file path**; §6/D-12's ONLY TLS escape hatch, never a TLS-disable flag |
 
 - **`Axiam\Sdk\Symfony\AxiamAuthSubscriber`** (authentication, D-02, §10): subscribes to
@@ -82,8 +85,9 @@ experience than the Laravel bridge, not a lesser-quality one.
   by `AxiamClient` itself.
 - **`Axiam\Sdk\Symfony\AxiamVoter`** (authorization, D-02): `extends Voter`. `supports()`
   matches any `resource:action`-shaped attribute (e.g. `documents:read`);
-  `voteOnAttribute()` delegates to `AxiamClient::can($resource, $action)` — the server's
-  additive-only RBAC engine (allow-wins, default-deny, no explicit deny-override) is
+  `voteOnAttribute()` delegates to `AxiamClient::can()`, which asks about the
+  application's **own** account, not the caller; use `#[RequireAccess]` for a per-caller check.
+  The attribute is `<resource UUID>:<action>`. The server (default-deny, deny-override) is
   ALWAYS the authoritative decision-maker. A denied vote becomes Symfony's own
   `AccessDeniedException`, which Symfony's `AccessDeniedHandlerInterface` converts to a
   `403` response — this voter never builds an HTTP response itself.
@@ -109,10 +113,10 @@ final class DocumentController extends AbstractController
         //    missing/invalid token was already short-circuited into a 401 upstream.
         //
         // 2. Authorization (AxiamVoter, security.voter): denyAccessUnlessGranted()
-        //    calls AxiamVoter::voteOnAttribute('documents:read', ...) -> a denied vote
+        //    calls AxiamVoter::voteOnAttribute($id . ':read', ...) -> a denied vote
         //    throws AccessDeniedException, which Symfony's security system converts
         //    into a 403 response automatically.
-        $this->denyAccessUnlessGranted('documents:read');
+        $this->denyAccessUnlessGranted($id . ':read');
 
         return $this->json(['id' => $id, 'title' => 'Q3 Compliance Report']);
     }
@@ -122,7 +126,7 @@ final class DocumentController extends AbstractController
 - No `Authorization: Bearer <token>` header (and no `axiam_access` cookie) →
   `AxiamAuthSubscriber` sets a **401** `AuthError` `JsonResponse` before the controller
   ever runs.
-- A valid token but `can('documents', 'read')` denies → `denyAccessUnlessGranted()`
+- A valid token but the check denies → `denyAccessUnlessGranted()`
   throws, Symfony's security layer returns **403**.
 - A valid token and an allowed check → `200` with the document body.
 
@@ -195,7 +199,9 @@ composer require axiam/axiam-sdk:@dev
 # Copy the controller above into src/Controller/DocumentController.php.
 
 echo 'AXIAM_BASE_URL=https://localhost:8443' >> .env
-echo 'AXIAM_TENANT=acme' >> .env
+echo 'AXIAM_TENANT=<tenant-uuid>' >> .env
+echo 'AXIAM_SA_CLIENT_ID=<service-account-client-id>' >> .env
+echo 'AXIAM_SA_CLIENT_SECRET=<service-account-secret>' >> .env
 
 symfony server:start
 curl -i http://127.0.0.1:8000/documents/doc-0001

@@ -25,6 +25,7 @@ use Axiam\Sdk\AxiamClient;
 use Axiam\Sdk\Core\AxiamException;
 use Axiam\Sdk\Management\Manifest\ManagementManifest;
 use Axiam\Sdk\Management\Manifest\ManifestException;
+use Axiam\Sdk\Management\Manifest\RoleBinding;
 
 /** Reads an environment variable, falling back to a placeholder for illustration. */
 function env(string $key, string $fallback): string
@@ -45,6 +46,7 @@ function env(string $key, string $fallback): string
 $manifest = ManagementManifest::builder()
     ->resource('root', 'acme', 'organization')
     ->resource('payroll', 'payroll', 'folder', parentKey: 'root')
+    ->resource('ledger', 'ledger', 'folder', parentKey: 'root')
     ->permission('docs.read', 'documents:read', 'Read documents')
     ->permission('docs.write', 'documents:write', 'Create and edit documents')
     ->role('auditor', 'auditor', 'Read-only access for audit', grants: [
@@ -54,7 +56,14 @@ $manifest = ManagementManifest::builder()
         'docs.read' => 'allow',
         'docs.write' => 'deny',
     ])
-    ->group('auditors', 'auditors', 'Internal audit', roleKeys: ['auditor'])
+    // One role on several scopes. For a role named here the list is COMPLETE: apply() removes
+    // an assignment of `auditor` to this group on any other scope, one made by hand included,
+    // so read the plan first. New assignments are made before old ones are removed. A second
+    // scope or a move needs an AXIAM server of contract 1.75.
+    ->group('auditors', 'auditors', 'Internal audit', roleKeys: [
+        RoleBinding::at('auditor', 'payroll'),
+        RoleBinding::at('auditor', 'ledger'),
+    ])
     ->group('externals', 'externals', 'Contractors', roleKeys: ['contractor'])
     ->build();
 

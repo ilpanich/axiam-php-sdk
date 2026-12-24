@@ -28,6 +28,10 @@ services:
             $oidcClientId: '%env(AXIAM_OIDC_CLIENT_ID)%'
             $oidcClientSecret: '%env(AXIAM_OIDC_CLIENT_SECRET)%'
             $oidcTenantId: '%env(AXIAM_OIDC_TENANT_ID)%'
+            # Keep the guard's audience from services.yaml. Here the client's credentials are
+            # the relying party's, so drop that file's service-account `calls`, and give the
+            # permission checks a second AxiamClient service signed in as the service account.
+            $expectedAudience: '%env(AXIAM_EXPECTED_AUDIENCE)%'
 
     # The default in-memory state store (single-process only, §12.3 rule 1) — swap for
     # your own Axiam\Sdk\Oidc\OidcStateStoreInterface implementation (Redis, a database

@@ -20,7 +20,6 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Axiam\Sdk\AxiamClient;
-use Axiam\Sdk\Auth\LoginResult;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AxiamException;
 
@@ -64,8 +63,6 @@ try {
 }
 
 // login() ALWAYS returns a typed LoginResult (D-09) — never a raw array/stdClass.
-assert($result instanceof LoginResult);
-
 if ($result->mfaRequired) {
     printf("MFA challenge required for %s — completing the second phase...\n", $email);
 
@@ -97,7 +94,7 @@ printf("Logged in as user %s (tenant: %s)\n", $result->userId ?? '(unknown)', $r
 try {
     $client->refresh();
     echo "Token refreshed.\n";
-} catch (AuthError $e) {
+} catch (AxiamException $e) {
     fwrite(STDERR, "refresh failed (expected without a live server): " . $e->getMessage() . "\n");
 }
 
@@ -106,6 +103,6 @@ try {
 try {
     $client->logout();
     echo "Logged out.\n";
-} catch (AuthError $e) {
+} catch (AxiamException $e) {
     fwrite(STDERR, "logout failed: " . $e->getMessage() . "\n");
 }

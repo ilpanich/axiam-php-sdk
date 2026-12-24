@@ -41,7 +41,10 @@ config file to get started:
 | Config key         | Env var             | Required |
 |---------------------|----------------------|----------|
 | `axiam.base_url`    | `AXIAM_BASE_URL`     | yes      |
-| `axiam.tenant`      | `AXIAM_TENANT`       | yes (D-13 — AXIAM is multi-tenant, there is no default tenant) |
+| `axiam.tenant`      | `AXIAM_TENANT`       | yes: the tenant **UUID** (the guard compares it with the token's `tenant_id`) |
+| `axiam.expected_audience` | `AXIAM_EXPECTED_AUDIENCE` | yes (a string, or a list in config): `axiam:user` for people, `axiam:m2m` for service accounts. Without it every guarded request answers 500 and the log says `AXIAM guard configuration error` |
+| `axiam.accept_any_tenant_audience` | `AXIAM_ACCEPT_ANY_TENANT_AUDIENCE` | no: the alternative to the line above, never both |
+| `axiam.accept_permission_tokens` | `AXIAM_ACCEPT_PERMISSION_TOKENS` | no: UMA permission tokens are refused unless set |
 | `axiam.custom_ca`   | `AXIAM_CUSTOM_CA`    | no — a CA bundle **file path**; §6/D-12's ONLY TLS escape hatch, never a TLS-disable flag |
 
 `AxiamServiceProvider::boot()` registers:
@@ -55,23 +58,45 @@ config file to get started:
   failure. This bridge never re-implements JWKS/refresh logic — every security decision
   is made by `AxiamClient` itself.
 - The **`axiam`** Gate ability (authorization, D-02): `can:axiam,<resource>,<action>`
-  route middleware calls `AxiamClient::can($resource, $action)` — Laravel's own built-in
-  `Authorize` middleware converts a deny into a `403` response. The server's
-  additive-only RBAC engine (allow-wins, default-deny, no explicit deny-override) is
+  route middleware calls `AxiamClient::can()` — Laravel's own built-in
+  `Authorize` middleware converts a deny into a `403` response. It asks about the
+  application's **own** account, not the caller (use `axiam.access` for that), and the resource
+  is a resource UUID. The server (default-deny, deny-override) is
   ALWAYS the authoritative decision-maker; this bridge never caches a decision beyond the
   token's own TTL and never overrides it client-side.
+
+## Signing the application in
+
+A permission check asks about the caller, so the application itself signs in, as a **service
+account** whose role grants `authz:check_as` (client credentials; put its id, secret and the
+tenant UUID in `AXIAM_OIDC_CLIENT_ID`, `AXIAM_OIDC_CLIENT_SECRET`, `AXIAM_OIDC_TENANT_ID`):
+
+```php
+// app/Providers/AppServiceProvider.php
+public function register(): void
+{
+    $this->app->resolving(\Axiam\Sdk\AxiamClient::class, static function (\Axiam\Sdk\AxiamClient $client): void {
+        // A failure fails the request: nothing is allowed without it.
+        $client->loginClientCredentials(adoptAsCredential: true);
+    });
+}
+```
+
+The grant has no refresh token. Under PHP-FPM each request signs in afresh; a long-running
+worker (Octane) must sign in again before expiry. An application that also uses "Login with
+AXIAM" needs a second `AxiamClient` for this.
 
 ## Both halves of SC#4 in one route (`routes.php`)
 
 ```php
 Route::get('/documents/{id}', function (string $id) {
     return response()->json(['id' => $id, 'title' => 'Q3 Compliance Report']);
-})->middleware(['axiam.auth', 'can:axiam,documents,read']);
+})->middleware(['axiam.auth', 'can:axiam,<resource-uuid>,read']);
 ```
 
 - No `Authorization: Bearer <token>` header (and no `axiam_access` cookie) → **401**
   (`axiam.auth`).
-- A valid token but `can('documents', 'read')` denies → **403** (`can:axiam,...`).
+- A valid token but the check denies → **403** (`can:axiam,...`).
 - A valid token and an allowed check → `200` with the document body.
 
 A second route in the same file (`/documents/{id}/standalone-gate`) shows
@@ -152,7 +177,8 @@ cat ../axiam-php-sdk/examples/laravel_app/routes.php >> routes/web.php
 
 # Configure the client:
 echo 'AXIAM_BASE_URL=https://localhost:8443' >> .env
-echo 'AXIAM_TENANT=acme' >> .env
+echo 'AXIAM_TENANT=<tenant-uuid>' >> .env
+echo 'AXIAM_EXPECTED_AUDIENCE=axiam:user' >> .env
 
 php artisan serve
 curl -i http://127.0.0.1:8000/documents/doc-0001

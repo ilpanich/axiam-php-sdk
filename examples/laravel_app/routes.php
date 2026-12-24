@@ -12,7 +12,7 @@ declare(strict_types=1);
  *   2. Authorization: the `can:axiam,documents,read` Gate middleware ({@see
  *      \Axiam\Sdk\Laravel\AxiamGate}, registered by {@see
  *      \Axiam\Sdk\Laravel\AxiamServiceProvider::boot()}) calls
- *      `AxiamClient::can('documents', 'read')` and returns 403 on deny — Laravel's own
+ *      `AxiamClient::can()` (about the application's OWN account) and returns 403 on deny — Laravel's own
  *      built-in `can:` middleware (illuminate/auth's `Authorize` middleware) performs
  *      the deny -> 403 translation; this bridge never builds that response itself for
  *      the Gate-facade path (only {@see \Axiam\Sdk\Laravel\AxiamGate::authorize()}, a
@@ -36,17 +36,24 @@ use Axiam\Sdk\Attributes\RequireAccess;
 use Axiam\Sdk\Laravel\AxiamGate;
 use Illuminate\Support\Facades\Route;
 
+// The guard needs `axiam.expected_audience` (or AXIAM_EXPECTED_AUDIENCE), and the checks need
+// the application signed in as a service account: see README.md. The resource of a check is
+// a resource UUID; `$documents` stands for the one your documents hang under.
+$documents = (string) env('AXIAM_DOCUMENTS_RESOURCE_ID', '00000000-0000-0000-0000-000000000000');
+
+// The Gate options ask about the application's OWN account. For a decision about the caller,
+// use Option C or D.
 // --- Option A: the idiomatic Laravel Gate-facade route (Gate::define('axiam', ...),
 //     registered automatically by AxiamServiceProvider::boot() — D-02, SC#4) ---------
 Route::get('/documents/{id}', function (string $id) {
     return response()->json(['id' => $id, 'title' => 'Q3 Compliance Report']);
-})->middleware(['axiam.auth', 'can:axiam,documents,read']);
+})->middleware(['axiam.auth', "can:axiam,{$documents},read"]);
 
 // --- Option B: AxiamGate::authorize() called directly inside the route closure,
 //     for apps that prefer not to depend on illuminate/auth's Gate/Authorize
 //     middleware pipeline at all (still demonstrates auth 401 + authz 403, SC#4) ------
 Route::get('/documents/{id}/standalone-gate', function (string $id, AxiamGate $gate) {
-    $denied = $gate->authorize('documents', 'read');
+    $denied = $gate->authorize($id, 'read');
     if ($denied !== null) {
         return $denied; // 403 AuthzError JSON body
     }

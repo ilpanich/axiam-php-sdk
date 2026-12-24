@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * examples/grpc_checkaccess.php — demonstrates the OPT-IN gRPC authorization transport
- * (AuthzDispatcher -> AuthzGrpcClient, CONTRACT.md §1/§6/§9, D-03/D-12).
+ * (`AxiamClient` with a `grpcTarget`, CONTRACT.md §1/§6/§9, D-03/D-12).
  *
  * ============================================================================
  *  RUNTIME REQUIREMENT (SC#3 — READ BEFORE RUNNING):
@@ -25,21 +25,16 @@ declare(strict_types=1);
  *       correct decision, just over `POST /api/v1/authz/check[/batch]` instead of gRPC.
  * ============================================================================
  *
- * This example is illustrative/compilable — it never fatals even when `ext-grpc` is
- * absent (the actual condition in this SDK's own CI/dev sandbox), because
- * AuthzDispatcher's `extension_loaded('grpc')` guard (Pitfall 4 / T-22-16) transparently
- * falls back to REST. Running the gRPC branch for real additionally requires a
- * reachable AXIAM gRPC endpoint.
+ * Without `ext-grpc` the same calls go over REST. The caller is a **service account**
+ * (AXIAM_SA_CLIENT_ID / AXIAM_SA_CLIENT_SECRET); asking about somebody else
+ * (AXIAM_SUBJECT_ID) needs a role that grants `authz:check_as`.
  *
  * Run: php examples/grpc_checkaccess.php
  */
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use Axiam\Sdk\AuthzDispatcher;
-use Axiam\Sdk\Rest\AuthzRestClient;
-use GuzzleHttp\Client;
-use GuzzleHttp\Cookie\CookieJar;
+use Axiam\Sdk\AxiamClient;
 
 function envOr(string $key, string $fallback): string
 {
@@ -48,44 +43,31 @@ function envOr(string $key, string $fallback): string
     return $value === false ? $fallback : $value;
 }
 
-$baseUrl = envOr('AXIAM_BASE_URL', 'https://localhost:8443');
-$grpcTarget = envOr('AXIAM_GRPC_TARGET', 'localhost:9443');
 $tenantId = envOr('AXIAM_TENANT_ID', '00000000-0000-0000-0000-000000000000');
-$subjectId = envOr('AXIAM_SUBJECT_ID', '00000000-0000-0000-0000-000000000000');
+$subjectId = getenv('AXIAM_SUBJECT_ID') ?: null;
 $resourceId = envOr('AXIAM_RESOURCE_ID', '00000000-0000-0000-0000-000000000000');
 
-// A minimal Guzzle client for the always-available REST fallback — a real
-// integration wires this the same way Session does (CookieJar + HandlerStack with
-// AuthMiddleware/RefreshMiddleware); this example keeps it minimal to stay focused on
-// the gRPC-vs-REST dispatch behavior itself.
-$http = new Client([
-    'base_uri' => $baseUrl,
-    'cookies' => new CookieJar(),
-    'verify' => true, // §6/D-12: strict TLS always on, no bypass in this example
-]);
-$restClient = new AuthzRestClient($http);
-
-// The token accessor and subject-id accessor below would normally read live off the
-// SAME Session instance backing $restClient (D-06 — never a second refresh mechanism).
-// This example hardcodes an env-supplied token for illustration only.
-$dispatcher = new AuthzDispatcher(
-    restClient: $restClient,
-    grpcTarget: $grpcTarget,
-    tenantId: $tenantId,
-    tokenAccessor: static fn (): ?string => getenv('AXIAM_ACCESS_TOKEN') ?: null,
-    subjectIdAccessor: static fn (): string => $subjectId,
+$client = new AxiamClient(
+    baseUrl: envOr('AXIAM_BASE_URL', 'https://localhost:8443'),
+    tenant: $tenantId,
+    customCa: getenv('AXIAM_CUSTOM_CA') ?: null, // the only TLS option (§6)
+    grpcTarget: envOr('AXIAM_GRPC_TARGET', 'localhost:9443'),
+    oidcClientId: envOr('AXIAM_SA_CLIENT_ID', 'reports-service-account'),
+    oidcClientSecret: envOr('AXIAM_SA_CLIENT_SECRET', 'service-account-secret'),
+    oidcTenantId: $tenantId,
 );
+// The adopted token is what both transports send. It has no refresh token: a worker signs in
+// again before it expires.
+$client->loginClientCredentials(adoptAsCredential: true);
 
 // extension_loaded('grpc') is checked internally on EVERY call — no separate
-// "which transport am I using" branch is needed in application code (SC#3's whole
-// point: the SAME method call works everywhere).
-$transport = extension_loaded('grpc') ? 'gRPC (if AXIAM_GRPC_TARGET is reachable)' : 'REST (grpc extension absent — automatic fallback, D-03)';
-printf("AuthzDispatcher will route over: %s\n", $transport);
+// "which transport am I using" branch is needed in application code.
+printf("routing over: %s\n", extension_loaded('grpc') ? 'gRPC' : 'REST (grpc extension absent, D-03)');
 
-$allowed = $dispatcher->checkAccess('resource:read', $resourceId);
+$allowed = $client->checkAccess('resource:read', $resourceId, subjectId: $subjectId);
 printf("checkAccess('resource:read') -> allowed: %s\n", $allowed ? 'true' : 'false');
 
-$results = $dispatcher->batchCheck([
+$results = $client->batchCheck([
     ['action' => 'resource:read', 'resourceId' => $resourceId],
     ['action' => 'resource:delete', 'resourceId' => $resourceId, 'scope' => 'admin'],
 ]);

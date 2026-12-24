@@ -12,8 +12,12 @@
 # Laravel bridge's examples/laravel_app/README.md documents (AXIAM_BASE_URL, AXIAM_TENANT,
 # D-13 -- AXIAM is multi-tenant, there is no default tenant). %env(AXIAM_CUSTOM_CA)% is
 # the §6/D-12 CA-bundle-file-path escape hatch only -- never a TLS-disable flag.
+# AXIAM_TENANT is the tenant UUID (the guard compares it with the token's `tenant_id`).
+# AXIAM_EXPECTED_AUDIENCE: a guard states which tokens it takes ('axiam:user' for people,
+# 'axiam:m2m' for service accounts) or it refuses to be built.
 parameters:
-    env(AXIAM_CUSTOM_CA): ''
+    env(AXIAM_CUSTOM_CA): ~
+    env(AXIAM_EXPECTED_AUDIENCE): 'axiam:user'
 
 services:
     Axiam\Sdk\AxiamClient:
@@ -21,10 +25,19 @@ services:
             $baseUrl: '%env(AXIAM_BASE_URL)%'
             $tenant: '%env(AXIAM_TENANT)%'
             $customCa: '%env(AXIAM_CUSTOM_CA)%'
+            $expectedAudience: '%env(AXIAM_EXPECTED_AUDIENCE)%'
+            # The checks below ask about the caller, so the application signs in as a
+            # SERVICE ACCOUNT whose role grants `authz:check_as`. An application that also
+            # uses "Login with AXIAM" needs a second AxiamClient service for this.
+            $oidcClientId: '%env(AXIAM_SA_CLIENT_ID)%'
+            $oidcClientSecret: '%env(AXIAM_SA_CLIENT_SECRET)%'
+            $oidcTenantId: '%env(AXIAM_TENANT)%'
+        calls:
+            # A failed sign-in fails the request: nothing is allowed without it.
+            - loginClientCredentials: { $adoptAsCredential: true }
 
-    # Authentication (D-02, §10): kernel.request subscriber -- local-JWKS verify +
-    # reactive-refresh fallback via AxiamClient::verifyLocallyOrFallback(), 401 on
-    # any failure. MUST be tagged manually -- no auto-discovery.
+    # Authentication (D-02, §10): kernel.request subscriber -- local-JWKS verify via
+    # AxiamClient::verifyLocally(), 401 on any failure. MUST be tagged manually -- no auto-discovery.
     Axiam\Sdk\Symfony\AxiamAuthSubscriber:
         arguments:
             $client: '@Axiam\Sdk\AxiamClient'
@@ -32,11 +45,14 @@ services:
         tags: ['kernel.event_subscriber']
 
     # Authorization (D-02): security.voter -- delegates every resource:action attribute
-    # to AxiamClient::can(); the server's additive-only RBAC is always authoritative.
+    # (`<resource UUID>:<action>`) to AxiamClient::can(), which asks about the application's
+    # OWN account, not the caller (use #[RequireAccess] for that); the server's decision is always authoritative.
     # MUST be tagged manually -- no auto-discovery.
     Axiam\Sdk\Symfony\AxiamVoter:
         arguments:
             $client: '@Axiam\Sdk\AxiamClient'
+            # With `$acceptPermissionTokens: true` above (off by default), also:
+            # $requests: '@request_stack'
         tags: ['security.voter']
 
     # CONTRACT.md §11 declarative authorization helpers: ONE shared enforcement

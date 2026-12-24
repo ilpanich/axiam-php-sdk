@@ -70,6 +70,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Examples: the UMA resource server now serves requests and its client can reach it; the REST,
+  gRPC and framework examples sign in as a service account; `par_login.php` read the ID token's
+  subject wrongly.
+
 - OPAQUE: reading the library's error message no longer raises a `TypeError`. A wrong password
   now raises `AuthError`, so the password fallback of an `optional` tenant runs.
 - OPAQUE: a password containing a NUL byte is now refused with `NetworkError` before the native
