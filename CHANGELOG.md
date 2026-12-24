@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   permissions, `require_role` and `require_scope` answer 403, and `axiam_user` carries the
   unexpired `permissions`. A client that opts in and builds `AxiamGate` or `AxiamVoter` itself
   passes the identity closure or the `RequestStack`.
+- A signed `exp`, `nbf` or `iat` below 0 or after the year 9999 is refused on access, ID, logout,
+  security event and DPoP proof tokens. Some such values were accepted: a huge `exp` never
+  expired, and a logout token ignored a huge `nbf`.
 
 ### Fixed
 

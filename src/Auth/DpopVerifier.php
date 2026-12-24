@@ -181,6 +181,10 @@ final class DpopVerifier
             throw new AuthError('DPoP proof signature or claims are invalid: ' . $e->getMessage());
         }
 
+        if (!NumericDate::allInRange($claims)) {
+            throw new AuthError('DPoP proof carries a time claim outside the valid range');
+        }
+
         // Check 5 — htm.
         $htm = $claims['htm'] ?? null;
         if (!is_string($htm) || $htm !== $request->httpMethod) {

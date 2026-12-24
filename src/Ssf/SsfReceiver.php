@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Ssf;
 
+use Axiam\Sdk\Auth\NumericDate;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AxiamException;
 use Axiam\Sdk\Core\ErrorMapper;
@@ -437,6 +438,9 @@ final class SsfReceiver
         $iat = $claims->iat ?? null;
         if (!is_int($iat) && !is_float($iat)) {
             throw new SetVerificationError(SetFailureReason::InvalidRequest, 'no numeric iat');
+        }
+        if (!NumericDate::allInRange((array) $claims)) {
+            throw new SetVerificationError(SetFailureReason::InvalidRequest, 'a time claim is outside the valid range');
         }
         $subId = $claims->sub_id ?? null;
         if (!$subId instanceof \stdClass) {

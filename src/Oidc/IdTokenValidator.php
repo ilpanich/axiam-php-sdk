@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Oidc;
 
+use Axiam\Sdk\Auth\NumericDate;
 use Axiam\Sdk\Core\AuthError;
 
 /**
@@ -123,6 +124,10 @@ final class IdTokenValidator
         // honored when present; all within $skew seconds. `exp` is treated as REQUIRED:
         // a token with no expiry could never satisfy "exp must be in the future", so its
         // absence is an expiry failure rather than a free pass.
+        if (!NumericDate::allInRange($claims)) {
+            throw self::failure(self::REASON_TOKEN_EXPIRED, 'a time claim is outside the valid range');
+        }
+
         $exp = $claims['exp'] ?? null;
         if (!is_int($exp) && !is_float($exp)) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'exp claim is missing or not a number');

@@ -458,7 +458,7 @@ final class JwksVerifier
             return null;
         }
 
-        if (!$this->applyClaimPolicy($claims, $expectedTenantId)) {
+        if (!NumericDate::allInRange($claims) || !$this->applyClaimPolicy($claims, $expectedTenantId)) {
             return null;
         }
 
@@ -855,7 +855,12 @@ final class JwksVerifier
             JWT::$leeway = $originalLeeway;
         }
 
-        return (array) $decoded;
+        $claims = (array) $decoded;
+        if (!NumericDate::allInRange($claims)) {
+            throw new AuthError('id_token carries a time claim outside the valid range', reason: 'token_expired');
+        }
+
+        return $claims;
     }
 
     /**
