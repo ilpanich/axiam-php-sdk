@@ -1593,4 +1593,36 @@ final class SessionMatrixTest extends TestCase
         self::assertSame('Bearer ' . self::token('b'), $this->sentTo(self::LOGOUT)[0]->getHeaderLine('Authorization'));
         self::assertSignedOut($client);
     }
+
+    // -- a password or single-use proof is sent once (rule 1) ------------------
+
+    /** @return iterable<string, array{\Closure(AxiamClient): mixed, string}> */
+    public static function proofCalls(): iterable
+    {
+        yield 'users.update' => [static fn (AxiamClient $c) => $c->management()->users()->update(self::ORG_ID, new \Axiam\Sdk\Management\Models\UpdateUserRequest(currentPassword: new Sensitive('wrong'))), '/api/v1/users/' . self::ORG_ID];
+        yield 'users.reset_mfa' => [static fn (AxiamClient $c) => $c->management()->users()->resetMfa(self::ORG_ID, new Sensitive('wrong')), '/api/v1/users/' . self::ORG_ID . '/reset-mfa'];
+        yield 'users.delete_mfa_method' => [static fn (AxiamClient $c) => $c->management()->users()->deleteMfaMethod(self::ORG_ID, self::ORG_ID, new Sensitive('wrong')), '/api/v1/users/' . self::ORG_ID . '/mfa-methods/' . self::ORG_ID];
+        yield 'federation.oidc_callback' => [static fn (AxiamClient $c) => $c->management()->federation()->oidcCallback(\Axiam\Sdk\Management\Models\OidcCallbackRequest::fromArray(['code' => 'c', 'state' => 's', 'redirect_uri' => 'https://app.test/', 'config_id' => self::ORG_ID, 'nonce' => 'n'])), '/api/v1/federation/oidc/callback'];
+        yield 'mfaConfirm' => [static fn (AxiamClient $c) => $c->mfaConfirm('000000'), '/api/v1/auth/mfa/confirm'];
+        yield 'webauthnRegisterFinish' => [static fn (AxiamClient $c) => $c->webauthnRegisterFinish('s', 'key', '{"id":"k"}'), '/api/v1/auth/webauthn/register/finish'];
+        yield 'startProviderLink' => [static fn (AxiamClient $c) => $c->startProviderLink(self::ORG_ID, 'https://app.test/', 'wrong'), '/api/v1/users/me/federation-links/start'];
+        yield 'completeProviderLink' => [static fn (AxiamClient $c) => $c->completeProviderLink('s', 'c'), '/api/v1/users/me/federation-links/complete'];
+        yield 'unlinkProvider' => [static fn (AxiamClient $c) => $c->unlinkProvider(self::ORG_ID, 'wrong'), '/api/v1/users/me/federation-links/' . self::ORG_ID];
+    }
+
+    /** @dataProvider proofCalls */
+    public function testAPasswordOrProofIsSentOnceAndStartsNoRefresh(\Closure $call, string $path): void
+    {
+        $client = $this->signedIn();
+        $this->script[$path] = [new Response(401, [], '{"error":"invalid_credentials","message":"wrong"}')];
+
+        try {
+            $call($client);
+            self::fail('the 401 was swallowed');
+        } catch (\Axiam\Sdk\Core\AxiamException) {
+        }
+
+        self::assertCount(1, $this->sentTo($path));
+        self::assertCount(0, $this->sentTo(self::REFRESH));
+    }
 }

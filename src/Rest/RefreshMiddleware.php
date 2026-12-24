@@ -57,6 +57,11 @@ final class RefreshMiddleware
                     if ($response->getStatusCode() !== 401) {
                         return $response;
                     }
+                    // A password or a single-use proof is spent by the attempt: the caller gets
+                    // the server's answer, and nothing is refreshed for it.
+                    if (self::carriesSecretProof($request)) {
+                        return $response;
+                    }
 
                     // CONTRACT.md §6.1 rule 11 / C-12 N4.5: a device credential, or an
                     // adopted client-credentials/device-grant token, has no refresh
@@ -112,5 +117,28 @@ final class RefreshMiddleware
                 },
             );
         };
+    }
+
+    /** Body members that are a password or a proof the server accepts once. */
+    private const PROOF_MEMBERS = ['current_password', 'totp_code', 'state_token', 'setup_token'];
+
+    /** Operations whose `code` and `state` are spent by one attempt. */
+    private const PROOF_PATHS = ['/oidc/callback', '/oauth2/callback', '/federation/handoff'];
+
+    /**
+     * Whether sending this request a second time would repeat a password (and count twice
+     * toward a lockout) or a single-use proof.
+     */
+    private static function carriesSecretProof(RequestInterface $request): bool
+    {
+        $path = $request->getUri()->getPath();
+        foreach (self::PROOF_PATHS as $proofPath) {
+            if (str_ends_with($path, $proofPath)) {
+                return true;
+            }
+        }
+        $body = json_decode((string) $request->getBody(), true);
+
+        return is_array($body) && array_intersect_key($body, array_flip(self::PROOF_MEMBERS)) !== [];
     }
 }
