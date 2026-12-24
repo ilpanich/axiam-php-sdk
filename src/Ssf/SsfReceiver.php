@@ -55,6 +55,12 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class SsfReceiver
 {
+    /** How far in the future a SET's `iat` may be, for a receiver whose clock is behind. */
+    private const MAX_FUTURE_IAT_SECONDS = 300;
+
+    /** How much longer than the replay window a `jti` is recorded. */
+    private const RECORD_MARGIN_SECONDS = 2 * self::MAX_FUTURE_IAT_SECONDS;
+
     /**
      * The replay window's floor and default: seven days, the transmitter's buffer retention
      * (§32.6). A shorter window would forget a `jti` the transmitter can still re-send.
@@ -193,9 +199,11 @@ final class SsfReceiver
      * 5. the Ed25519 signature [`invalid_key`];
      * 6. `iss` equal to the configured issuer [`invalid_issuer`];
      * 7. `aud` equal to, or an array containing, the audience [`invalid_audience`];
-     * 8. no `exp`, no `sub`; a non-empty string `jti`, a numeric `iat`, an object `sub_id`;
-     *    `events` an object with exactly one member [`invalid_request`];
-     * 9. a `jti` not seen within the replay window [`replayed`] — recorded only once 1–8 passed.
+     * 8. no `exp`, no `sub`; a non-empty string `jti`, an `iat` no older than the replay window
+     *    and at most 300 s ahead, an object `sub_id`; `events` an object with exactly one member
+     *    [`invalid_request`];
+     * 9. a `jti` not seen before [`replayed`] — recorded, for the replay window plus 600 s, only
+     *    once 1–8 passed. The receiver needs a synchronized clock.
      *
      * **A SET that verifies has been recorded**: verifying it again is `replayed`. Acknowledge
      * a polled SET once you have processed it, or a re-offer reads as a replay.
@@ -443,6 +451,13 @@ final class SsfReceiver
         if (!NumericDate::allInRange((array) $claims)) {
             throw new SetVerificationError(SetFailureReason::InvalidRequest, 'a time claim is outside the valid range');
         }
+        // A SET has no `exp`, so its age is bounded here: without this a captured SET is
+        // accepted again once the store has forgotten its jti. Written as "accept only if
+        // inside" (§32.7 step 8).
+        $now = ($this->clock)();
+        if (!($iat >= $now - $this->replayWindowSeconds && $iat <= $now + self::MAX_FUTURE_IAT_SECONDS)) {
+            throw new SetVerificationError(SetFailureReason::InvalidRequest, 'iat is outside the accepted age');
+        }
         $subId = $claims->sub_id ?? null;
         if (!$subId instanceof \stdClass) {
             throw new SetVerificationError(SetFailureReason::InvalidRequest, 'no sub_id object');
@@ -462,7 +477,10 @@ final class SsfReceiver
         // failure is a NetworkError (§2, §34.2 P3), never `replayed`.
         if ($record) {
             try {
-                $seen = !$this->replayStore->checkAndRecord($jti, $this->replayWindowSeconds);
+                // Kept longer than step 8 accepts, so no boundary second is left open.
+                $keep = min($this->replayWindowSeconds, PHP_INT_MAX - self::RECORD_MARGIN_SECONDS)
+                    + self::RECORD_MARGIN_SECONDS;
+                $seen = !$this->replayStore->checkAndRecord($jti, $keep);
             } catch (AxiamException $e) {
                 $this->storeFailed = true;
                 throw $e;

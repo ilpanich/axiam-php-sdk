@@ -13,7 +13,8 @@ namespace Axiam\Sdk\Ssf;
 interface ReplayStore
 {
     /**
-     * Record `$jti` for `$windowSeconds` and return `true`, or return `false` without recording
+     * Record `$jti` for `$windowSeconds` (the receiver's replay window plus 600 seconds; keep it
+     * at least that long) and return `true`, or return `false` without recording
      * when it is already held. MUST be atomic: two concurrent calls with one `jti` must not both
      * see `true` (a shared store implements this with an atomic add, e.g. Redis `SET NX EX`).
      *

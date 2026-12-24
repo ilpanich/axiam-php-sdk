@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UMA permission tokens (RPT) are refused.** A token with a `permissions` claim gets 401. A
   resource server that takes them sets `acceptPermissionTokens: true`
   (`axiam.accept_permission_tokens` / `AXIAM_ACCEPT_PERMISSION_TOKENS`).
+- **A security event token has a maximum age.** `verifySet()` and `poll()` refuse an `iat` older
+  than the replay window (seven days by default) or more than 300 seconds ahead, so a receiver
+  needs a synchronized clock. A `ReplayStore` is now asked to keep a `jti` for the window plus
+  600 seconds. The in-memory store forgets on restart and is not shared: use a persistent, shared
+  store if you act on `session-revoked` or `credential-change`.
 
 ### Security
 
@@ -31,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A signed `exp`, `nbf` or `iat` below 0 or after the year 9999 is refused on access, ID, logout,
   security event and DPoP proof tokens. Some such values were accepted: a huge `exp` never
   expired, and a logout token ignored a huge `nbf`.
+- A captured security event token can no longer be replayed after the replay window ended.
 - JWKS keys: the accepted algorithms are fixed by the SDK (`EdDSA`, Ed25519 only). A key whose
   `alg` says anything else, `""` and `null` included, now verifies no security event token either.
 
