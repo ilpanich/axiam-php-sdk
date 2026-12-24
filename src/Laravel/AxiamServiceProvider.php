@@ -244,9 +244,19 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
             if (class_exists(\Illuminate\Support\Facades\Gate::class)) {
                 \Illuminate\Support\Facades\Gate::define(
                     'axiam',
-                    fn (?object $user, ?string $resource = null, ?string $action = null): bool
-                        => $resource !== null && $action !== null
-                            && $this->app->make(AxiamGate::class)->allows($resource, $action),
+                    function (?object $user, ?string $resource = null, ?string $action = null): bool {
+                        if ($resource === null || $action === null) {
+                            return false;
+                        }
+                        $gate = $this->app->make(AxiamGate::class);
+                        // The Gate's own default user: a different `$user` was named by the
+                        // caller (`Gate::forUser`, `$bob->can`), and is not answered for.
+                        $signedIn = $this->app->bound('auth')
+                            ? ($this->app->make('auth')->userResolver())()
+                            : null;
+
+                        return $gate->isRequestUser($user, $signedIn) && $gate->allows($resource, $action);
+                    },
                 );
             }
         }

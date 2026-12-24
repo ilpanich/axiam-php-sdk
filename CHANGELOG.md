@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 
+- **The gate and the voter refuse a question about another user.** `Gate::forUser($bob)`,
+  `$bob->can('axiam', ...)` and Symfony's `isGrantedForUser($bob, ...)` are refused without a
+  call; they answered with the signed-in user's decision. The application's own Laravel or
+  Symfony user still gets answers. A hand-built `AxiamVoter` in an application with its own
+  Symfony login needs `$tokens: '@security.token_storage'` (`AxiamBundle` supplies it to a
+  declared one), or every check for that login is denied.
+
 - **`AxiamGate` (`can:axiam`) and `AxiamVoter` now check the signed-in user.** They asked whether
   the application's own account may act, so a user without the permission passed when that account
   had it; that access is now refused, as is a request with no signed-in user. **Give the

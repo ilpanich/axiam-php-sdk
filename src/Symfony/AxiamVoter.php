@@ -21,6 +21,11 @@ if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::cla
      * own account. That account makes the request, so its role must grant `authz:check_as`.
      * The server (default-deny, deny-override) is the authoritative decision-maker.
      *
+     * It answers about that user only. Asked about another named user
+     * (`isGrantedForUser()`, or a token that is not the current one and holds somebody else),
+     * it denies without a call. A token's user is the request's own when its identifier is the
+     * AXIAM user id or that of the current token's user.
+     *
      * `supports()` matches any `resource:action`-shaped attribute (e.g.
      * `is_granted('documents:read')` / `#[IsGranted('documents:read')]`); Symfony's own
      * `AccessDeniedException` (thrown by `denyAccessUnlessGranted()`/`#[IsGranted]` on a
@@ -40,12 +45,18 @@ if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::cla
          * @param \Symfony\Component\HttpFoundation\RequestStack|null $requests Where the
          *        signed-in user is read from. Required: {@see AxiamBundle} supplies it to a
          *        declared voter.
+         * @param \Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface|null $tokens
+         *        Where the application's current token is read from, to tell the request's own
+         *        Symfony user from another one. {@see AxiamBundle} supplies it to a declared
+         *        voter. Without it, only a token with no user, or with a user whose identifier
+         *        is the AXIAM user id, is answered.
          *
          * @throws ValidationError When `$requests` is null.
          */
         public function __construct(
             private readonly AxiamClient $client,
             private readonly ?\Symfony\Component\HttpFoundation\RequestStack $requests = null,
+            private readonly ?\Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface $tokens = null,
         ) {
             if ($requests === null) {
                 throw new ValidationError(
@@ -74,8 +85,27 @@ if (class_exists(\Symfony\Component\Security\Core\Authorization\Voter\Voter::cla
             $userId = IdentityClaims::userId($user);
 
             return $userId !== null
+                && $this->isAboutRequestUser($token, $userId)
                 && IdentityClaims::permits((array) $user, $action, $resource)
                 && $this->client->checkAccess($action, $resource, null, $userId);
+        }
+
+        /** Whether `$token` asks about the request's own user, whose AXIAM id is `$userId`. */
+        private function isAboutRequestUser(
+            \Symfony\Component\Security\Core\Authentication\Token\TokenInterface $token,
+            string $userId,
+        ): bool {
+            $asked = $token->getUser();
+            if ($asked === null) {
+                return true; // nobody is named
+            }
+            $current = $this->tokens?->getToken();
+            if ($token === $current) {
+                return true;
+            }
+            $identifier = $asked->getUserIdentifier();
+
+            return $identifier === $userId || $identifier === $current?->getUser()?->getUserIdentifier();
         }
     }
 }

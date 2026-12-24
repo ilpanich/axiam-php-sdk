@@ -17,25 +17,26 @@ if (class_exists(\Symfony\Component\HttpKernel\Bundle\Bundle::class)) {
     /**
      * The Symfony bundle bootstrap. It has no container extension: the services are declared in
      * the application's own `config/services.yaml` (Pitfall 5). The one thing it does is give a
-     * declared {@see AxiamVoter} the `request_stack`, where the voter reads the signed-in user.
+     * declared {@see AxiamVoter} the `request_stack`, where the voter reads the signed-in user,
+     * and `security.token_storage` when the application has SecurityBundle.
      */
     final class AxiamBundle extends \Symfony\Component\HttpKernel\Bundle\Bundle
     {
         public function build(\Symfony\Component\DependencyInjection\ContainerBuilder $container): void
         {
             $container->addCompilerPass(new class implements \Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface {
-                /** Sets `$requests` on every declared voter that states none. */
+                /** Sets `$requests` and `$tokens` on every declared voter that states none. */
                 public function process(\Symfony\Component\DependencyInjection\ContainerBuilder $container): void
                 {
-                    if (!$container->has('request_stack')) {
-                        return;
-                    }
                     foreach ($container->getDefinitions() as $definition) {
                         $arguments = $definition->getArguments();
-                        if ($definition->getClass() === AxiamVoter::class
-                            && !isset($arguments['$requests']) && !isset($arguments[1])
-                        ) {
-                            $definition->setArgument('$requests', new \Symfony\Component\DependencyInjection\Reference('request_stack'));
+                        if ($definition->getClass() !== AxiamVoter::class) {
+                            continue;
+                        }
+                        foreach ([1 => ['$requests', 'request_stack'], 2 => ['$tokens', 'security.token_storage']] as $position => [$name, $service]) {
+                            if ($container->has($service) && !isset($arguments[$name]) && !isset($arguments[$position])) {
+                                $definition->setArgument($name, new \Symfony\Component\DependencyInjection\Reference($service));
+                            }
                         }
                     }
                 }

@@ -52,6 +52,8 @@ services:
         arguments:
             $client: '@Axiam\Sdk\AxiamClient'
             $requests: '@request_stack'
+            # Tells the request's own Symfony user from another one (isGrantedForUser()).
+            $tokens: '@security.token_storage'
         tags: ['security.voter']
 
     # CONTRACT.md §11 declarative authorization helpers: ONE shared enforcement

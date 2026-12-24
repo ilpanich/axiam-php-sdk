@@ -51,6 +51,7 @@ out of scope for this phase. Without a published Flex recipe, a Symfony applicat
            arguments:
                $client: '@Axiam\Sdk\AxiamClient'
                $requests: '@request_stack'
+               $tokens: '@security.token_storage'
            tags: ['security.voter']
    ```
 
@@ -92,7 +93,8 @@ experience than the Laravel bridge, not a lesser-quality one.
   `<resource UUID>:<action>`. The server (default-deny, deny-override) is
   ALWAYS the authoritative decision-maker. A denied vote becomes Symfony's own
   `AccessDeniedException`, which Symfony's `AccessDeniedHandlerInterface` converts to a
-  `403` response — this voter never builds an HTTP response itself.
+  `403` response — this voter never builds an HTTP response itself. It answers about the
+  signed-in user only: `isGrantedForUser($someoneElse, ...)` is denied without a call.
 
 ## Both halves of SC#4 in one controller
 

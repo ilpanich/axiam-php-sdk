@@ -16,6 +16,9 @@ use Symfony\Component\HttpFoundation\JsonResponse;
  * account makes the request, so its role must grant `authz:check_as`. The server
  * (default-deny, deny-override) is the authoritative decision-maker.
  *
+ * It answers about that user only: the `axiam` ability refuses a question about another named
+ * user ({@see self::isRequestUser()}).
+ *
  * Zero Illuminate references. {@see AxiamServiceProvider} wires this class into the
  * `Gate::define('axiam', ...)` ability; {@see self::authorize()} can also be called directly.
  */
@@ -36,6 +39,42 @@ final class AxiamGate
                 . "returning the request's axiam_user",
             );
         }
+    }
+
+    /**
+     * Whether a question the Laravel Gate asks about `$asked` is one about this request's own
+     * user (§11.2 rule 13). `Gate::forUser($bob)` and `$bob->can(...)` ask about Bob, and the
+     * answer for the request's user is not an answer about Bob.
+     *
+     * It is the request's own user when `$asked` is `null` (no Laravel user is signed in) or
+     * `$signedIn` itself, when it is the same kind of user with the same
+     * `getAuthIdentifier()` as `$signedIn`, or when that identifier is the AXIAM user id.
+     *
+     * @param object|null $asked    The user the Gate hands the ability.
+     * @param object|null $signedIn The application's own current Laravel user, if any.
+     */
+    public function isRequestUser(?object $asked, ?object $signedIn): bool
+    {
+        if ($asked === null || $asked === $signedIn) {
+            return true;
+        }
+        $id = self::authIdentifier($asked);
+        if ($id === null) {
+            return false;
+        }
+        if ($signedIn !== null && $signedIn::class === $asked::class && self::authIdentifier($signedIn) === $id) {
+            return true;
+        }
+
+        return $id === IdentityClaims::userId($this->identity === null ? null : ($this->identity)());
+    }
+
+    /** A Laravel user's identifier as a string; `null` for an object that has none. */
+    private static function authIdentifier(object $user): ?string
+    {
+        $id = method_exists($user, 'getAuthIdentifier') ? $user->getAuthIdentifier() : null;
+
+        return is_int($id) || (is_string($id) && $id !== '') ? (string) $id : null;
     }
 
     /**

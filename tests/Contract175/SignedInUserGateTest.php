@@ -129,4 +129,21 @@ final class SignedInUserGateTest extends TestCase
 
         self::assertInstanceOf(AxiamVoter::class, $container->get(AxiamVoter::class));
     }
+
+    public function testTheBundleGivesADeclaredVoterTheTokenStorageWhenThereIsOne(): void
+    {
+        $container = new ContainerBuilder();
+        $container->register('request_stack', RequestStack::class);
+        $container->register('security.token_storage', \Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage::class);
+        $voter = $container->register(AxiamVoter::class, AxiamVoter::class);
+
+        (new AxiamBundle())->build($container);
+        foreach ($container->getCompilerPassConfig()->getBeforeOptimizationPasses() as $pass) {
+            if (str_contains($pass::class, '@anonymous')) {
+                $pass->process($container);
+            }
+        }
+
+        self::assertSame('security.token_storage', (string) $voter->getArgument('$tokens'));
+    }
 }
