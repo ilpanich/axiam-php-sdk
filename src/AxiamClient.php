@@ -3240,6 +3240,24 @@ final class AxiamClient
     }
 
 
+    /**
+     * A `POST` of an account operation that needs the session and spends nothing: a `401` is
+     * answered with one refresh and one replay (§9). Never for a request that carries a password
+     * or a single-use proof.
+     */
+    private function postRefreshing(string $path, string $json): ResponseInterface
+    {
+        try {
+            return $this->authzHttp->post($path, [
+                'body' => $json,
+                'headers' => ['Content-Type' => 'application/json'],
+                'http_errors' => false,
+            ]);
+        } catch (GuzzleException $e) {
+            throw NetworkError::fromException($e, $path . ' failed');
+        }
+    }
+
     // ------------------------------------------------------------------
     // §25 Account lifecycle and MFA enrolment
     // ------------------------------------------------------------------
@@ -3258,7 +3276,7 @@ final class AxiamClient
         $this->requireNotSignedOut('mfaEnroll');
 
         return $this->readMfaEnrollment(
-            $this->postAllowingErrorStatus(self::MFA_ENROLL_PATH, []),
+            $this->postRefreshing(self::MFA_ENROLL_PATH, '[]'),
             'mfaEnroll',
         );
     }
@@ -3413,8 +3431,9 @@ final class AxiamClient
 
     /**
      * The one request path of the §38 operations: the shared cookie-jar client (so the binding
-     * cookie is stored on start and sent on complete), exactly one attempt, no refresh, and every
-     * non-2xx mapped once through the §27 mapper (§38.2). The context string names the
+     * cookie is stored on start and sent on complete) and every non-2xx mapped once through the
+     * §27 mapper (§38.2). The read is refreshed and replayed once on a `401` (§9); the three
+     * writes are sent exactly once. The context string names the
      * operation only — never a request field.
      *
      * @param array<string,mixed>|null $body
@@ -3428,7 +3447,8 @@ final class AxiamClient
         }
 
         try {
-            $http = $this->plainHttp->request($method, $path, $options);
+            $client = $method === 'GET' ? $this->authzHttp : $this->plainHttp;
+            $http = $client->request($method, $path, $options);
         } catch (GuzzleException $e) {
             throw NetworkError::fromException($e, $operation . ' failed');
         }
@@ -3582,7 +3602,10 @@ final class AxiamClient
 
         // The empty object, exactly as `mfaEnroll` sends: the server takes the address off
         // the caller's own record, and §25.6 asks for a request carrying NO address field.
-        $this->postExpectingNoContent(self::RESEND_OWN_VERIFICATION_PATH, [], 'resendOwnVerification');
+        $http = $this->postRefreshing(self::RESEND_OWN_VERIFICATION_PATH, '[]');
+        if ($http->getStatusCode() < 200 || $http->getStatusCode() >= 300) {
+            throw ErrorMapper::fromResponse($http, 'resendOwnVerification failed');
+        }
     }
 
     /**
@@ -3938,7 +3961,9 @@ final class AxiamClient
     {
         $http = $withoutSessionCredentials
             ? $this->postWithoutSessionCredentials($path, $body)
-            : $this->postRawJson($path, $body);
+            : ($path === self::WEBAUTHN_REGISTER_START_PATH
+                ? $this->postRefreshing($path, $body)
+                : $this->postRawJson($path, $body));
         if ($http->getStatusCode() !== 200) {
             throw ErrorMapper::fromResponse($http, 'webauthn start failed');
         }

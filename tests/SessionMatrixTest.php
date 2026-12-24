@@ -371,9 +371,6 @@ final class SessionMatrixTest extends TestCase
     /** @dataProvider authenticatedCalls */
     public function testRow05NoReplayAfterALoginBetweenTheRefreshAndTheReplay(\Closure $call, string $path): void
     {
-        if ($path === '/api/v1/auth/mfa/enroll') {
-            self::markTestSkipped('account calls are never refreshed or replayed');
-        }
         $client = $this->signedIn();
         $this->hold[self::REFRESH] = 1;
         $this->script[$path] = [new Response(401)];
@@ -1372,9 +1369,6 @@ final class SessionMatrixTest extends TestCase
     /** @dataProvider authenticatedCalls */
     public function testALate401ForAnEarlierTokenIsReplayedWithoutASecondRefresh(\Closure $call, string $path): void
     {
-        if ($path === '/api/v1/auth/mfa/enroll') {
-            self::markTestSkipped('account calls are never refreshed or replayed');
-        }
         $client = $this->signedIn();
         $this->script[self::REFRESH] = [self::session('a2')];
         $this->hold[$path] = 2;
@@ -1624,5 +1618,32 @@ final class SessionMatrixTest extends TestCase
 
         self::assertCount(1, $this->sentTo($path));
         self::assertCount(0, $this->sentTo(self::REFRESH));
+    }
+
+    // -- account operations refresh and replay once (rule 5) -------------------
+
+    /** @return iterable<string, array{\Closure(AxiamClient): mixed, string, Response}> */
+    public static function replayedAccountCalls(): iterable
+    {
+        $ok = new Response(200, [], '{"totp_uri":"otpauth://x","secret_base32":"s","secret":"s","state_token":"s","challenge":{},"options":{},"links":[],"providers":[]}');
+        yield 'mfaEnroll' => [static fn (AxiamClient $c) => $c->mfaEnroll(), '/api/v1/auth/mfa/enroll', $ok];
+        yield 'resendOwnVerification' => [static fn (AxiamClient $c) => $c->resendOwnVerification(), 'RESEND_OWN_VERIFICATION_PATH', new Response(204)];
+        yield 'webauthnRegisterStart' => [static fn (AxiamClient $c) => $c->webauthnRegisterStart(), '/api/v1/auth/webauthn/register/start', $ok];
+        yield 'listMyProviderLinks' => [static fn (AxiamClient $c) => $c->listMyProviderLinks(), '/api/v1/users/me/federation-links', $ok];
+    }
+
+    /** @dataProvider replayedAccountCalls */
+    public function testAnAccountCallIsRefreshedAndReplayedOnce(\Closure $call, string $path, Response $ok): void
+    {
+        if ($path[0] !== '/') {
+            $path = (string) (new \ReflectionClassConstant(AxiamClient::class, $path))->getValue();
+        }
+        $client = $this->signedIn();
+        $this->script[$path] = [new Response(401), $ok];
+
+        $call($client);
+
+        self::assertCount(2, $this->sentTo($path));
+        self::assertCount(1, $this->sentTo(self::REFRESH));
     }
 }
