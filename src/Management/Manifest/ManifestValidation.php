@@ -23,6 +23,7 @@ final class ManifestValidation
     public static function assertValid(ManagementManifest $manifest): void
     {
         $keys = self::assertUniqueKeys($manifest);
+        self::assertUniqueNaturalNames($manifest);
         self::assertNoDanglingReferences($manifest, $keys);
         self::assertNoCycles($manifest);
         self::assertNoInvalidBindings($manifest);
@@ -121,6 +122,34 @@ final class ManifestValidation
     }
 
     /**
+     * Two specs of one kind with one natural name describe one server object twice, and each
+     * would remove the assignments the other lists (CONTRACT.md §27.6.1 item 4).
+     *
+     * @throws ManifestException naming the natural name and both keys.
+     */
+    private static function assertUniqueNaturalNames(ManagementManifest $manifest): void
+    {
+        $seen = [];
+        foreach ($manifest->entities as $entity) {
+            if (!in_array($entity->kind, [ManifestKind::Role, ManifestKind::Group, ManifestKind::ServiceAccount], true)) {
+                continue;
+            }
+            $first = $seen[$entity->kind->value][$entity->name] ?? null;
+            if ($first !== null) {
+                throw new ManifestException(sprintf(
+                    'manifest declares two %s entries named "%s", keys "%s" and "%s"; they are one object '
+                    . 'on the server',
+                    $entity->kind->value,
+                    $entity->name,
+                    $first,
+                    $entity->key,
+                ));
+            }
+            $seen[$entity->kind->value][$entity->name] = $entity->key;
+        }
+    }
+
+    /**
      * Every `depends` entry must name an entity the manifest actually declares — OF THE
      * RIGHT KIND (CONTRACT 1.52 N6.6, C-12: "references resolve by kind"). A resource's
      * `parent` must be another Resource; a role binding's `role`/`resource` must be a
@@ -196,6 +225,13 @@ final class ManifestValidation
             }
         }
 
+        $resourceNames = [];
+        foreach ($manifest->entities as $entity) {
+            if ($entity->kind === ManifestKind::Resource) {
+                $resourceNames[$entity->key] = $entity->name;
+            }
+        }
+
         foreach ($manifest->entities as $entity) {
             if ($entity->kind !== ManifestKind::Group && $entity->kind !== ManifestKind::ServiceAccount) {
                 continue;
@@ -205,7 +241,11 @@ final class ManifestValidation
             $bindings = $entity->fields['roles'] ?? [];
             $seen = [];
             foreach ($bindings as $binding) {
-                $scope = (string) json_encode([$binding->role, $binding->resource]);
+                // By the resource's name: two keys with one name are one server resource.
+                $resource = $binding->resource === null
+                    ? null
+                    : ($resourceNames[$binding->resource] ?? $binding->resource);
+                $scope = (string) json_encode([$binding->role, $resource]);
                 if (isset($seen[$scope])) {
                     throw new ManifestException(sprintf(
                         '%s "%s" binds role "%s" %s more than once; a subject holds a role once '

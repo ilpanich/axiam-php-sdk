@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 
+- A manifest with two roles, groups or service accounts of one `name` under different keys,
+  or one that binds a role on two resource keys of one name, is refused before any request.
+
 - A client whose `tenant` is a UUID uses it as the `tenant_id` of `/oauth2/*` calls when no
   `oidcTenantId` is set (the code exchange after "Login with AXIAM" failed without it).
 
