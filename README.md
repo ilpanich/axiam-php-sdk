@@ -618,7 +618,9 @@ is refused locally with a `ValidationError`. A client that must sign CIBA reques
     keyed on `(subject, role)`: a changed resource or `inherit` is an `Update`, done as
     unassign then assign, with the server binding's `tenant_scope` carried across and
     the previous binding restored (reported via `BindingRebindFailed`) if the
-    re-assignment fails. One role bound twice to a subject, or a role bound with
+    re-assignment fails. If the process ends between those two calls, the subject holds
+    neither binding until the next `apply()`; while a role carrying a deny is missing, the
+    subject's access is wider than before. One role bound twice to a subject, or a role bound with
     `inherit: false` when **that same manifest** declares the role `isGlobal: true`, is
     refused while the manifest is built — zero wire calls. A global role is refused only
     when its own `->role(..., isGlobal: true)` declaration is in this manifest; a
@@ -974,7 +976,7 @@ try {
 } catch (AuthError $e) {
     // $e->getReason() is one of the §12.4 codes (invalid_alg, unknown_kid,
     // invalid_signature, invalid_issuer, invalid_audience, token_expired,
-    // nonce_mismatch) when this was an ID-token validation failure, or an
+    // nonce_mismatch, id_token_missing) when this was an ID-token validation failure, or an
     // Axiam\Sdk\Core\OAuthProtocolError (an AuthError sub-type — existing
     // catch(AuthError) blocks keep working) carrying ->error/->errorDescription.
 }
