@@ -626,7 +626,8 @@ is refused locally with a `ValidationError`. A client that must sign CIBA reques
     when its own `->role(..., isGlobal: true)` declaration is in this manifest; a
     binding naming a role this manifest never declares as global (because it declares
     it without that flag, or does not declare the role at all) is sent as-is and the
-    server's `400` is the answer.
+    server's `400` is the answer. A `404` on an unassign means the assignment is already gone:
+    `apply()` counts it as removed (a direct `unassignFrom*()` call still throws `NotFoundError`).
   - **`service_accounts`** — `ServiceAccountSpec { key, name, description?, roles? }`,
     reconciled by `name` (the server does not enforce it unique, so an ambiguous match
     fails `plan()` before any write). `description` is the only field an `Update`

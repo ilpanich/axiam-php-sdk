@@ -7,6 +7,7 @@ namespace Axiam\Sdk\Management\Manifest;
 use Axiam\Sdk\Management\ConflictError;
 use Axiam\Sdk\Management\ManagementApi;
 use Axiam\Sdk\Management\Models;
+use Axiam\Sdk\Management\NotFoundError;
 use Axiam\Sdk\Management\Page;
 use Axiam\Sdk\Management\PageRequest;
 use Axiam\Sdk\Management\ValidationError;
@@ -860,7 +861,7 @@ final class ManifestApi
         $roleId = $this->resolveId($ids, ManifestKind::Role, $binding->role);
 
         if ($change->action === ChangeAction::Remove) {
-            $this->unassignRole($kind, $roleId, $subjectId, $binding->resourceId);
+            $this->unassignIfHeld($kind, $roleId, $subjectId, $binding->resourceId);
 
             return;
         }
@@ -904,10 +905,13 @@ final class ManifestApi
     ): void {
         $previousInherit = $previous->inherit ?? true;
 
-        $this->unassignRole($kind, $roleId, $subjectId, $previous->resourceId);
+        $removed = $this->unassignIfHeld($kind, $roleId, $subjectId, $previous->resourceId);
         try {
             $this->assignRole($kind, $roleId, $subjectId, $resourceId, $inherit, $previous->tenantScope);
         } catch (\Throwable $assignFailure) {
+            if (!$removed) {
+                throw $assignFailure; // this run removed nothing: nothing to restore
+            }
             try {
                 $this->assignRole(
                     $kind,
@@ -959,6 +963,24 @@ final class ManifestApi
             resourceId: $resourceId,
             tenantScope: $tenantScope,
         ));
+    }
+
+    /**
+     * Unassign for `apply` (contract 1.75, S2-R6). A `404` says the subject no longer holds
+     * what the plan wanted gone, so it counts as done and yields `false`; every other error
+     * propagates. The `404` body carries only `not_found` and a message, so an unknown role
+     * or subject is not told apart from an assignment already removed: either way nothing is
+     * left to remove.
+     */
+    private function unassignIfHeld(ManifestKind $kind, string $roleId, string $subjectId, ?string $resourceId): bool
+    {
+        try {
+            $this->unassignRole($kind, $roleId, $subjectId, $resourceId);
+        } catch (NotFoundError) {
+            return false;
+        }
+
+        return true;
     }
 
     /** `roles.unassign_from_*`. The resource names WHICH assignment: `null` removes the tenant-wide one. */

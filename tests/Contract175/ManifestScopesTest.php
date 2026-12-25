@@ -12,6 +12,8 @@ use Axiam\Sdk\Management\Manifest\ManifestApi;
 use Axiam\Sdk\Management\Manifest\ManifestException;
 use Axiam\Sdk\Management\Manifest\PlannedChange;
 use Axiam\Sdk\Management\Manifest\RoleBinding;
+use Axiam\Sdk\Management\NotFoundError;
+use Axiam\Sdk\Management\ValidationError;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
@@ -42,6 +44,9 @@ final class ManifestScopesTest extends TestCase
     private ?string $refuse = null;
 
     private int $refuseStatus = 400;
+
+    /** Answers every unassign with this status (S2-R6). */
+    private ?int $unassignStatus = null;
 
     /** @return iterable<string, array{string}> */
     public static function subjects(): iterable
@@ -104,6 +109,18 @@ final class ManifestScopesTest extends TestCase
             $write = "{$verb} {$names[$m[1]]} " . self::letter($resource);
             if ($this->refuse === $write) {
                 return self::json(['message' => 'refused'], $this->refuseStatus);
+            }
+            if ($method === 'DELETE' && $this->unassignStatus !== null) {
+                $this->writes[] = $write;
+                if ($this->unassignStatus === 404) {
+                    // Somebody else removed it since the plan.
+                    $this->held = array_values(array_filter(
+                        $this->held,
+                        static fn (array $h): bool => $h['role'] !== $m[1] || $h['resource'] !== $resource,
+                    ));
+                }
+
+                return self::json(['error' => 'not_found'], $this->unassignStatus);
             }
             $this->writes[] = $write;
             if ($method === 'DELETE') {
@@ -343,5 +360,80 @@ final class ManifestScopesTest extends TestCase
         self::assertInstanceOf(ConflictError::class, $report->failure);
         self::assertStringContainsString('1.75', $report->failure->getMessage());
         self::assertSame([], $this->writes);
+    }
+
+    // S2-R6: a 1.75 server answers 404 to an unassign that removed nothing.
+
+    /** @dataProvider subjects */
+    public function testA404OnARemoveCountsAsDoneAndTheRunGoesOn(string $kind): void
+    {
+        $this->seed($kind);
+        $this->hold(self::A);
+        $this->hold(self::B);
+        $this->hold(null);
+        $this->unassignStatus = 404;
+
+        self::complete($this->api()->apply(self::manifest($kind, [RoleBinding::at('editor', 'b')])));
+
+        self::assertSame(['unassign editor -', 'unassign editor A'], $this->writes);
+    }
+
+    /** @dataProvider subjects */
+    public function testAnUpdateGoesOnToTheAssignAfterA404(string $kind): void
+    {
+        $this->seed($kind);
+        $this->hold(self::A);
+        $this->unassignStatus = 404;
+
+        self::complete($this->api()->apply(self::manifest($kind, [RoleBinding::atOnly('editor', 'a')])));
+
+        self::assertSame(['unassign editor A', 'assign editor A'], $this->writes);
+    }
+
+    /** @dataProvider subjects */
+    public function testAfterA404AFailedAssignRestoresNothing(string $kind): void
+    {
+        $this->seed($kind);
+        $this->hold(self::A);
+        $this->unassignStatus = 404;
+        $this->refuse = 'assign editor A';
+
+        $report = $this->api()->apply(self::manifest($kind, [RoleBinding::atOnly('editor', 'a')]));
+
+        self::assertFalse($report->isComplete());
+        // The assign's own refusal, not the 404, and not a rebind with a restore.
+        self::assertInstanceOf(ValidationError::class, $report->failure);
+        self::assertSame(['unassign editor A'], $this->writes, 'no restore succeeded');
+        self::assertSame([], $this->held);
+    }
+
+    /** @dataProvider subjects */
+    public function testAnotherErrorOnAnUnassignIsStillReported(string $kind): void
+    {
+        $this->seed($kind);
+        $this->hold(self::A);
+        $this->unassignStatus = 500;
+
+        $report = $this->api()->apply(self::manifest($kind, [RoleBinding::atOnly('editor', 'a')]));
+
+        self::assertFalse($report->isComplete());
+        self::assertSame(['unassign editor A'], $this->writes);
+    }
+
+    public function testADirectUnassignStillThrowsNotFound(): void
+    {
+        $this->unassignStatus = 404;
+        $client = new AxiamClient(
+            'https://axiam.test',
+            'acme',
+            orgId: self::TENANT,
+            oidcTenantId: self::TENANT,
+            transportHandler: fn (RequestInterface $request) => Create::promiseFor($this->serve($request)),
+            retryEnabled: false,
+        );
+        $client->login('admin@axiam.test', 'pw');
+
+        $this->expectException(NotFoundError::class);
+        $client->management()->roles()->unassignFromGroup(self::EDITOR, self::SUBJECT, self::A);
     }
 }
