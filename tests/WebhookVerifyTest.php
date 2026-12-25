@@ -56,7 +56,8 @@ final class WebhookVerifyTest extends TestCase
         self::assertSame($timestamp, $event->timestamp);
         self::assertSame(self::BODY, $event->body);
         self::assertSame('user.created', $event->eventType);
-        self::assertSame('01JQ0000000000000000000000', $event->deliveryId);
+        // Contract 1.75: the body's `id` is not the delivery id, and `v1` signs no delivery id.
+        self::assertNull($event->deliveryId);
     }
 
     public function testCrossSdkPinVectorComputedFromSpecIsAccepted(): void

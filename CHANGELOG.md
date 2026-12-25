@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security: webhook signature v2 (CONTRACT §13, contract 1.75)
+
+- `AxiamWebhooks::verify()` takes `deliveryId` and `eventType` (the `X-Axiam-Delivery` and
+  `X-Axiam-Event` headers) and checks the `v2` signature, which covers both. With a `v2` present
+  and both given, a wrong `v2` is refused whatever `v1` says.
+- New parameter `requireV2` (off by default) and new `WebhookEvent::$signatureVersion`. A header
+  with only `v2` is accepted.
+- **Behaviour changes:** `deliveryId` is no longer the body's `id`; it is the signed header value
+  after `v2` and `null` after `v1`. After `v2`, `eventType` is the signed value. `t` must be digits
+  only, and a stale delivery is refused as stale before its signature is checked.
+- Deduplicate on webhook plus `deliveryId` from a `v2` result only, keep it at least 24 hours, mark
+  it done after the work succeeded.
+- Upgrade order: the server, then the SDK, pass the two headers, then switch `requireV2` on.
+
 ### Fixed: the reactor's dispatch budget is measured in milliseconds
 
 - A reply made within `timeout_ms` could be dropped as `deadline_passed` when a new wall-clock

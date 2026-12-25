@@ -1399,8 +1399,21 @@ enum, so an unrecognised code is surfaced verbatim and never changes `$allowed`.
 
 ## Webhook signature verification (CONTRACT.md §13)
 
-AXIAM signs every webhook delivery with a Stripe-style signed timestamp. Verify it with
-`AxiamWebhooks::verify()` before trusting a payload. An empty secret is refused:
+AXIAM signs every webhook delivery:
+
+```
+X-Axiam-Signature: t=<unix_seconds>,v1=<hex>,v2=<hex>
+v1 = HMAC-SHA256(secret, "<t>.<raw_body>")
+v2 = HMAC-SHA-512(secret, "axiam-webhook-v2\n<t>\n<X-Axiam-Delivery>\n<X-Axiam-Event>\n<raw_body>")
+```
+
+`v2` covers the delivery id and the event type; `v1` covers neither. After a secret change the
+server signs with the new and the previous secret until the grace window ends. Verify with
+`AxiamWebhooks::verify()` before trusting a payload. An empty secret is refused.
+
+Pass the `X-Axiam-Delivery` and `X-Axiam-Event` headers. When your AXIAM server is 1.75 or later,
+switch on `requireV2`: without it, somebody who captured a delivery can strip the new signature and
+replay the body for up to five minutes under another delivery id.
 
 ```php
 use Axiam\Sdk\Core\Sensitive;
@@ -1415,13 +1428,24 @@ try {
         new Sensitive($webhookSecret),
         $_SERVER['HTTP_X_AXIAM_SIGNATURE'] ?? '',
         $rawBody,
+        deliveryId: $_SERVER['HTTP_X_AXIAM_DELIVERY'] ?? null,
+        eventType: $_SERVER['HTTP_X_AXIAM_EVENT'] ?? null,
+        requireV2: true, // server 1.75 or later
     );
 } catch (WebhookVerificationException $e) {
     http_response_code(400);
     return;
 }
 
-// $event->eventType, $event->deliveryId, $event->timestamp, $event->body
+// Deduplicate on (this webhook, deliveryId), from a v2 result only.
+$key = $event->signatureVersion === 'v2' ? "orders-webhook:{$event->deliveryId}" : null;
+if ($key !== null && $seen->has($key)) {
+    return;
+}
+handle($event);
+if ($key !== null) {
+    $seen->add($key, ttlSeconds: 86400); // only after the work succeeded
+}
 ```
 
 **The raw body is mandatory.** The MAC covers the exact bytes AXIAM sent, so
@@ -1429,12 +1453,13 @@ try {
 `/` as `\/` — will fail verification even though the payload is semantically identical. In
 Laravel use `$request->getContent()`; in Symfony, `$request->getContent()`. Never re-encode.
 
-Behaviour: HMAC-SHA256 over `<timestamp>.<raw_body>`, compared in constant time
-(`hash_equals`) on the decoded bytes; a header carrying no `v1` is always a failure; the
-freshness window is two-sided and defaults to 300 seconds, so a future-dated timestamp is
-rejected just like a stale one. Multiple `v1` values are accepted to support secret
-rotation. Use the `X-Axiam-Delivery` header as an at-least-once dedup key — a retry replays
-a valid signature inside the freshness window.
+**Deduplication.** The SDK ships no store. The key is the webhook plus `deliveryId`, only from a
+result verified with `v2`; keep it at least as long as the webhook retries and never less than
+24 hours; mark it done after the work succeeded. Never key on the signature, `t` or the body. With
+a `v1` result there is no safe key. Give each webhook its own secret.
+
+Comparisons are constant-time (`hash_equals`) on the decoded bytes; a header with neither `v1` nor
+`v2` is always a failure; the freshness window is two-sided and defaults to 300 seconds.
 
 ## Reactors — AMQP extension actors (CONTRACT.md §22)
 
