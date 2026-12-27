@@ -27,11 +27,17 @@ final class ErrorMapper
         string $context = 'AXIAM API error',
     ): AxiamException {
         return match (true) {
-            $status === 401 => new AuthError(sprintf('%s: unauthenticated (HTTP 401)', $context)),
-            \in_array($status, [403, 409], true) => self::authzErrorFrom($response, sprintf('%s: forbidden (HTTP %d)', $context, $status)),
+            $status === 401 => self::withBody(new AuthError(sprintf('%s: unauthenticated (HTTP 401)', $context)), $response),
+            \in_array($status, [403, 409], true) => self::withBody(self::authzErrorFrom($response, sprintf('%s: forbidden (HTTP %d)', $context, $status)), $response),
             $response !== null => NetworkError::fromResponse($response, $context),
             default => NetworkError::fromException(new \RuntimeException(sprintf('HTTP %d', $status)), $context),
         };
+    }
+
+    /** Keeps the refused answer's `error`, `reason_code` and `message` on `$error`. */
+    private static function withBody(AuthError|AuthzError $error, ?ResponseInterface $response): AuthError|AuthzError
+    {
+        return $response === null ? $error : $error->attachErrorBody(json_decode((string) $response->getBody(), true));
     }
 
     /**

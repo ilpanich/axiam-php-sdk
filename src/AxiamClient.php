@@ -14,7 +14,10 @@ use Axiam\Sdk\Account\MfaEnrollment;
 use Axiam\Sdk\Account\PasswordResetConfirmation;
 use Axiam\Sdk\Account\PasswordResetContext;
 use Axiam\Sdk\Account\PasswordResetRequest;
+use Axiam\Sdk\Account\LinkProof;
 use Axiam\Sdk\Account\MyProviderLinks;
+use Axiam\Sdk\Account\ProviderLinkOffer;
+use Axiam\Sdk\Account\ProviderLinkStepUp;
 use Axiam\Sdk\Account\ProviderLinkResult;
 use Axiam\Sdk\Account\ProviderLinkStart;
 use Axiam\Sdk\Webauthn\WebauthnChallenge;
@@ -153,6 +156,7 @@ final class AxiamClient
     private const MFA_ENROLL_PATH = '/api/v1/auth/mfa/enroll';
     private const MFA_CONFIRM_PATH = '/api/v1/auth/mfa/confirm';
     private const FEDERATION_LINKS_PATH = '/api/v1/users/me/federation-links';
+    private const LINK_OFFER_PATH = '/api/v1/auth/federation/link-offer';
     private const MFA_SETUP_ENROLL_PATH = '/api/v1/auth/mfa/setup/enroll';
     private const MFA_SETUP_CONFIRM_PATH = '/api/v1/auth/mfa/setup/confirm';
     private const VERIFY_EMAIL_PATH = '/api/v1/auth/verify-email';
@@ -3433,6 +3437,152 @@ final class AxiamClient
             ['current_password' => $this->reveal($currentPassword)],
             'unlinkProvider',
         );
+    }
+
+    /**
+     * `POST /api/v1/users/me/federation-links/step-up/start` (contract 1.75) — a new sign-in at a
+     * provider that is already linked, to confirm a change without a password.
+     *
+     * Send the browser to `authorizeUrl` and finish with
+     * {@see self::completeProviderLinkStepUp()} on this same client: the start sets the
+     * browser-binding cookie. Sent once.
+     *
+     * @throws \Axiam\Sdk\Core\AuthzError `403`; `step_up_unavailable` says why in `getReasonCode()`
+     */
+    public function startProviderLinkStepUp(string $linkId, string $redirectUri): ProviderLinkStart
+    {
+        $this->ensureOpen();
+        $this->requireLinkSession('startProviderLinkStepUp');
+
+        return ProviderLinkStart::fromWire($this->federationLinkCall(
+            'POST',
+            self::FEDERATION_LINKS_PATH . '/step-up/start',
+            ['link_id' => $linkId, 'redirect_uri' => $redirectUri],
+            'startProviderLinkStepUp',
+        ));
+    }
+
+    /**
+     * `POST /api/v1/users/me/federation-links/step-up/complete` (contract 1.75). Returns the token
+     * to pass, as {@see LinkProof::stepUpToken()}, to one start, unlink or accept. Sent once.
+     */
+    public function completeProviderLinkStepUp(string $state, #[\SensitiveParameter] Sensitive|string $code): ProviderLinkStepUp
+    {
+        $this->ensureOpen();
+        $this->requireLinkSession('completeProviderLinkStepUp');
+
+        return ProviderLinkStepUp::fromWire($this->federationLinkCall(
+            'POST',
+            self::FEDERATION_LINKS_PATH . '/step-up/complete',
+            ['state' => $state, 'code' => $this->reveal($code)],
+            'completeProviderLinkStepUp',
+        ));
+    }
+
+    /**
+     * {@see self::startProviderLink()} with a {@see LinkProof} in place of the password
+     * (contract 1.75). Sent once.
+     */
+    public function startProviderLinkWithProof(
+        string $federationConfigId,
+        string $redirectUri,
+        LinkProof $proof,
+        #[\SensitiveParameter] Sensitive|string|null $invitationToken = null,
+    ): ProviderLinkStart {
+        $this->ensureOpen();
+        $this->requireLinkSession('startProviderLinkWithProof');
+
+        $body = ['federation_config_id' => $federationConfigId, 'redirect_uri' => $redirectUri]
+            + $proof->toBody();
+        if ($invitationToken !== null) {
+            $body['invitation_token'] = $this->reveal($invitationToken);
+        }
+
+        return ProviderLinkStart::fromWire($this->federationLinkCall(
+            'POST',
+            self::FEDERATION_LINKS_PATH . '/start',
+            $body,
+            'startProviderLinkWithProof',
+        ));
+    }
+
+    /**
+     * {@see self::unlinkProvider()} with a {@see LinkProof} in place of the password
+     * (contract 1.75). Sent once.
+     */
+    public function unlinkProviderWithProof(string $linkId, LinkProof $proof): void
+    {
+        $this->ensureOpen();
+        $this->requireLinkSession('unlinkProviderWithProof');
+        if (preg_match(self::UUID_RE, $linkId) !== 1) {
+            throw NetworkError::fromMessage('unlinkProviderWithProof: the link id is not a UUID');
+        }
+
+        $this->federationLinkCall(
+            'DELETE',
+            self::FEDERATION_LINKS_PATH . '/' . $linkId,
+            $proof->toBody(),
+            'unlinkProviderWithProof',
+        );
+    }
+
+    /**
+     * `POST /api/v1/auth/federation/link-offer` (contract 1.75, §38.3) — who the offer of a
+     * refused sign-in would link. No session is needed, but the offer works only on the client
+     * (cookie jar) of that sign-in.
+     *
+     * @throws AuthError `401`; `getReasonCode()` `link_offer_invalid` when the offer is gone
+     */
+    public function getProviderLinkOffer(#[\SensitiveParameter] Sensitive|string $offer): ProviderLinkOffer
+    {
+        $this->ensureOpen();
+
+        return ProviderLinkOffer::fromWire($this->federationLinkCall(
+            'POST',
+            self::LINK_OFFER_PATH,
+            ['offer' => $this->reveal($offer)],
+            'getProviderLinkOffer',
+        ));
+    }
+
+    /**
+     * `POST /api/v1/auth/federation/link-offer/decline` (contract 1.75) — drop the offer. Succeeds
+     * too when it is already gone. No session is needed.
+     */
+    public function declineProviderLinkOffer(#[\SensitiveParameter] Sensitive|string $offer): void
+    {
+        $this->ensureOpen();
+
+        $this->federationLinkCall(
+            'POST',
+            self::LINK_OFFER_PATH . '/decline',
+            ['offer' => $this->reveal($offer)],
+            'declineProviderLinkOffer',
+        );
+    }
+
+    /**
+     * `POST /api/v1/users/me/federation-links/offer/complete` (contract 1.75) — link the offered
+     * identity to the signed-in account.
+     *
+     * Call it after an ordinary sign-in (MFA included) on the client of the refused sign-in. Pass
+     * `$proof` when a `403` asks for it (`getReasonCode()` `current_password`, or
+     * `getErrorCode()` `step_up_required`). A `409` with `signed_in_to_another_account` leaves
+     * the offer usable. Sent once; show the person `link->externalAccount`.
+     */
+    public function acceptProviderLinkOffer(
+        #[\SensitiveParameter] Sensitive|string $offer,
+        ?LinkProof $proof = null,
+    ): ProviderLinkResult {
+        $this->ensureOpen();
+        $this->requireLinkSession('acceptProviderLinkOffer');
+
+        return ProviderLinkResult::fromWire($this->federationLinkCall(
+            'POST',
+            self::FEDERATION_LINKS_PATH . '/offer/complete',
+            ['offer' => $this->reveal($offer)] + ($proof?->toBody() ?? []),
+            'acceptProviderLinkOffer',
+        ));
     }
 
     /**

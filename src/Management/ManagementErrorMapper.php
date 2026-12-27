@@ -64,10 +64,10 @@ final class ManagementErrorMapper
                 ? $decoded['reason_code']
                 : null;
 
-            return new ConflictError(
+            return (new ConflictError(
                 self::withServerMessage(sprintf('%s: conflict (HTTP 409)', $context), $decoded),
                 $reasonCode,
-            );
+            ))->attachErrorBody($decoded);
         }
 
         if ($status === 400 || $status === 422) {
@@ -97,7 +97,8 @@ final class ManagementErrorMapper
         if ($status === 403 && $error instanceof AuthzError) {
             $message = self::withServerMessage($error->getMessage(), json_decode((string) $response->getBody(), true));
             if ($message !== $error->getMessage()) {
-                return new AuthzError($message, $error->getAction(), $error->getResourceId());
+                return (new AuthzError($message, $error->getAction(), $error->getResourceId()))
+                    ->attachErrorBody(json_decode((string) $response->getBody(), true));
             }
         }
 

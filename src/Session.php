@@ -87,6 +87,9 @@ final class Session
 
     private ?string $csrfToken = null;
 
+    /** The server's federation browser-binding cookie, over TLS and over plain http. */
+    private const FEDERATION_BINDING_COOKIES = ['__Host-axiam_fed_bind', 'axiam_fed_bind'];
+
     private readonly CookieJar $cookieJar;
 
     private ?\Closure $listener = null;
@@ -496,8 +499,16 @@ final class Session
                 'sign-in failed: the answer set no usable axiam_access cookie, so no session was opened',
             );
         }
+        // The federation browser binding is not part of the session: a sign-in between a refused
+        // provider sign-in and the accept of its link offer must not drop it (§38.3).
+        $bindings = [];
+        foreach ($this->cookieJar as $cookie) {
+            if (\in_array($cookie->getName(), self::FEDERATION_BINDING_COOKIES, true)) {
+                $bindings[] = clone $cookie;
+            }
+        }
         $this->cookieJar->clear();
-        foreach ($received as $cookie) {
+        foreach ([...$bindings, ...$received] as $cookie) {
             $this->cookieJar->setCookie($cookie);
         }
         $this->csrfToken = $csrfToken === '' ? null : $csrfToken;

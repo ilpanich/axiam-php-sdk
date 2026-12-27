@@ -19,22 +19,15 @@ final class NotFoundError extends AuthzError
 {
     /**
      * @param string      $message   Describes the missing (or invisible) object.
-     * @param string|null $errorCode The `error` member of the response body, when the body
-     *                               is a JSON object that has a string there.
+     * @param string|null $errorCode The `error` member of the response body, when the body is a
+     *                               JSON object that has a string there ({@see
+     *                               self::getErrorCode()}). AXIAM's own `404` carries
+     *                               `not_found`; a proxy's or an ingress's page carries none and
+     *                               says nothing about the object.
      */
-    public function __construct(string $message, private readonly ?string $errorCode = null)
+    public function __construct(string $message, ?string $errorCode = null)
     {
         parent::__construct($message);
-    }
-
-    /**
-     * The `error` member of the `404` body. AXIAM's own `404` carries `not_found`; a proxy's
-     * or an ingress's 404 page carries none and says nothing about the object.
-     *
-     * @return string|null `null` when the body had none.
-     */
-    public function getErrorCode(): ?string
-    {
-        return $this->errorCode;
+        $this->errorCode = $errorCode;
     }
 }

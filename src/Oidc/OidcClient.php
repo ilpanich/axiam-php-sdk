@@ -8,6 +8,7 @@ use Axiam\Sdk\Auth\JwksVerifier;
 use Axiam\Sdk\Auth\RefreshGuard;
 use Axiam\Sdk\Auth\SignIn;
 use Axiam\Sdk\Core\AuthError;
+use Axiam\Sdk\Core\AuthzError;
 use Axiam\Sdk\Core\ErrorMapper;
 use Axiam\Sdk\Core\NetworkError;
 use Axiam\Sdk\Core\OAuthProtocolError;
@@ -3284,7 +3285,21 @@ final class OidcClient
             return NetworkError::fromException($e, $context);
         }
 
-        return $oauth2 ? ErrorMapper::fromOAuth2Response($response, $context) : ErrorMapper::fromResponse($response, $context);
+        if ($oauth2) {
+            return ErrorMapper::fromOAuth2Response($response, $context);
+        }
+
+        $error = ErrorMapper::fromResponse($response, $context);
+        // §38.3: a sign-in through a provider refused because the account exists.
+        if ($error instanceof AuthzError && $response->getStatusCode() === 409) {
+            $decoded = json_decode((string) $response->getBody(), true);
+            $offer = \is_array($decoded) ? ($decoded['link_offer'] ?? null) : null;
+            if (\is_string($offer) && $offer !== '') {
+                $error->attachLinkOffer(new Sensitive($offer));
+            }
+        }
+
+        return $error;
     }
 
     /**

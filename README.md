@@ -1134,6 +1134,61 @@ The hint is emitted as `axiam_idp_hint`, once, and only when set; only emptiness
 checked, with an `\InvalidArgumentException`. An unresolvable hint is ignored by the server. There is no
 `kc_idp_hint`.
 
+## Linking a sign-in provider (CONTRACT.md §38)
+
+`listMyProviderLinks()`, `startProviderLink()`, `completeProviderLink()` and `unlinkProvider()`
+link a provider to the signed-in account with the current password. They need a console sign-in,
+and one `AxiamClient` (its one cookie jar) from start to completion.
+
+### Confirming with a provider (contract 1.75)
+
+An account without a password confirms a change with a new sign-in at a provider that is already
+linked. `listMyProviderLinks()` says which applies: `stepUp` is `password`, `provider` or
+`unavailable`, and each link says `canStepUp` (`null` from an older server: unknown).
+
+```php
+$started = $client->startProviderLinkStepUp($link->id, $callback);
+// Browser to $started->authorizeUrl; back on your callback, on the SAME client:
+$done = $client->completeProviderLinkStepUp($state, $code);
+$proof = LinkProof::stepUpToken($done->stepUpToken); // or LinkProof::password($password)
+$client->unlinkProviderWithProof($other->id, $proof);
+```
+
+`startProviderLinkWithProof()` takes the same proof. A token is good for one change. The SDK never
+starts a step-up by itself after a `403`: read `getErrorCode()` (`step_up_required`,
+`step_up_unavailable`), `getReasonCode()` and `getServerMessage()` on the `AuthzError`. Whether an
+account without a password can set one by 'forgot password' depends on its providers. Show the
+server's message, or use `firstPassword`; do not add advice of your own.
+
+### A sign-in refused because the account exists (contract 1.75, §38.3)
+
+```php
+try {
+    $client->ssoComplete($state, $code);
+} catch (AuthzError $error) {
+    $offer = $error->getLinkOffer() ?? throw $error;
+    $who = $client->getProviderLinkOffer($offer);
+    // Show $who->providerName, $who->externalName AND $who->externalAccount, and ask.
+    // Yes: an ordinary sign-in as $who->email on the same client, MFA included.
+    $login = $client->login($who->email, $password);
+    if ($login->mfaRequired) {
+        $client->verifyMfa($login->challengeToken, $totpCode);
+    }
+    $client->acceptProviderLinkOffer($offer);
+    // No: $client->declineProviderLinkOffer($offer);
+}
+```
+
+- Use **one client** throughout: the offer is bound to its cookie jar. `logout()` empties the jar
+  and with it the offer. After a `409` `signed_in_to_another_account`, sign in with the other
+  account on the same client without logging out.
+- A `403` asks for a proof: pass it as the second argument. A `401` with reason
+  `link_offer_invalid` means the offer is gone; a `401` without it is about the password or token.
+- An offer does not mean that the account has a password.
+- The SDK signs nobody in and neither accepts nor declines by itself.
+- If the provider returns the browser to your own callback page, read `axiam_link_offer` beside
+  `error=account_exists`, and only after comparing `state`.
+
 ## Device authorization grant (CONTRACT.md §14)
 
 RFC 8628 — signing in a device that cannot show a browser: a TV, a CLI, a headless

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: provider step-up, proof choice and link offers (contract 1.75, §38)
+
+Released operations are unchanged.
+
+- `startProviderLinkStepUp()`, `completeProviderLinkStepUp()` (`ProviderLinkStepUp`).
+- `LinkProof::password()` / `LinkProof::stepUpToken()`, with `startProviderLinkWithProof()` and
+  `unlinkProviderWithProof()`.
+- `getProviderLinkOffer()` (`ProviderLinkOffer`), `declineProviderLinkOffer()`,
+  `acceptProviderLinkOffer()`.
+- `AuthzError::getLinkOffer()` on a `409` of `ssoComplete()`, `ssoCompleteOauth2()` and
+  `ssoCompleteHandoff()`.
+- `AuthError` and `AuthzError` have `getErrorCode()`, `getReasonCode()` and `getServerMessage()`
+  for a refused REST call.
+- `MyProviderLinks::$stepUp` and `$firstPassword`, `LinkedProvider::$canStepUp`; all optional.
+
+### Fixed: a sign-in dropped the federation binding cookie
+
+- A sign-in replaced the whole cookie jar, the server's `axiam_fed_bind` cookie included. It is now
+  kept across a sign-in (`logout()` still drops it).
+
 ### Fixed: only AXIAM's own `404` counts as removed in a manifest `apply`
 
 - `manifest()->apply()` took any `404` on an unassign for "already gone", a proxy's or an ingress's
