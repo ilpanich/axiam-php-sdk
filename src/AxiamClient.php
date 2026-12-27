@@ -3056,11 +3056,23 @@ final class AxiamClient
     // Wire-body construction + response handling
     // ------------------------------------------------------------------
 
+    /**
+     * The tenant the client was constructed with, under the member that fits it (CONTRACT.md
+     * §5.1): a UUID is a `tenant_id`, anything else a `tenant_slug`.
+     *
+     * @return array<string,string>
+     */
+    private function configuredTenant(): array
+    {
+        return preg_match(self::UUID_RE, $this->tenant) === 1
+            ? ['tenant_id' => $this->tenant]
+            : ['tenant_slug' => $this->tenant];
+    }
+
     /** @return array<string,string> */
     private function loginBody(string $email, string $password): array
     {
-        $body = [
-            'tenant_slug' => $this->tenant,
+        $body = $this->configuredTenant() + [
             'username_or_email' => $email,
             'password' => $password,
         ];
@@ -3782,7 +3794,9 @@ final class AxiamClient
         if ($request->tenantId !== null) {
             $body['tenant_id'] = $request->tenantId;
         } else {
-            $body['tenant_slug'] = $request->tenantSlug ?? $this->tenant;
+            $body += $request->tenantSlug !== null
+                ? ['tenant_slug' => $request->tenantSlug]
+                : $this->configuredTenant();
         }
 
         $this->postExpectingNoContent(self::RESET_PATH, $body, 'requestPasswordReset');
@@ -4313,7 +4327,7 @@ final class AxiamClient
         if ($tenantId !== null) {
             $body['tenant_id'] = $tenantId;
         } else {
-            $body['tenant_slug'] = $tenantSlug ?? $this->tenant;
+            $body += $tenantSlug !== null ? ['tenant_slug' => $tenantSlug] : $this->configuredTenant();
         }
 
         return $body;

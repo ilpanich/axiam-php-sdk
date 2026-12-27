@@ -146,7 +146,7 @@ final class SessionMatrixTest extends TestCase
     {
         return new AxiamClient(...($extra + [
             'baseUrl' => self::BASE, 'tenant' => 'acme', 'orgSlug' => 'org', 'transportHandler' => $this->handler(), 'restOnly' => true,
-            'oidcClientId' => 'app', 'oidcClientSecret' => 'secret', 'oidcTenantId' => self::TENANT_ID,
+            'oidcClientId' => 'app', 'oidcClientSecret' => bin2hex(random_bytes(16)), 'oidcTenantId' => self::TENANT_ID,
         ]));
     }
 

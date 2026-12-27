@@ -29,6 +29,15 @@ final class OpaqueEnrollment
     }
 
     /**
+     * This enrolment as the type the management requests carry, for the `opaque` member of
+     * `CreateUserRequest`.
+     */
+    public function toManagementModel(): \Axiam\Sdk\Management\Models\OpaqueEnrollment
+    {
+        return new \Axiam\Sdk\Management\Models\OpaqueEnrollment($this->opaqueSession, $this->registrationRecord);
+    }
+
+    /**
      * This enrolment as the array the password-setting endpoints accept as their `opaque` member.
      *
      * @return array{opaque_session: string, registration_record: string}

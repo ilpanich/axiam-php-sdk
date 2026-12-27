@@ -1878,6 +1878,13 @@ $enrolment = $client->opaqueEnrollment($newPassword);
 $body['opaque'] = $enrolment->toWire();
 ```
 
+The typed management API takes its own type for the same two values; convert with
+`toManagementModel()`:
+
+```php
+$opaque = $client->opaqueEnrollment($newPassword)->toManagementModel(); // CreateUserRequest::$opaque
+```
+
 Note the parameters that are gone. There is no `$identity`: the SRP version required the account's
 **username**, an email there produced a verifier no login could ever satisfy — and renaming a user
 invalidated their verifier outright. A record binds to a credential identifier the server chooses,
