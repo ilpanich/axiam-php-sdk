@@ -645,6 +645,12 @@ is refused locally with a `ValidationError`. A client that must sign CIBA reques
   and succeeds. A CIBA token names the session of the device that approved the sign-in; this SDK
   never adopts one and never sends it to `logout`. An application that holds a refresh token from
   CIBA or the device grant ends that grant with `revoke()`.
+- **Only a `204` of the logout is success.** An expired or refused access token is renewed once,
+  privately, and the logout is sent with the result. Every other answer throws, a refused refresh
+  (`401`) included: it does not prove that the session is over, and no logout is then sent. If a
+  refresh was already running and failed, the logout is still sent once with the access token held.
+  **After a failed `logout()` do not tell the person that they are signed out.** Say that the
+  sign-out could not be confirmed: the session may still be live at the server.
 - **A sign-in must set a session.** A `200` answer to a password, MFA, OPAQUE, WebAuthn or SSO
   sign-in without a usable `axiam_access` cookie raises `AuthError` and leaves the session held as
   it was. There is no exception for a custom `transportHandler`: this SDK keeps the cookies itself,

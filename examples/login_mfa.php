@@ -104,5 +104,6 @@ try {
     $client->logout();
     echo "Logged out.\n";
 } catch (AxiamException $e) {
-    fwrite(STDERR, "logout failed: " . $e->getMessage() . "\n");
+    // Not confirmed: do not tell the person that they are signed out.
+    fwrite(STDERR, "sign-out could not be confirmed: " . $e->getMessage() . "\n");
 }

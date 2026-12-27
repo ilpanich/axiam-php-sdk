@@ -6,6 +6,7 @@ namespace Axiam\Sdk\Tests;
 
 use Axiam\Sdk\AxiamClient;
 use Axiam\Sdk\Core\AuthError;
+use Axiam\Sdk\Core\AxiamException;
 use Axiam\Sdk\Core\NetworkError;
 use Axiam\Sdk\Core\RetryEvent;
 use Axiam\Sdk\Core\Sensitive;
@@ -1117,15 +1118,40 @@ final class SessionMatrixTest extends TestCase
         self::assertSignedOut($client);
     }
 
-    public function testRow17ARefusedRefreshMeansTheSessionIsAlreadyOver(): void
+    public function testRow17ARefusedRefreshIsAFailureAndNoLogoutIsSent(): void
     {
         $client = $this->signedIn();
         self::expireAccessCookie($client);
         $this->script[self::REFRESH] = [new Response(401)];
 
-        $client->logout();
+        try {
+            $client->logout();
+            self::fail('the refusal was not reported');
+        } catch (AuthError) {
+        }
 
         self::assertCount(0, $this->sentTo(self::LOGOUT));
+        self::assertSignedOut($client);
+    }
+
+    /** @return iterable<string, array{int}> */
+    public static function unconfirmedLogouts(): iterable
+    {
+        yield '200' => [200];
+        yield '202' => [202];
+    }
+
+    /** @dataProvider unconfirmedLogouts */
+    public function testRow17OnlyA204IsSuccess(int $status): void
+    {
+        $client = $this->signedIn();
+        $this->script[self::LOGOUT] = [new Response($status)];
+
+        try {
+            $client->logout();
+            self::fail('the logout was reported as done');
+        } catch (AxiamException) {
+        }
         self::assertSignedOut($client);
     }
 
@@ -1167,19 +1193,14 @@ final class SessionMatrixTest extends TestCase
         $error = self::finish($logout);
 
         self::assertCount(1, $this->sentTo(self::REFRESH), 'the refresh token was presented twice');
+        // Whatever the running refresh answered, the logout is sent once. After a failed one the
+        // held token is used (its cookie has expired, the bearer has not).
+        self::assertNull($error);
         if ($status === 200) {
-            self::assertNull($error);
             $this->assertLogoutSentWith('a2');
-        } elseif ($status === 401) {
-            self::assertNull($error);
-            self::assertCount(0, $this->sentTo(self::LOGOUT));
         } else {
-            // The refresh failed, so the held token is tried once (its cookie has expired, the
-            // bearer has not); here the server takes it.
-            self::assertNull($error);
             self::assertSame('Bearer ' . self::token('a'), $this->sentTo(self::LOGOUT)[0]->getHeaderLine('Authorization'));
         }
-        self::assertSignedOut($client);
     }
 
     // -- row 18 ---------------------------------------------------------------
@@ -1424,6 +1445,7 @@ final class SessionMatrixTest extends TestCase
     /** @return iterable<string, array{Response|\Throwable}> */
     public static function failedRefreshes(): iterable
     {
+        yield '401' => [new Response(401)];
         yield '500' => [new Response(500)];
         yield 'network' => [new ConnectException('down', new \GuzzleHttp\Psr7\Request('POST', self::REFRESH))];
     }
@@ -1431,7 +1453,8 @@ final class SessionMatrixTest extends TestCase
     /** @dataProvider failedRefreshes */
     public function testLogoutStillTriesTheHeldTokenWhenTheRunningRefreshFails(Response|\Throwable $answer): void
     {
-        foreach ([204 => null, 401 => NetworkError::class] as $status => $expected) {
+        $reported = $answer instanceof Response && $answer->getStatusCode() === 401 ? AuthError::class : NetworkError::class;
+        foreach ([204 => null, 401 => $reported] as $status => $expected) {
             $this->sent = [];
             $client = $this->signedIn();
             $this->hold[self::REFRESH] = 1;

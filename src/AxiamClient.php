@@ -1397,6 +1397,11 @@ final class AxiamClient
      * A logout ends only a session this client's own sign-in created. An adopted native sign-in
      * token is sent. A device-certificate, client-credentials or device-grant token is dropped
      * here and nothing is sent: it names no session the server could end.
+     *
+     * Only a `204` is success. After an exception, do not tell the person that they are signed
+     * out: the session may still be live at the server.
+     *
+     * @throws AxiamException when the sign-out could not be confirmed
      */
     public function logout(): void
     {
@@ -1409,7 +1414,7 @@ final class AxiamClient
     /**
      * Ends the detached session at the server. A logout needs a usable access token: without
      * one, or when it is refused, ONE refresh with the detached credentials gets one, and the
-     * logout is sent once more.
+     * logout is sent once more. Only a `204` is success; a refused refresh is a failure.
      */
     private function sendLogout(DetachedSession $held): void
     {
@@ -1422,11 +1427,9 @@ final class AxiamClient
             // The refresh token is single-use: take the answer of the refresh already sent.
             $refreshed = true;
             try {
-                if (!$this->applyDetachedRefresh($held, RefreshGuard::join($held->inFlight->wire))) {
-                    return;
-                }
+                $this->applyDetachedRefresh($held, RefreshGuard::join($held->inFlight->wire));
             } catch (AxiamException $failure) {
-                // A 5xx or no answer: the token held may still be good, so try it once.
+                // Refused, a 5xx or no answer: the token held may still be good, so try it once.
                 $this->logoutAfterFailedRefresh($held, $failure);
 
                 return;
@@ -1434,19 +1437,15 @@ final class AxiamClient
         }
         if (!$refreshed && !$held->usable && $held->canRefresh()) {
             $refreshed = true;
-            if (!$this->refreshDetached($held)) {
-                return;
-            }
+            $this->refreshDetached($held);
         }
 
         $response = $this->postLogout($held);
         if ($response->getStatusCode() === 401 && !$refreshed && $held->canRefresh()) {
-            if (!$this->refreshDetached($held)) {
-                return;
-            }
+            $this->refreshDetached($held);
             $response = $this->postLogout($held);
         }
-        if ($response->getStatusCode() >= 300) {
+        if ($response->getStatusCode() !== 204) {
             throw ErrorMapper::fromResponse($response, 'logout failed');
         }
     }
@@ -1461,7 +1460,7 @@ final class AxiamClient
         } catch (AxiamException) {
             throw $failure;
         }
-        if ($response->getStatusCode() >= 300) {
+        if ($response->getStatusCode() !== 204) {
             throw $failure;
         }
     }
@@ -1501,12 +1500,11 @@ final class AxiamClient
         }
     }
 
-    /** @return bool false when the refresh was refused: the session is already over. */
-    private function refreshDetached(DetachedSession $held): bool
+    private function refreshDetached(DetachedSession $held): void
     {
         $body = $this->session->refreshBody($held->accessToken);
 
-        return $this->applyDetachedRefresh($held, $this->postDetached($held, self::REFRESH_PATH, $body));
+        $this->applyDetachedRefresh($held, $this->postDetached($held, self::REFRESH_PATH, $body));
     }
 
     /**
@@ -1514,17 +1512,14 @@ final class AxiamClient
      *
      * @param mixed $outcome the refresh response, or what made it fail
      *
-     * @return bool false when it was refused with `401`
+     * @throws AxiamException when it failed, a `401` included
      */
-    private function applyDetachedRefresh(DetachedSession $held, mixed $outcome): bool
+    private function applyDetachedRefresh(DetachedSession $held, mixed $outcome): void
     {
         if (!$outcome instanceof ResponseInterface) {
             throw $outcome instanceof \Throwable
                 ? NetworkError::fromException($outcome, 'logout failed: the session could not be refreshed')
                 : NetworkError::fromMessage('logout failed: the session could not be refreshed');
-        }
-        if ($outcome->getStatusCode() === 401) {
-            return false;
         }
         if ($outcome->getStatusCode() >= 300) {
             throw ErrorMapper::fromResponse($outcome, 'logout failed: the session could not be refreshed');
@@ -1541,8 +1536,6 @@ final class AxiamClient
         }
         $csrf = $outcome->getHeaderLine('X-CSRF-Token');
         $held->csrfToken = $csrf === '' ? $held->csrfToken : $csrf;
-
-        return true;
     }
 
     /**

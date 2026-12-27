@@ -771,7 +771,7 @@ final class Contract151DeviceAuthTest extends TestCase
             self::loginCookieResponse(),        // first login
             self::deviceAuthOk('device-tok-1'), // device login -- adopts, clears the cookie jar
             self::loginCookieResponse(),        // a SECOND login -- replaces the cookie session
-            new Response(200, [], '{}'),        // logout
+            new Response(204),                      // logout
             self::checkAccessOk(),              // a request AFTER logout
         ], $history);
 
