@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a sign-in sends nothing of the previous session (CONTRACT §9 rule 10)
+
+- A sign-in request, the start of an OPAQUE login included, no longer carries the previous session's
+  access or refresh cookie, CSRF cookie or header, or an adopted bearer. The federation binding
+  cookie is still sent.
+
+### Fixed: `loginOpaque` surfaces the pending MFA setup (§23.2)
+
+- **Upgrade note:** a `403 mfa_setup_required` from the OPAQUE login is now the same
+  `mfaSetupRequired` result `login` returns, not an `AuthzError`. Check that field before treating
+  a result as signed in, as for `login`.
+
+### Fixed: an empty tenant scope is refused, not dropped (CONTRACT §5.2.3)
+
+- **Upgrade note:** `roles()->assignToUser`, `assignToGroup` and `assignToServiceAccount` with
+  `tenantScope: []` now throw `ValidationError` and send nothing. Before, the field was left out,
+  which assigns the role for every tenant it reaches. Pass `null` for that.
+
 ### Fixed
 
 - The auto-paging walk stops once the rows received reach the list's `total`; it no longer asks

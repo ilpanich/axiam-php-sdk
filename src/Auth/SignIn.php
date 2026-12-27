@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Auth;
 
 use Axiam\Sdk\Core\Sensitive;
+use Axiam\Sdk\Rest\AuthMiddleware;
 use Axiam\Sdk\Session;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Cookie\CookieJarInterface;
@@ -19,6 +20,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class SignIn
 {
+    private const SESSION_COOKIES = ['axiam_access', 'axiam_refresh', 'axiam_csrf'];
+
     private readonly CookieJar $received;
 
     /**
@@ -35,23 +38,33 @@ final class SignIn
     }
 
     /**
-     * Options for a request of this sign-in: the session's cookies (or none) are sent, what
-     * comes back is kept aside, and the request has a total deadline.
+     * Options for a request of this sign-in: nothing of the current session is sent (§9 rule
+     * 10) -- no session cookie, CSRF header or bearer; with `$sendCookies` the jar's other
+     * cookies, the federation binding among them, still are. What comes back is kept aside, and
+     * the request has a total deadline.
      *
      * @return array<string,mixed>
      */
-    public function options(bool $sendSessionCookies = true): array
+    public function options(bool $sendCookies = true): array
     {
         return [
-            'cookies' => $this->jar($sendSessionCookies),
+            AuthMiddleware::NO_SESSION_CREDENTIALS_OPTION => true,
+            'cookies' => $this->jar($sendCookies),
             'timeout' => Session::AUTH_TIMEOUT_SECONDS,
         ];
     }
 
-    private function jar(bool $sendSessionCookies): CookieJarInterface
+    private function jar(bool $sendCookies): CookieJarInterface
     {
+        $send = new CookieJar();
+        foreach ($sendCookies ? $this->session->cookieJar() : [] as $cookie) {
+            if (!\in_array($cookie->getName(), self::SESSION_COOKIES, true)) {
+                $send->setCookie(clone $cookie);
+            }
+        }
+
         return new BoundCookieJar(
-            $sendSessionCookies ? $this->session->cookieJar() : new CookieJar(),
+            $send,
             $this->received,
             static fn (): bool => true,
         );

@@ -596,6 +596,72 @@ final class SessionMatrixTest extends TestCase
     }
 
     /** @dataProvider signIns */
+    public function testASignInSendsNothingOfThePreviousSession(string $path, \Closure $signIn, array $extra = []): void
+    {
+        $this->prepare($path, $signIn, $extra);
+        $this->scriptSignIn($path);
+        $client = $this->signedIn($extra);
+        $jar = self::sessionOf($client)->cookieJar();
+        foreach (['axiam_csrf' => 'previous', 'axiam_fed_bind' => 'binding'] as $name => $value) {
+            $jar->setCookie(new SetCookie(['Name' => $name, 'Value' => $value, 'Domain' => 'api.test', 'Path' => '/']));
+        }
+        $this->script[$path] = [self::signInAnswer($path, 'b')];
+
+        $signIn($client);
+
+        foreach ($this->sent as $request) {
+            $sentPath = $request->getUri()->getPath();
+            if ($sentPath !== $path && !str_ends_with($sentPath, '/opaque/login/start')) {
+                continue;
+            }
+            $cookie = $request->getHeaderLine('Cookie');
+            self::assertStringNotContainsString('axiam_access', $cookie, $sentPath);
+            self::assertStringNotContainsString('axiam_refresh', $cookie, $sentPath);
+            self::assertStringNotContainsString('axiam_csrf', $cookie, $sentPath);
+            self::assertSame('', $request->getHeaderLine('X-CSRF-Token'), $sentPath);
+            self::assertStringStartsNotWith('Bearer ', $request->getHeaderLine('Authorization'), $sentPath);
+            // The setup token, the device certificate and /oauth2 calls carry no cookie at all.
+            if (!str_contains($sentPath, '/webauthn/setup/') && !str_starts_with($sentPath, '/oauth2/') && $sentPath !== '/api/v1/auth/device') {
+                self::assertSame('axiam_fed_bind=binding', $cookie, $sentPath);
+            }
+        }
+    }
+
+    /** @return iterable<string, array{Response, string}> */
+    public static function lateChallenges(): iterable
+    {
+        foreach (['logout', 'login'] as $how) {
+            yield 'mfa after ' . $how => [new Response(202, [], '{"mfa_required":true,"challenge_token":"c"}'), $how];
+            yield 'setup after ' . $how => [new Response(403, [], '{"mfa_setup_required":true,"setup_token":"s"}'), $how];
+        }
+    }
+
+    /** @dataProvider lateChallenges */
+    public function testALateChallengeIsRefused(Response $answer, string $how): void
+    {
+        $client = $this->signedIn();
+        $this->hold[self::LOGIN] = 1;
+        $login = self::start(static fn () => $client->login('x@x', 'pw'));
+
+        $how === 'logout' ? $client->logout() : $client->login('b@x', 'pw');
+
+        self::assertInstanceOf(AuthError::class, self::finish($login, $answer));
+    }
+
+    public function testLoginOpaqueSurfacesTheMfaSetupBranch(): void
+    {
+        $path = '/api/v1/auth/opaque/login/finish';
+        OpaqueLibrary::setForTests(new FakeOpaqueNative());
+        $this->scriptSignIn($path);
+        $this->script[$path] = [new Response(403, [], '{"mfa_setup_required":true,"setup_token":"s"}')];
+
+        $result = $this->client()->loginOpaque('a@x', 'pw');
+
+        self::assertTrue($result->mfaSetupRequired);
+        self::assertSame('s', $result->setupToken?->reveal());
+    }
+
+    /** @dataProvider signIns */
     public function testASignInThatIsNotInterruptedSignsIn(string $path, \Closure $signIn, array $extra = []): void
     {
         $this->prepare($path, $signIn, $extra);

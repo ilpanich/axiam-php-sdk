@@ -2859,7 +2859,7 @@ final class AxiamClient
                 return $this->login($usernameOrEmail, $password);
             }
 
-            $response = $this->post($this->plainHttp, self::OPAQUE_LOGIN_FINISH_PATH, [
+            $response = $this->postAllowingErrorStatus(self::OPAQUE_LOGIN_FINISH_PATH, [
                 'opaque_session' => \is_string($started['opaque_session'] ?? null)
                     ? $started['opaque_session']
                     : '',
@@ -2867,7 +2867,8 @@ final class AxiamClient
             ], $signIn->options());
 
             $status = $response->getStatusCode();
-            if ($status !== 200 && $status !== 202) {
+            // §23.2: the same 200/202/403 union as `login`, the pending MFA setup included.
+            if (!\in_array($status, [200, 202, 403], true)) {
                 throw ErrorMapper::fromResponse($response, 'OPAQUE login/finish failed');
             }
 
@@ -4097,7 +4098,7 @@ final class AxiamClient
                 self::WEBAUTHN_SETUP_REGISTER_FINISH_PATH,
                 $body,
                 // The setup token in the body is the only credential (§24.1).
-                $signIn->options(sendSessionCookies: false) + [AuthMiddleware::NO_SESSION_CREDENTIALS_OPTION => true],
+                $signIn->options(sendCookies: false),
             );
             $signIn->assertCurrent();
             if ($http->getStatusCode() !== 200) {

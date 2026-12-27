@@ -181,6 +181,10 @@ OPEN_EVENT_LIST_FIELDS = {
 # request the server refuses".
 PRECHECKS: dict[str, str] = {
     "saml.parse_sp_metadata": "parseSpMetadataExactlyOne",
+    # §5.2.3 rule 1: an empty tenant scope is neither sent nor silently dropped.
+    "roles.assign_to_user": "tenantScopeNotEmptyForUser",
+    "roles.assign_to_group": "tenantScopeNotEmptyForGroup",
+    "roles.assign_to_service_account": "tenantScopeNotEmptyForServiceAccount",
 }
 
 # The request body the generated surface test sends to a PRECHECKS operation: the

@@ -318,6 +318,23 @@ final class Contract135Test extends TestCase
      * from a filtered collection produces for "no tenants named", so both spellings of
      * absent must travel the same way: by not appearing.
      */
+    public function testAnEmptyTenantScopeIsRefusedNotDropped(): void
+    {
+        $id = '77777777-7777-4777-8777-777777777777';
+        foreach ([
+            static fn () => \Axiam\Sdk\Management\ManagementChecks::tenantScopeNotEmptyForUser(new AssignRoleToUserRequest($id, tenantScope: [])),
+            static fn () => \Axiam\Sdk\Management\ManagementChecks::tenantScopeNotEmptyForGroup(new \Axiam\Sdk\Management\Models\AssignRoleToGroupRequest($id, tenantScope: [])),
+            static fn () => \Axiam\Sdk\Management\ManagementChecks::tenantScopeNotEmptyForServiceAccount(new \Axiam\Sdk\Management\Models\AssignRoleToServiceAccountRequest($id, tenantScope: [])),
+        ] as $check) {
+            try {
+                $check();
+                self::fail('an empty tenant_scope was accepted');
+            } catch (\Axiam\Sdk\Management\ValidationError $refused) {
+                self::assertStringContainsString('tenant_scope', $refused->getMessage());
+            }
+        }
+    }
+
     public function testAnEmptyTenantScopeNeverReachesTheWire(): void
     {
         $userId = '77777777-7777-4777-8777-777777777777';
