@@ -290,7 +290,7 @@ final class ProviderLinkingTest extends TestCase
         } catch (\Throwable $error) {
             self::assertInstanceOf($type, $error);
             self::assertCount(1, $this->history);
-            if (($error instanceof AuthError || $error instanceof AuthzError) && $status !== 404) {
+            if ($error instanceof AuthError || $error instanceof AuthzError) {
                 self::assertSame($body['error'], $error->getErrorCode());
                 self::assertSame($body['reason_code'] ?? null, $error->getReasonCode());
                 self::assertSame($body['message'], $error->getServerMessage());
@@ -300,6 +300,39 @@ final class ProviderLinkingTest extends TestCase
                 self::assertStringNotContainsString($secret, $rendered);
             }
         }
+    }
+
+    /** §38.5 test 11. */
+    public function testAnAccountWhoseLinksAProviderManages(): void
+    {
+        $refusal = ['error' => 'step_up_unavailable', 'message' => 'm', 'reason_code' => 'managed_by_provider'];
+        $client = $this->signedIn(
+            self::json(['links' => [], 'providers' => []]),
+            self::json(['links' => [], 'providers' => [], 'managed' => true]),
+            self::json($refusal, 403),
+            self::json($refusal, 403),
+            self::json($refusal, 403),
+            self::start(),
+        );
+        self::assertFalse($client->listMyProviderLinks()->managed);
+        self::assertTrue($client->listMyProviderLinks()->managed);
+
+        foreach (['startProviderLinkWithProof', 'unlinkProviderWithProof', 'acceptProviderLinkOffer'] as $operation) {
+            $before = \count($this->history);
+            try {
+                self::operations()[$operation]($client);
+                self::fail('the call must throw');
+            } catch (AuthzError $error) {
+                self::assertSame('managed_by_provider', $error->getReasonCode(), $operation);
+                self::assertSame('m', $error->getServerMessage());
+            }
+            self::assertCount($before + 1, $this->history);
+        }
+
+        // Nothing is refused locally: an administrator's invitation still works.
+        $before = \count($this->history);
+        $client->startProviderLink(self::CONFIG_ID, 'https://app.test/cb', self::PASSWORD, 'invitation');
+        self::assertCount($before + 1, $this->history);
     }
 
     /** @return iterable<string, array{\Closure(AxiamClient): mixed}> */

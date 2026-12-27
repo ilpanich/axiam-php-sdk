@@ -55,7 +55,10 @@ final class ManagementErrorMapper
                 ? $decoded['error']
                 : null;
 
-            return new NotFoundError(sprintf('%s: not found (HTTP 404)', $context), $code);
+            $notFound = new NotFoundError(sprintf('%s: not found (HTTP 404)', $context), $code);
+
+            // With AXIAM's own body, `reason_code` and `message` are kept as on a `403`.
+            return $code === null ? $notFound : $notFound->attachErrorBody($decoded);
         }
 
         if ($status === 409) {

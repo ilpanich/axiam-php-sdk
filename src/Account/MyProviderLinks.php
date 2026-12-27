@@ -20,12 +20,19 @@ final readonly class MyProviderLinks
      * @param string|null            $firstPassword With `unavailable`: how the account can get a
      *                                              password — `reset_mail`, `verify_email_first`,
      *                                              `administrator` or a route added later.
+     * @param bool                   $managed       A provider manages the accounts it signs in:
+     *                                              the account changes none of its links itself,
+     *                                              and those calls are refused with reason code
+     *                                              `managed_by_provider`. Only an administrator
+     *                                              can change them (an invitation still works).
+     *                                              `false` from a server that does not send it.
      */
     public function __construct(
         public array $links,
         public array $providers,
         public ?string $stepUp = null,
         public ?string $firstPassword = null,
+        public bool $managed = false,
     ) {
     }
 
@@ -53,6 +60,7 @@ final readonly class MyProviderLinks
             $providers,
             is_string($stepUp) ? $stepUp : null,
             is_string($firstPassword) ? $firstPassword : null,
+            ($wire['managed'] ?? null) === true,
         );
     }
 }
