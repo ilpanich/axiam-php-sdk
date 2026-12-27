@@ -260,10 +260,13 @@ final class ManifestApi
                 $resource,
                 $resourceId,
                 $binding->inherit,
-                self::tenantScopeOf($existing),
+                $existing->tenantScope,
                 $existing,
                 resourceKey: $binding->resource,
             );
+            if (!$same) {
+                self::requireCarriable($subject, $role, $existing);
+            }
             if ($same) {
                 $unchanged[] = $entry(ChangeAction::Unchanged, $change);
             } else {
@@ -309,7 +312,8 @@ final class ManifestApi
     {
         $scopes = [];
         foreach ($held as $assignment) {
-            $scope = self::tenantScopeOf($assignment);
+            self::requireCarriable($subject, $role, $assignment);
+            $scope = $assignment->tenantScope;
             $set = $scope ?? [];
             sort($set);
             $scopes[implode(',', array_unique($set))] = $scope;
@@ -327,10 +331,26 @@ final class ManifestApi
         return $scopes === [] ? null : reset($scopes);
     }
 
-    /** @return list<string>|null `null` for no scope, never `[]`. */
-    private static function tenantScopeOf(Models\RoleAssignment $assignment): ?array
-    {
-        return $assignment->tenantScope === [] ? null : $assignment->tenantScope;
+    /**
+     * An assignment the server holds with an empty `tenant_scope` cannot be carried to a new one:
+     * left out it would reach every tenant, and an empty list is refused (§5.2.3 rule 1).
+     *
+     * @throws ManifestException
+     */
+    private static function requireCarriable(
+        ManifestEntity $subject,
+        ManifestEntity $role,
+        Models\RoleAssignment $held,
+    ): void {
+        if ($held->tenantScope === []) {
+            throw new ManifestException(sprintf(
+                '%s "%s" holds role "%s" with an empty tenant_scope, which cannot be carried to a new '
+                . 'assignment; remove or replace that assignment first',
+                $subject->kind->value,
+                $subject->name,
+                $role->name,
+            ));
+        }
     }
 
     private static function subjectKey(ManifestEntity $entity): string

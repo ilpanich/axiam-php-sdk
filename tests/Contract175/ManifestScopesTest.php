@@ -313,6 +313,28 @@ final class ManifestScopesTest extends TestCase
         self::assertEqualsCanonicalizing(['t1', 't2'], $this->held[2]['tenants']);
     }
 
+    public function testAnEmptyTenantScopeTheServerHoldsIsNeverCarriedAsAbsent(): void
+    {
+        // Carrying it as absent would reach every tenant; sending it would be refused.
+        $this->seed('groups');
+        $this->hold(self::A, tenants: []);
+        $api = $this->api();
+
+        foreach ([
+            [RoleBinding::at('editor', 'a'), RoleBinding::at('editor', 'b')],
+            [RoleBinding::atOnly('editor', 'a')],
+        ] as $bindings) {
+            try {
+                $api->plan(self::manifest('groups', $bindings));
+                self::fail('the empty tenant_scope was carried');
+            } catch (ManifestException $refused) {
+                self::assertStringContainsString('empty tenant_scope', $refused->getMessage());
+            }
+        }
+        self::assertSame([], $this->writes);
+        self::assertSame([], self::pendingBindings($api, self::manifest('groups', [RoleBinding::at('editor', 'a')])));
+    }
+
     public function testDifferingTenantScopesFailThePlanBeforeAnyWrite(): void
     {
         $this->seed('groups');

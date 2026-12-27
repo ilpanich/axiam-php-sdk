@@ -313,29 +313,33 @@ final class Contract135Test extends TestCase
     // §5.2.3 rules 1 and 2 — tenant_scope on an assignment
     // -----------------------------------------------------------------
 
-    /**
-     * Rule 1. `[]` is refused with 400, and an empty array is what building the field
-     * from a filtered collection produces for "no tenants named", so both spellings of
-     * absent must travel the same way: by not appearing.
-     */
     public function testAnEmptyTenantScopeIsRefusedNotDropped(): void
     {
         $id = '77777777-7777-4777-8777-777777777777';
+        $client = $this->signedIn([]);
+        $roles = $client->management()->roles();
+        $sent = count($this->requests);
+
         foreach ([
-            static fn () => \Axiam\Sdk\Management\ManagementChecks::tenantScopeNotEmptyForUser(new AssignRoleToUserRequest($id, tenantScope: [])),
-            static fn () => \Axiam\Sdk\Management\ManagementChecks::tenantScopeNotEmptyForGroup(new \Axiam\Sdk\Management\Models\AssignRoleToGroupRequest($id, tenantScope: [])),
-            static fn () => \Axiam\Sdk\Management\ManagementChecks::tenantScopeNotEmptyForServiceAccount(new \Axiam\Sdk\Management\Models\AssignRoleToServiceAccountRequest($id, tenantScope: [])),
-        ] as $check) {
+            static fn () => $roles->assignToUser($id, new AssignRoleToUserRequest($id, tenantScope: [])),
+            static fn () => $roles->assignToGroup($id, new \Axiam\Sdk\Management\Models\AssignRoleToGroupRequest($id, tenantScope: [])),
+            static fn () => $roles->assignToServiceAccount($id, new \Axiam\Sdk\Management\Models\AssignRoleToServiceAccountRequest($id, tenantScope: [])),
+        ] as $call) {
             try {
-                $check();
+                $call();
                 self::fail('an empty tenant_scope was accepted');
             } catch (\Axiam\Sdk\Management\ValidationError $refused) {
                 self::assertStringContainsString('tenant_scope', $refused->getMessage());
             }
         }
+        self::assertCount($sent, $this->requests, 'nothing is sent');
     }
 
-    public function testAnEmptyTenantScopeNeverReachesTheWire(): void
+    /**
+     * Rule 1, the serialiser's own floor: both spellings of absent travel the same way. The
+     * operations refuse `[]` before this is reached (the test above).
+     */
+    public function testTheSerialiserNeverWritesAnEmptyTenantScope(): void
     {
         $userId = '77777777-7777-4777-8777-777777777777';
 
