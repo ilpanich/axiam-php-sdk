@@ -615,12 +615,13 @@ is refused locally with a `ValidationError`. A client that must sign CIBA reques
     `RoleBinding::at($role, $resource)` / `::atOnly($role, $resource)` — on group and
     service-account role bindings, alongside the plain role-key shape every manifest
     already used. `inherit` reaches the wire only as `false`. A subject's binding is
-    keyed on `(subject, role)`: a changed resource or `inherit` is an `Update`, done as
-    unassign then assign, with the server binding's `tenant_scope` carried across and
+    keyed on `(subject, role, resource)` (contract 1.75): a changed `inherit` is an `Update`,
+    done as unassign then assign, and a changed resource is a create and a remove. An `Update` is
+    made with the server binding's `tenant_scope` carried across and
     the previous binding restored (reported via `BindingRebindFailed`) if the
     re-assignment fails. If the process ends between those two calls, the subject holds
     neither binding until the next `apply()`; while a role carrying a deny is missing, the
-    subject's access is wider than before. One role bound twice to a subject, or a role bound with
+    subject's access is wider than before. One role bound twice to a subject on one scope, or a role bound with
     `inherit: false` when **that same manifest** declares the role `isGlobal: true`, is
     refused while the manifest is built — zero wire calls. A global role is refused only
     when its own `->role(..., isGlobal: true)` declaration is in this manifest; a
@@ -1439,14 +1440,23 @@ try {
 }
 
 // Deduplicate on (this webhook, deliveryId), from a v2 result only.
-$key = $event->signatureVersion === 'v2' ? "orders-webhook:{$event->deliveryId}" : null;
-if ($key !== null && $seen->has($key)) {
+if ($event->signatureVersion !== 'v2') {
+    handle($event); // no safe deduplication key
     return;
 }
-handle($event);
-if ($key !== null) {
-    $seen->add($key, ttlSeconds: 86400); // only after the work succeeded
+$key = "orders-webhook:{$event->deliveryId}";
+// Claim the key atomically: set-if-absent with a short lease (Redis: SET key 1 NX EX 60).
+// A separate "seen?" check lets two copies that arrive together both do the work.
+if (!$seen->setIfAbsent($key, ttlSeconds: 60)) {
+    return; // done, or another copy is doing it
 }
+try {
+    handle($event);
+} catch (\Throwable $failure) {
+    $seen->delete($key); // release, so that a retry can do the work
+    throw $failure;
+}
+$seen->set($key, ttlSeconds: 86400); // done: keep it for 24 hours
 ```
 
 **The raw body is mandatory.** The MAC covers the exact bytes AXIAM sent, so
@@ -1456,8 +1466,14 @@ Laravel use `$request->getContent()`; in Symfony, `$request->getContent()`. Neve
 
 **Deduplication.** The SDK ships no store. The key is the webhook plus `deliveryId`, only from a
 result verified with `v2`; keep it at least as long as the webhook retries and never less than
-24 hours; mark it done after the work succeeded. Never key on the signature, `t` or the body. With
-a `v1` result there is no safe key. Give each webhook its own secret.
+24 hours. Claim the key atomically with a short lease (set-if-absent), do the work, extend the
+claim to 24 hours after success and release it on failure; the lease must outlast the work. Never
+key on the signature, `t` or the body. With a `v1` result there is no safe key. Give each webhook
+its own secret.
+
+**Event type after `v1`.** AXIAM's user-event bodies have no `event` member, so `eventType` is
+`null` for them after a `v1` result. Do not read the `X-Axiam-Event` header instead: `v1` does not
+sign it. Upgrade the server first.
 
 Comparisons are constant-time (`hash_equals`) on the decoded bytes; a header with neither `v1` nor
 `v2` is always a failure; the freshness window is two-sided and defaults to 300 seconds.

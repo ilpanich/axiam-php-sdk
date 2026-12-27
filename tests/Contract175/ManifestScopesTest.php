@@ -48,6 +48,9 @@ final class ManifestScopesTest extends TestCase
     /** Answers every unassign with this status (S2-R6). */
     private ?int $unassignStatus = null;
 
+    /** With {@see self::$unassignStatus}: a body that is not AXIAM's own. */
+    private ?string $unassignPage = null;
+
     /** @return iterable<string, array{string}> */
     public static function subjects(): iterable
     {
@@ -120,7 +123,9 @@ final class ManifestScopesTest extends TestCase
                     ));
                 }
 
-                return self::json(['error' => 'not_found'], $this->unassignStatus);
+                return $this->unassignPage === null
+                    ? self::json(['error' => 'not_found'], $this->unassignStatus)
+                    : new Response($this->unassignStatus, [], $this->unassignPage);
             }
             $this->writes[] = $write;
             if ($method === 'DELETE') {
@@ -435,5 +440,69 @@ final class ManifestScopesTest extends TestCase
 
         $this->expectException(NotFoundError::class);
         $client->management()->roles()->unassignFromGroup(self::EDITOR, self::SUBJECT, self::A);
+    }
+
+    // Review F1: only AXIAM's own 404 (a JSON object whose `error` is `not_found`) says the
+    // assignment is gone. A proxy's or an ingress's 404 removed nothing.
+
+    /** @return iterable<string, array{string, string}> */
+    public static function foreignPages(): iterable
+    {
+        $pages = [
+            'html' => '<html>default backend - 404</html>',
+            'empty' => '',
+            'other error' => '{"error":"no_route"}',
+            'array' => '["not_found"]',
+            'number' => '{"error":404}',
+        ];
+        foreach (self::subjects() as $label => [$kind]) {
+            foreach ($pages as $name => $page) {
+                yield "{$label}, {$name}" => [$kind, $page];
+            }
+        }
+    }
+
+    /** @dataProvider foreignPages */
+    public function testAForeign404DoesNotCountAsRemoved(string $kind, string $page): void
+    {
+        $this->seed($kind);
+        $this->hold(self::A);
+        $this->hold(self::B);
+        $this->unassignStatus = 404;
+        $this->unassignPage = $page;
+
+        $remove = $this->api()->apply(self::manifest($kind, [RoleBinding::at('editor', 'b')]));
+
+        self::assertFalse($remove->isComplete());
+        self::assertInstanceOf(NotFoundError::class, $remove->failure);
+
+        $this->writes = [];
+        $this->seed($kind);
+        $this->held = [];
+        $this->hold(self::A);
+        $update = $this->api()->apply(self::manifest($kind, [RoleBinding::atOnly('editor', 'a')]));
+
+        self::assertFalse($update->isComplete());
+        self::assertSame(['unassign editor A'], $this->writes, 'no assign follows');
+    }
+
+    // Review F7: after a 404 the run removed nothing, so a failed assign leaves the subject
+    // with neither binding, and the failure says so.
+
+    /** @dataProvider subjects */
+    public function testAFailedAssignAfterA404SaysNeitherBindingIsHeld(string $kind): void
+    {
+        $this->seed($kind);
+        $this->hold(self::A);
+        $this->unassignStatus = 404;
+        $this->refuse = 'assign editor A';
+
+        $report = $this->api()->apply(self::manifest($kind, [RoleBinding::atOnly('editor', 'a')]));
+
+        self::assertInstanceOf(ValidationError::class, $report->failure);
+        self::assertStringContainsString(
+            'the previous assignment was already gone; the subject holds no such binding',
+            $report->failure->getMessage(),
+        );
     }
 }

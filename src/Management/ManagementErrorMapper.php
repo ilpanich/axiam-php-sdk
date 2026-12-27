@@ -50,7 +50,12 @@ final class ManagementErrorMapper
         $status = $response->getStatusCode();
 
         if ($status === 404) {
-            return new NotFoundError(sprintf('%s: not found (HTTP 404)', $context));
+            $decoded = json_decode((string) $response->getBody(), true);
+            $code = \is_array($decoded) && \is_string($decoded['error'] ?? null) && $decoded['error'] !== ''
+                ? $decoded['error']
+                : null;
+
+            return new NotFoundError(sprintf('%s: not found (HTTP 404)', $context), $code);
         }
 
         if ($status === 409) {

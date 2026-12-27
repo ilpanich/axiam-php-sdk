@@ -910,7 +910,8 @@ final class ManifestApi
             $this->assignRole($kind, $roleId, $subjectId, $resourceId, $inherit, $previous->tenantScope);
         } catch (\Throwable $assignFailure) {
             if (!$removed) {
-                throw $assignFailure; // this run removed nothing: nothing to restore
+                // This run removed nothing, so there is nothing to restore.
+                throw self::sayNothingHeld($assignFailure);
             }
             try {
                 $this->assignRole(
@@ -966,17 +967,34 @@ final class ManifestApi
     }
 
     /**
-     * Unassign for `apply` (contract 1.75, S2-R6). A `404` says the subject no longer holds
-     * what the plan wanted gone, so it counts as done and yields `false`; every other error
-     * propagates. The `404` body carries only `not_found` and a message, so an unknown role
-     * or subject is not told apart from an assignment already removed: either way nothing is
-     * left to remove.
+     * The same failure, saying as well that the subject now holds neither binding. Its class
+     * and its properties stay as they were, so what a caller branches on does not change.
+     */
+    private static function sayNothingHeld(\Throwable $failure): \Throwable
+    {
+        $property = new \ReflectionProperty($failure instanceof \Error ? \Error::class : \Exception::class, 'message');
+        $property->setValue($failure, $failure->getMessage()
+            . ' (the previous assignment was already gone; the subject holds no such binding)');
+
+        return $failure;
+    }
+
+    /**
+     * Unassign for `apply` (contract 1.75, S2-R6). AXIAM's own `404` says the subject no
+     * longer holds what the plan wanted gone, so it counts as done and yields `false`; every
+     * other error propagates, a `404` without AXIAM's `not_found` body (a proxy's or an
+     * ingress's) included. AXIAM's body does not tell an unknown role or subject from an
+     * assignment already removed: either way nothing is left to remove.
      */
     private function unassignIfHeld(ManifestKind $kind, string $roleId, string $subjectId, ?string $resourceId): bool
     {
         try {
             $this->unassignRole($kind, $roleId, $subjectId, $resourceId);
-        } catch (NotFoundError) {
+        } catch (NotFoundError $missing) {
+            if ($missing->getErrorCode() !== 'not_found') {
+                throw $missing;
+            }
+
             return false;
         }
 
