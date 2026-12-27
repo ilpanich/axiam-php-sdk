@@ -42,7 +42,7 @@ Released operations are unchanged.
 
 ### Fixed: a manifest `apply` treats a `404` on an unassign as removed
 
-- A 1.75 server answers `404` when a role is unassigned on a scope the subject does not hold it on.
+- AXIAM 1.8.0 or later answers `404` when a role is unassigned on a scope the subject does not hold it on.
   `manifest()->apply()` counts that as removed, for a `Remove` and for the first half of an
   `Update`, and goes on; other errors are reported as before. A direct `roles()->unassignFrom*()`
   call still throws `NotFoundError`.
@@ -285,7 +285,7 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   account and a role its `roles` name, the listed scopes are the complete list: an assignment of
   that role on another scope, one made by hand included, is unassigned. Run `plan()` first. A role
   the `roles` do not name is untouched.
-- **Moving a role with a manifest needs an AXIAM server of contract 1.75 or later**, as does a
+- **Moving a role with a manifest needs AXIAM 1.8.0 or later**, as does a
   second scope for one role. An older server answers `409`, `apply()` stops and the subject keeps
   the role where it was.
 - `ChangeAction` has a new case, `Remove`: add it to any `match` without a `default`. A plan now

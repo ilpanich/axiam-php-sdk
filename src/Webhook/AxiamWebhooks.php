@@ -58,7 +58,7 @@ final class AxiamWebhooks
      *                                      it lets `v2` be checked, and then `v2` alone decides.
      * @param string|null  $eventType       The `X-Axiam-Event` header exactly as received.
      * @param bool         $requireV2       Refuse a delivery that cannot be checked with `v2`. Switch it on when
-     *                                      your AXIAM server is 1.75 or later: without it, somebody who captured a
+     *                                      your server is AXIAM 1.8.0 or later: without it, somebody who captured a
      *                                      delivery can strip the new signature and replay the body for up to five
      *                                      minutes under another delivery id.
      *

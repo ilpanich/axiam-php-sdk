@@ -59,7 +59,7 @@ $manifest = ManagementManifest::builder()
     // One role on several scopes. For a role named here the list is COMPLETE: apply() removes
     // an assignment of `auditor` to this group on any other scope, one made by hand included,
     // so read the plan first. New assignments are made before old ones are removed. A second
-    // scope or a move needs an AXIAM server of contract 1.75.
+    // scope or a move needs AXIAM 1.8.0 or later.
     ->group('auditors', 'auditors', 'Internal audit', roleKeys: [
         RoleBinding::at('auditor', 'payroll'),
         RoleBinding::at('auditor', 'ledger'),

@@ -363,11 +363,11 @@ final class ManifestScopesTest extends TestCase
         $report = $this->api()->apply(self::manifest('groups', [RoleBinding::at('editor', 'b')]));
 
         self::assertInstanceOf(ConflictError::class, $report->failure);
-        self::assertStringContainsString('1.75', $report->failure->getMessage());
+        self::assertStringContainsString('AXIAM 1.8.0 or later', $report->failure->getMessage());
         self::assertSame([], $this->writes);
     }
 
-    // S2-R6: a 1.75 server answers 404 to an unassign that removed nothing.
+    // S2-R6: AXIAM 1.8.0 or later answers 404 to an unassign that removed nothing.
 
     /** @dataProvider subjects */
     public function testA404OnARemoveCountsAsDoneAndTheRunGoesOn(string $kind): void

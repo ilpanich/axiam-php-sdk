@@ -24,7 +24,7 @@ final class BindingChange
      * @param list<string>|null   $tenantScope The `tenant_scope` carried by a create or update.
      * @param RoleAssignment|null $held        The assignment the server holds on this scope.
      * @param bool                $addsScope   A create for a role the subject already holds on
-     *                                         another scope, which a server before 1.75 refuses.
+     *                                         another scope, which a server older than AXIAM 1.8.0 refuses.
      * @param string|null         $resourceKey The manifest key of a declared resource; two can
      *                                         share a name under different parents.
      */

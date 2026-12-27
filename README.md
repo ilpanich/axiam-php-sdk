@@ -1468,7 +1468,7 @@ v2 = HMAC-SHA-512(secret, "axiam-webhook-v2\n<t>\n<X-Axiam-Delivery>\n<X-Axiam-E
 server signs with the new and the previous secret until the grace window ends. Verify with
 `AxiamWebhooks::verify()` before trusting a payload. An empty secret is refused.
 
-Pass the `X-Axiam-Delivery` and `X-Axiam-Event` headers. When your AXIAM server is 1.75 or later,
+Pass the `X-Axiam-Delivery` and `X-Axiam-Event` headers. When your server is AXIAM 1.8.0 or later,
 switch on `requireV2`: without it, somebody who captured a delivery can strip the new signature and
 replay the body for up to five minutes under another delivery id.
 
@@ -1487,7 +1487,7 @@ try {
         $rawBody,
         deliveryId: $_SERVER['HTTP_X_AXIAM_DELIVERY'] ?? null,
         eventType: $_SERVER['HTTP_X_AXIAM_EVENT'] ?? null,
-        requireV2: true, // server 1.75 or later
+        requireV2: true, // AXIAM 1.8.0 or later
     );
 } catch (WebhookVerificationException $e) {
     http_response_code(400);
@@ -2410,8 +2410,8 @@ Four properties are worth knowing before you run one against production:
   Only the same scope stated twice is refused. `plan()` lists each assignment
   (`PlannedChange::$binding`); new ones are made before old ones are removed, so a failure never
   leaves the subject without the role. A new assignment carries the `tenant_scope` the existing
-  ones share, and `plan()` fails when they differ. **A second scope or a move needs an AXIAM server
-  of contract 1.75 or later**; an older one answers `409` and nothing is removed.
+  ones share, and `plan()` fails when they differ. **A second scope or a move needs AXIAM
+  1.8.0 or later**; an older one answers `409` and nothing is removed.
 - **`service_accounts` is a manifest section (§27.6.1 addition 3, contract 1.51).**
   `->serviceAccount('fleet', 'device-fleet', roleKeys: [...])`, reconciled by name.
   `apply()`'s report carries the one-time `client_secret` a `Create` mints —

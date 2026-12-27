@@ -883,7 +883,7 @@ final class ManifestApi
                 throw $conflict;
             }
             throw new ConflictError(
-                $conflict->getMessage() . ' (several scopes for one role need an AXIAM server of contract 1.75)',
+                $conflict->getMessage() . ' (several scopes for one role need AXIAM 1.8.0 or later)',
                 $conflict->getReasonCode(),
             );
         }

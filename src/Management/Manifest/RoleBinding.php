@@ -24,7 +24,7 @@ namespace Axiam\Sdk\Management\Manifest;
  * Changing `inherit` on one scope is still **unassign, then assign**, with the previous binding
  * put back if the assign fails ({@see BindingRebindFailed}). `tenant_scope` (§5.2.3) is not a
  * manifest field: a new assignment carries the one the existing assignments share, and `plan()`
- * fails when they differ. A second scope or a move needs an AXIAM server of contract 1.75.
+ * fails when they differ. A second scope or a move needs AXIAM 1.8.0 or later.
  */
 final class RoleBinding
 {
