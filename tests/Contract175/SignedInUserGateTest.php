@@ -137,13 +137,49 @@ final class SignedInUserGateTest extends TestCase
         $container->register('security.token_storage', \Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage::class);
         $voter = $container->register(AxiamVoter::class, AxiamVoter::class);
 
+        $this->runBundlePasses($container);
+
+        self::assertSame('security.token_storage', (string) $voter->getArgument('$tokens'));
+    }
+
+    public function testTheBundleFindsAVoterWhoseClassIsAParameter(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('app.voter.class', AxiamVoter::class);
+        $container->register('request_stack', RequestStack::class);
+        $voter = $container->register('app.voter', '%app.voter.class%');
+
+        $this->runBundlePasses($container);
+
+        self::assertSame('request_stack', (string) $voter->getArgument('$requests'));
+    }
+
+    /** An argument the application states is its own, however it is keyed and even when null. */
+    public function testTheBundleKeepsAnArgumentTheApplicationStates(): void
+    {
+        $storage = \Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface::class;
+        $mine = new \Symfony\Component\DependencyInjection\Reference('app.token_storage');
+        foreach ([['$tokens' => null], [2 => $mine], [$storage => $mine], [$storage . ' $tokens' => $mine]] as $stated) {
+            $container = new ContainerBuilder();
+            $container->register('security.token_storage', \Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage::class);
+            $voter = $container->register(AxiamVoter::class, AxiamVoter::class)->setArguments($stated);
+
+            $this->runBundlePasses($container);
+
+            self::assertSame($stated, $voter->getArguments());
+        }
+    }
+
+    /** Runs the passes the bundle adds, and no other. */
+    private function runBundlePasses(ContainerBuilder $container): void
+    {
+        $passes = $container->getCompilerPassConfig();
+        $before = $passes->getBeforeOptimizationPasses();
         (new AxiamBundle())->build($container);
-        foreach ($container->getCompilerPassConfig()->getBeforeOptimizationPasses() as $pass) {
-            if (str_contains($pass::class, '@anonymous')) {
+        foreach ($passes->getBeforeOptimizationPasses() as $pass) {
+            if (!in_array($pass, $before, true)) {
                 $pass->process($container);
             }
         }
-
-        self::assertSame('security.token_storage', (string) $voter->getArgument('$tokens'));
     }
 }
