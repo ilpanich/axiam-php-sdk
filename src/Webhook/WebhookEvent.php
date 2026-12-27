@@ -12,7 +12,8 @@ namespace Axiam\Sdk\Webhook;
  *
  * Deduplication is the receiver's job: the key is the webhook plus `$deliveryId`, from a `v2`
  * result only; keep it at least as long as the webhook retries and never under 24 hours, and
- * mark it done after the work succeeded. Never key on the signature, `t` or the body.
+ * mark it done after the work succeeded. Answer a done key with `2xx` and one still in progress
+ * with `503`. Never key on the signature, `t` or the body.
  */
 final class WebhookEvent
 {

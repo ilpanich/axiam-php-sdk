@@ -174,19 +174,13 @@ final class AxiamWebhooks
         $v1Values = [];
         $v2Values = [];
 
-        foreach (explode(',', $header) as $rawPart) {
-            $part = trim($rawPart);
-            if ($part === '') {
-                continue;
-            }
-
-            $eq = strpos($part, '=');
-            if ($eq === false || $eq === 0) {
-                continue; // not a well-formed key=value pair -> ignore (forward-compat)
-            }
-
-            $key = trim(substr($part, 0, $eq));
-            $value = trim(substr($part, $eq + 1));
+        // Split at each comma, each element at its first "=". Spaces and tabs around an element,
+        // a key and a value are removed; an element without "=" is a key with an empty value, and
+        // unknown keys, the empty one included, are ignored (CONTRACT.md §13.3 rule 3).
+        foreach (explode(',', $header) as $part) {
+            [$key, $value] = explode('=', $part, 2) + [1 => ''];
+            $key = trim($key, " \t");
+            $value = trim($value, " \t");
 
             if ($key === 't') {
                 if ($timestampRaw !== null || $value === '') {

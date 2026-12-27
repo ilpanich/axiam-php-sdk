@@ -1506,10 +1506,12 @@ if ($event->signatureVersion !== 'v2') {
     return;
 }
 $key = "orders-webhook:{$event->deliveryId}";
-// Claim the key atomically: set-if-absent with a short lease (Redis: SET key 1 NX EX 60).
+// Claim the key atomically: set-if-absent with a short lease (Redis: SET key running NX EX 30).
 // A separate "seen?" check lets two copies that arrive together both do the work.
-if (!$seen->setIfAbsent($key, ttlSeconds: 60)) {
-    return; // done, or another copy is doing it
+if (!$seen->setIfAbsent($key, 'running', ttlSeconds: 30)) {
+    // Done: answer 2xx and do nothing. Still in progress: 503, so the server tries again.
+    http_response_code($seen->get($key) === 'done' ? 200 : 503);
+    return;
 }
 try {
     handle($event);
@@ -1517,7 +1519,7 @@ try {
     $seen->delete($key); // release, so that a retry can do the work
     throw $failure;
 }
-$seen->set($key, ttlSeconds: 86400); // done: keep it for 24 hours
+$seen->set($key, 'done', ttlSeconds: 86400); // only after the work succeeded
 ```
 
 **The raw body is mandatory.** The MAC covers the exact bytes AXIAM sent, so
@@ -1526,11 +1528,14 @@ $seen->set($key, ttlSeconds: 86400); // done: keep it for 24 hours
 Laravel use `$request->getContent()`; in Symfony, `$request->getContent()`. Never re-encode.
 
 **Deduplication.** The SDK ships no store. The key is the webhook plus `deliveryId`, only from a
-result verified with `v2`; keep it at least as long as the webhook retries and never less than
-24 hours. Claim the key atomically with a short lease (set-if-absent), do the work, extend the
-claim to 24 hours after success and release it on failure; the lease must outlast the work. Never
-key on the signature, `t` or the body. With a `v1` result there is no safe key. Give each webhook
-its own secret.
+result verified with `v2`. A key that is **done** is answered `2xx` without doing the work again.
+One that is **in progress** is answered `503`, so the server tries again. A **new** one is claimed
+atomically with a short lease, then the work is done, then the key is marked done and kept at least
+as long as the webhook retries and never under 24 hours; release it when the work fails. A `2xx`
+for a delivery still in progress loses the event if that work fails. The server retries at most
+`retry_policy.max_retries` times (5 by default, possibly 0), so the lease must be shorter than the
+retry time that remains. Never key on the signature, `t` or the body. With a `v1` result there is
+no safe key. Give each webhook its own secret.
 
 **Event type after `v1`.** AXIAM's user-event bodies have no `event` member, so `eventType` is
 `null` for them after a `v1` result. Do not read the `X-Axiam-Event` header instead: `v1` does not

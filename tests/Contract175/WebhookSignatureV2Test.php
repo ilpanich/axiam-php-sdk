@@ -50,7 +50,7 @@ final class WebhookSignatureV2Test extends TestCase
 
     public function testThereAreSeventeenVectors(): void
     {
-        self::assertCount(17, self::vectorProvider());
+        self::assertCount(40, self::vectorProvider());
     }
 
     /**
