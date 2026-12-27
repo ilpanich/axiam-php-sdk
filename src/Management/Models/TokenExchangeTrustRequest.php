@@ -100,7 +100,7 @@ final class TokenExchangeTrustRequest implements \JsonSerializable
             $out['max_token_age_secs'] = $this->maxTokenAgeSecs;
         }
         if ($this->scopeMap !== null) {
-            $out['scope_map'] = $this->scopeMap;
+            $out['scope_map'] = $this->scopeMap === [] ? new \stdClass() : $this->scopeMap;
         }
         if ($this->singleUse !== null) {
             $out['single_use'] = $this->singleUse;

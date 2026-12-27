@@ -97,7 +97,7 @@ final class AutoPagingTest extends TestCase
         $names = self::names('org', 450);
 
         self::assertSame($names, self::walked($this->client($names)));
-        self::assertSame([0, 200, 400, 450], $this->offsets);
+        self::assertSame([0, 200, 400], $this->offsets);
     }
 
     public function testTheWalkWithASearchTermYieldsEveryMatchOnce(): void
@@ -129,12 +129,12 @@ final class AutoPagingTest extends TestCase
         self::assertSame(['only'], self::walked($client));
     }
 
-    /** Even short of `total`, a list whose offset is ignored ends once the offset reaches it. */
+    /** A list whose offset is ignored ends once the offset reaches `total`. */
     public function testARepeatedPageShortOfTheTotalStillEnds(): void
     {
         $walked = self::walked($this->client(self::names('org', 450), honoursOffset: false));
 
-        self::assertSame([0, 200, 400, 600], $this->offsets);
+        self::assertSame([0, 200, 400], $this->offsets);
         self::assertCount(600, $walked);
     }
 }

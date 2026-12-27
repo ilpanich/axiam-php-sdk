@@ -191,8 +191,9 @@ final class Oauth2ClientsApi extends ManagementSupport
      *
      * Returns nothing; the server answers with an empty body.
      *
-     * NOT idempotent (§27.4 rule 6): deleting something already deleted raises {@see
-     * \Axiam\Sdk\Management\NotFoundError} rather than succeeding quietly.
+     * Revoking a token that is already revoked, or had expired unused, succeeds (`204`). An
+     * unknown id raises {@see \Axiam\Sdk\Management\NotFoundError}, and a used token {@see
+     * \Axiam\Sdk\Management\ConflictError}.
      * @param string $tokenId the `{token_id}` path parameter
      */
     public function revokeRegistrationToken(

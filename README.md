@@ -270,7 +270,10 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 - **A private `reply_to`.** The requester declares an **exclusive, auto-delete, broker-named** queue
   (`amq.gen-…`) and names it as every request's `reply_to`, so no other consumer of the tenant is
   handed the answer, and it never reads the shared `axiam.authz.response`. A reply queue that is empty
-  or named `axiam.…` is refused (the server would answer it on the shared queue instead).
+  or named `axiam.…` is refused (the server would answer it on the shared queue instead). If you
+  supply your own `AuthzTransport` and it replies to a **named** queue (neither a broker-named
+  `amq.gen-…` one nor direct reply-to), the operator must list that queue in the server's
+  `AXIAM__AMQP__AUTHZ_REPLY_QUEUES`, or every check times out.
 - **A response is accepted only if** it parses strictly (a JSON object with no duplicate or
   case-variant keys, `allowed` a JSON boolean, `tenant_id`, `nonce` and `hmac_signature` present, the
   signature the trailing member); its `HMAC-SHA256` verifies, in constant time, under the subkey of the
@@ -629,8 +632,10 @@ is refused locally with a `ValidationError`. A client that must sign CIBA reques
     when its own `->role(..., isGlobal: true)` declaration is in this manifest; a
     binding naming a role this manifest never declares as global (because it declares
     it without that flag, or does not declare the role at all) is sent as-is and the
-    server's `400` is the answer. A `404` on an unassign means the assignment is already gone:
-    `apply()` counts it as removed (a direct `unassignFrom*()` call still throws `NotFoundError`).
+    server's `400` is the answer. AXIAM's own `404` on an unassign (`error` is `not_found`)
+    means the assignment is already gone: `apply()` counts it as removed. Any other `404`, a
+    gateway's for example, fails the step. A direct `unassignFrom*()` call still throws
+    `NotFoundError`.
   - **`service_accounts`** — `ServiceAccountSpec { key, name, description?, roles? }`,
     reconciled by `name` (the server does not enforce it unique, so an ambiguous match
     fails `plan()` before any write). `description` is the only field an `Update`
@@ -2238,7 +2243,8 @@ $same = $management->users()->listItems(new PageRequest(0, 50));
 // how a script silently processes the first fifty of four hundred users.
 printf("%d of %d\n", count($page), $page->total);
 
-// Every page. The walk stops on the first EMPTY page, never on a short one.
+// Every page. A short page does not end the walk: it stops once the rows received reach
+// `total`, or on an empty page.
 $users = $management->users();
 foreach (ManagementTransport::walk(
     static fn (PageRequest $p): Page => $users->listItems($p),
@@ -2252,6 +2258,10 @@ $management->users()->update($id, new Models\UpdateUserRequest(status: Models\Us
 // override them for one handle and return a COPY, leaving the original pointing where it did.
 $management->caCertificates()->inOrg($otherOrgId)->listItems();
 ```
+
+**Trust anchors (§27.13 rule 3).** In the answer of `caCertificates()->setMtlsTrustAnchor()`,
+`restart_required` can be `true` beside a number of trusted anchors (another listener could not be
+reloaded), so do not derive one from the other; `message` explains.
 
 **Searching a list (§27.4 rule 4).** All twenty-six paginated operations take an optional
 free-text term, matched case-insensitively by the **server** against the identifying
@@ -2440,7 +2450,9 @@ Four properties are worth knowing before you run one against production:
   Only the same scope stated twice is refused. `plan()` lists each assignment
   (`PlannedChange::$binding`); new ones are made before old ones are removed, so a failure never
   leaves the subject without the role. A new assignment carries the `tenant_scope` the existing
-  ones share, and `plan()` fails when they differ. **A second scope or a move needs AXIAM
+  ones share, and `plan()` fails when they differ. A subject that does not hold the role yet gets
+  no `tenant_scope`, which in an organization's scope reaches every tenant of it. **A second scope
+  or a move needs AXIAM
   1.8.0 or later**; an older one answers `409` and nothing is removed.
 - **`service_accounts` is a manifest section (§27.6.1 addition 3, contract 1.51).**
   `->serviceAccount('fleet', 'device-fleet', roleKeys: [...])`, reconciled by name.
@@ -2792,6 +2804,10 @@ widening what the receiver narrowed (`[]` is the receiver's "none"; a list is st
 client is bound by the same meaning. Called with no changes it is the plain converter, and cutting the
 requested list to a new ceiling is then the caller's duty, as is refreshing `expected_updated_at`: a
 write made since (the receiver's included) is a `409` and is never retried.
+
+The directory attribute mapped to `user_attribute_map.external_id` is what binds an AXIAM account
+to its directory entry, so it must be one users cannot write on their own entry. Keep the
+defaults, `entryUUID` / `objectGUID`.
 
 `SamlIdpCredential` has no key member and never will; a decoder meeting `bind_secret`,
 `credential`, `authorization_header` or `private_key_pem` in a response drops it. `delete` on a

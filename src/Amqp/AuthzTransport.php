@@ -8,6 +8,10 @@ namespace Axiam\Sdk\Amqp;
  * The seam between {@see AuthzRequester} and a broker: it declares the requester's private
  * reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTransport} is the
  * `php-amqplib` implementation; tests supply a fake.
+ *
+ * A transport that replies to a NAMED queue (neither a broker-named `amq.gen-…` one nor direct
+ * reply-to) needs the operator to list that queue in the server's
+ * `AXIAM__AMQP__AUTHZ_REPLY_QUEUES`, or every check times out (CONTRACT.md §8 rule 5).
  */
 interface AuthzTransport
 {

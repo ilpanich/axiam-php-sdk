@@ -184,4 +184,32 @@ final class Contract175VendorTest extends ManagementTestCase
         parse_str((string) $history[0]['request']->getBody(), $form);
         self::assertSame($address, $form['axiam_client_ip'] ?? null);
     }
+
+    public function testAnUnknownRegistrationTokenIsNotFound(): void
+    {
+        $client = $this->signedInWith(new Response(404, ['Content-Type' => 'application/json'], (string) json_encode([
+            'error' => 'not_found',
+            'message' => 'Resource not found',
+        ])));
+
+        $this->expectException(\Axiam\Sdk\Management\NotFoundError::class);
+        $client->management()->oauth2Clients()->revokeRegistrationToken(self::ID);
+    }
+
+    /** `scope_map` is a map: an empty one is `{}`, which the server reads, never `[]`. */
+    public function testAnEmptyScopeMapIsSentAsAnObject(): void
+    {
+        $client = $this->signedInWith(new Response(500));
+        $trust = new \Axiam\Sdk\Management\Models\TokenExchangeTrustRequest(enabled: true, scopeMap: []);
+
+        try {
+            $client->management()->federation()->updateConfig(
+                self::ID,
+                new \Axiam\Sdk\Management\Models\UpdateFederationConfigRequest(tokenExchange: $trust),
+            );
+        } catch (\Axiam\Sdk\Core\NetworkError) {
+        }
+
+        self::assertStringContainsString('"scope_map":{}', (string) $this->lastRequest()->getBody());
+    }
 }

@@ -374,6 +374,29 @@ CALL_SITE_NOTES: dict[str, str] = {
 }
 
 
+#: Request members that are maps. PHP's empty array encodes as ``[]``, which the server
+#: does not read as an empty map, so an empty one is sent as ``{}``.
+MAP_REQUEST_MEMBERS = {("TokenExchangeTrustRequest", "scope_map")}
+
+#: What the contract says a schema means and the spec's description does not.
+SCHEMA_NOTES = {
+    "UserAttributeMap": (
+        "`external_id` is what binds an AXIAM account to its directory entry, so map it only "
+        "to an attribute that users cannot write on their own entry (the default is "
+        "`entryUUID` / `objectGUID`)."
+    ),
+}
+
+#: A DELETE that answers success for something already gone, by operation.
+IDEMPOTENT_NOTES = {
+    "/api/v1/oauth2-clients/registration-tokens/{token_id}": (
+        "Revoking a token that is already revoked, or had expired unused, succeeds (`204`). "
+        "An unknown id raises {@see \\Axiam\\Sdk\\Management\\NotFoundError}, and a used token "
+        "{@see \\Axiam\\Sdk\\Management\\ConflictError}."
+    ),
+}
+
+
 def emit_guard(name: str) -> str:
     """The `jsonSerialize` guard for an optional field."""
     if name in OMIT_WHEN_EMPTY:
@@ -1109,6 +1132,9 @@ def emit_class(name: str, secrets: set[str], replacement: bool) -> str:
                 "operation's documentation for when a write must carry it."
             )
 
+    if name in SCHEMA_NOTES:
+        summary += "\n\n" + SCHEMA_NOTES[name]
+
     uses = []
     out = [header(MODELS_NS, uses)]
     out.extend(docblock(summary))
@@ -1246,6 +1272,8 @@ def emit_class(name: str, secrets: set[str], replacement: bool) -> str:
                 wire_expr = encode_expr(f, False)
                 log_expr = encode_expr(f, True)
                 expr = wire_expr if wire_expr == log_expr else f"($log ? {log_expr} : {wire_expr})"
+            if (name, f["wire"]) in MAP_REQUEST_MEMBERS:
+                expr = f"{expr} === [] ? new \\stdClass() : {expr}"
             if f["required"]:
                 lines.append(f"        $out['{f['wire']}'] = {expr};")
             elif f["explicit_null"]:
@@ -1868,7 +1896,9 @@ def operation_doc(op: dict[str, Any], name: str, canonical: str = "") -> str:
     elif kind == "none":
         lead += "\n\nReturns nothing; the server answers with an empty body."
 
-    if op["method"] == "DELETE":
+    if op["path"] in IDEMPOTENT_NOTES and op["method"] == "DELETE":
+        lead += "\n\n" + IDEMPOTENT_NOTES[op["path"]]
+    elif op["method"] == "DELETE":
         lead += (
             "\n\nNOT idempotent (§27.4 rule 6): deleting something already deleted raises "
             "{@see \\Axiam\\Sdk\\Management\\NotFoundError} rather than succeeding quietly."

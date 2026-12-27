@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The auto-paging walk stops once the rows received reach the list's `total`; it no longer asks
+  for one more, empty, page.
+- An empty `scopeMap` of a token exchange trust is sent as `{}`. It went out as `[]`, which the
+  server refuses with `400`.
+- The docblock of `oauth2Clients()->revokeRegistrationToken()` said a second revocation throws;
+  it succeeds.
+
+**Upgrade note:** some response models gained required constructor members in this release:
+`FederationConfigResponse::$managesAccounts`, and `TokenExchangeTrustResponse::$allowedClientIds`
+and `$singleUse`. Code that only reads responses is unaffected; code that builds a response model by hand, in a test
+double for example, has to pass them.
+
 ### Added: the rest of contract 1.75
 
 - `tokenExchange(..., clientIp: null)`: the end user's address as your backend saw it, sent as
