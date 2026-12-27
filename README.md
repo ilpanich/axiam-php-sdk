@@ -310,7 +310,9 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
+This SDK conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
+`204`, the webhook header rules, `clientIp` on a token exchange, `revokeRegistrationToken()` and
+managed provider links). It conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
 §15, §17, §19, §20, §21, §22, §23, §24, §25, §26, §27 (§27.6.2 included), §28, §28.12, §29, §30, §31, §32, §33,
 §36, §37 and §38 (the browser link; the native link is a MAY, not implemented),
 with §32.7 and §33.2 signed (ES256, EdDSA) — the signed form for those two algorithms;
@@ -419,7 +421,7 @@ This SDK conforms to **contract 1.74 §34.18** (security audit 2026-12-16 remedi
 | `users.invite_provider_link` (§38 row 2) | `UsersApi::inviteProviderLink()` (generated) |
 | §38 row 1, browser link | `AxiamClient::listMyProviderLinks()`, `startProviderLink()`, `completeProviderLink()`, `unlinkProvider()`; one `AxiamClient` (its one cookie jar) must run start and complete; console sign-in only, a `403` is final; one attempt, no retry |
 | §38 row 3, native link | **Not implemented** (MAY) |
-| Tests | `tests/Management/Contract174Test.php` (§27.16, §5.2 rule 4, §38.5) and the generated §27.9 surface test (206 operations) |
+| Tests | `tests/Management/Contract174Test.php` (§27.16, §5.2 rule 4, §38.5) and the generated §27.9 surface test (every registry operation) |
 
 §38.6 posture: PHP | row 1 MUST, implemented | row 3 MAY, not implemented | row 2 MUST, implemented.
 
@@ -1313,6 +1315,11 @@ Most of what this method does is refuse to be helpful:
   surfaces unchanged — not retried, not rewritten into an impersonation.
 - **No auto-narrowing after `invalid_scope`.** The server refuses rather than silently
   narrowing precisely so the caller finds out here.
+- **`clientIp` is your statement, not evidence** (§15.2 rule 11). Pass `clientIp:` with the end
+  user's address as your backend saw it (one IPv4 or IPv6 address, no port, no list), or leave it
+  `null` to send nothing. The server records it as `client_ip_unverified` and decides nothing from
+  it. The SDK sends it as given, never fills it from a request header and does not log it. A server
+  older than AXIAM 1.8.0 ignores it.
 - **No refresh token, ever** — `ExchangedToken` has no such property. Re-run the exchange.
 - **No adoption**, and no flag to enable it — a MUST NOT, where `loginClientCredentials()`
   adoption is a MAY.
@@ -2204,7 +2211,7 @@ Worked end to end in [`examples/par_login.php`](examples/par_login.php).
 
 ## Management API (`Axiam\Sdk\Management`, CONTRACT.md §27)
 
-The administrative surface: **206 operations across 29 namespaces**, generated from the
+The administrative surface: **207 operations across 29 namespaces**, generated from the
 vendored `management-registry.json` and `openapi.json` by `scripts/gen_management.py` and
 committed, so building this package needs no Python. CI re-runs the generator with
 `--check` on every PR, which is what stops the committed surface from drifting away from
@@ -2220,7 +2227,7 @@ rather than by two code paths agreeing, and the suite asserts it by comparing th
 path and query each actually puts on the wire.
 
 ```php
-// §27.2 — namespace handles, not 206 flat methods.
+// §27.2 — namespace handles, not 207 flat methods.
 $page = $client->users()->listItems(new PageRequest(0, 50));
 
 // Or reach the same handles behind one accessor.

@@ -22,9 +22,15 @@ final class UpdateWebhookRequest implements \JsonSerializable
      * @param bool|null $enabled the server's `enabled` field (optional)
      * @param list<string>|null $events the server's `events` field (optional)
      * @param RetryPolicy|null $retryPolicy the server's `retry_policy` field (optional)
-     * @param \Axiam\Sdk\Core\Sensitive|null $secret New HMAC-SHA256 shared secret (D-02 secret
-     *     rotation). Encrypted server-side with AES-256-GCM before storage; omit to leave the
-     *     existing secret untouched. (optional)
+     * @param \Axiam\Sdk\Core\Sensitive|null $secret New shared secret (D-02 secret rotation).
+     *     Encrypted server-side with AES-256-GCM before storage; omit to leave the existing secret
+     *     untouched. The replaced secret keeps signing beside the new one for `secret_grace_secs`.
+     *     Sending the current secret again changes nothing, except that with a `secret_grace_secs`
+     *     of `0` it ends an open window. (optional)
+     * @param int|null $secretGraceSecs How long the replaced secret keeps signing, in seconds:
+     *     0 to 604800 (seven days), 86400 (a day) when left out. `0` ends it at once, for a
+     *     receiver that is no longer trusted; with the current secret, `0` ends the window an
+     *     earlier change opened, and changes no secret. Only together with `secret`. (optional)
      * @param string|null $url the server's `url` field (optional)
      */
     public function __construct(
@@ -32,6 +38,7 @@ final class UpdateWebhookRequest implements \JsonSerializable
         public readonly ?array $events = null,
         public readonly ?RetryPolicy $retryPolicy = null,
         public readonly ?\Axiam\Sdk\Core\Sensitive $secret = null,
+        public readonly ?int $secretGraceSecs = null,
         public readonly ?string $url = null,
     ) {
     }
@@ -47,6 +54,7 @@ final class UpdateWebhookRequest implements \JsonSerializable
             isset($data['events']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['events'])) : null,
             isset($data['retry_policy']) ? RetryPolicy::fromArray((array) $data['retry_policy']) : null,
             isset($data['secret']) ? new \Axiam\Sdk\Core\Sensitive((string) $data['secret']) : null,
+            isset($data['secret_grace_secs']) ? (int) $data['secret_grace_secs'] : null,
             isset($data['url']) ? (string) $data['url'] : null,
         );
     }
@@ -103,6 +111,9 @@ final class UpdateWebhookRequest implements \JsonSerializable
         }
         if ($this->secret !== null) {
             $out['secret'] = $this->secret;
+        }
+        if ($this->secretGraceSecs !== null) {
+            $out['secret_grace_secs'] = $this->secretGraceSecs;
         }
         if ($this->url !== null) {
             $out['url'] = $this->url;

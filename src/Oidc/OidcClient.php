@@ -1358,6 +1358,11 @@ final class OidcClient
      *        The SDK never reads `$subjectToken` to decide it: which kind of token you hold is
      *        something only you know, AXIAM refuses refresh and ID token types by name, and
      *        the SDK will not retry a refusal as a different type.
+     * @param string|null $clientIp The end user's address as your backend saw it, one IPv4 or
+     *        IPv6 address with no port and no list (§15.2 rule 11), sent as `axiam_client_ip`;
+     *        `null` sends nothing. It is your statement, not evidence: the server records it as
+     *        `client_ip_unverified` and decides nothing from it. The SDK sends it as given,
+     *        never fills it from a request header and does not log it.
      * @throws AuthError when no `clientSecret` is configured.
      */
     public function tokenExchange(
@@ -1369,6 +1374,7 @@ final class OidcClient
         ?string $resource = null,
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
+        ?string $clientIp = null,
     ): ExchangedToken {
         // §15.1: required, and PHP will already have refused a call that omitted
         // it. A blank string is the case the signature cannot catch — the shape
@@ -1409,6 +1415,9 @@ final class OidcClient
         }
         if ($resource !== null) {
             $form['resource'] = $resource;
+        }
+        if ($clientIp !== null) {
+            $form['axiam_client_ip'] = $clientIp;
         }
 
         $url = $this->endpointUrl(

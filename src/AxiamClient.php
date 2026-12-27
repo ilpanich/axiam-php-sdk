@@ -2120,6 +2120,8 @@ final class AxiamClient
      *        {@see OidcClient::ACCESS_TOKEN_TYPE} for an AXIAM access token, or
      *        {@see OidcClient::JWT_TOKEN_TYPE} for a trusted external issuer's JWT (§15.7).
      *        Never inferred from the token.
+     * @param string|null $clientIp The end user's address as your backend saw it (§15.2 rule
+     *        11): a statement, not evidence, sent as given and never logged.
      * @throws AuthError when no `oidcClientSecret` was configured.
      */
     public function tokenExchange(
@@ -2131,6 +2133,7 @@ final class AxiamClient
         ?string $resource = null,
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
+        ?string $clientIp = null,
     ): ExchangedToken {
         return $this->oidc->tokenExchange(
             $subjectToken,
@@ -2141,6 +2144,7 @@ final class AxiamClient
             $resource,
             $tenantId,
             $configuration,
+            $clientIp,
         );
     }
 

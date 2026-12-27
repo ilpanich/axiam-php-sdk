@@ -12,7 +12,7 @@ use Axiam\Sdk\Management\Models;
 use Axiam\Sdk\Management\Page;
 
 /**
- * One case per CONTRACT.md §27 operation — all 206 of them.
+ * One case per CONTRACT.md §27 operation — all 207 of them.
  *
  * Each asserts three things about one operation: it issues the METHOD the registry names,
  * against the PATH the registry names, and — where the operation returns a body — that every
@@ -511,6 +511,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                     'old_email' => 'example',
                     'outcome' => 'restore_previous',
                     'previous_address_restored' => true,
+                    'previous_status' => 'Active',
                     'reported_at' => '2026-08-26T00:00:00Z',
                     'resolution_note' => 'example',
                     'resolved_at' => '2026-08-26T00:00:00Z',
@@ -549,6 +550,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'old_email' => 'example',
             'outcome' => 'restore_previous',
             'previous_address_restored' => true,
+            'previous_status' => 'Active',
             'reported_at' => '2026-08-26T00:00:00Z',
             'resolution_note' => 'example',
             'resolved_at' => '2026-08-26T00:00:00Z',
@@ -585,6 +587,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'old_email' => 'example',
                 'outcome' => 'restore_previous',
                 'previous_address_restored' => true,
+                'previous_status' => 'Active',
                 'reported_at' => '2026-08-26T00:00:00Z',
                 'resolution_note' => 'example',
                 'resolved_at' => '2026-08-26T00:00:00Z',
@@ -2402,6 +2405,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                         'example',
                     ],
                     'id' => '11111111-1111-4111-8111-111111111111',
+                    'previous_secret_expires_at' => '2026-08-26T00:00:00Z',
                     'retry_policy' => [
                         'backoff_multiplier' => 1.5,
                         'initial_delay_secs' => 1,
@@ -2438,6 +2442,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'example',
             ],
             'id' => '11111111-1111-4111-8111-111111111111',
+            'previous_secret_expires_at' => '2026-08-26T00:00:00Z',
             'retry_policy' => [
                 'backoff_multiplier' => 1.5,
                 'initial_delay_secs' => 1,
@@ -2466,6 +2471,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'example',
             ],
             'id' => '11111111-1111-4111-8111-111111111111',
+            'previous_secret_expires_at' => '2026-08-26T00:00:00Z',
             'retry_policy' => [
                 'backoff_multiplier' => 1.5,
                 'initial_delay_secs' => 1,
@@ -2494,6 +2500,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'example',
             ],
             'id' => '11111111-1111-4111-8111-111111111111',
+            'previous_secret_expires_at' => '2026-08-26T00:00:00Z',
             'retry_policy' => [
                 'backoff_multiplier' => 1.5,
                 'initial_delay_secs' => 1,
@@ -2750,6 +2757,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'expires_at' => '2026-08-26T00:00:00Z',
                 'id' => '11111111-1111-4111-8111-111111111111',
                 'name' => 'example',
+                'revoked_at' => '2026-08-26T00:00:00Z',
                 'tenant_id' => '11111111-1111-4111-8111-111111111111',
                 'used_at' => '2026-08-26T00:00:00Z',
                 'used_by_client_id' => 'example',
@@ -2777,6 +2785,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'expires_at' => '2026-08-26T00:00:00Z',
                 'id' => '11111111-1111-4111-8111-111111111111',
                 'name' => 'example',
+                'revoked_at' => '2026-08-26T00:00:00Z',
                 'tenant_id' => '11111111-1111-4111-8111-111111111111',
                 'used_at' => '2026-08-26T00:00:00Z',
                 'used_by_client_id' => 'example',
@@ -2791,6 +2800,20 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
         self::assertIsArray($result);
         self::assertCount(1, $result);
         $this->assertDecodedEveryField($mounted[0], $result[0]);
+    }
+
+    /**
+     * `DELETE /api/v1/oauth2-clients/registration-tokens/{token_id}` — the
+     * `oauth2_clients.revoke_registration_token` operation.
+     */
+    public function testOauth2ClientsRevokeRegistrationTokenReachesItsRoute(): void
+    {
+        $client = $this->signedInClient(204, null);
+        $client->management()->oauth2Clients()->revokeRegistrationToken('11111111-1111-4111-8111-111111111111');
+
+        $request = $this->lastRequest();
+        self::assertSame('DELETE', $request->getMethod());
+        self::assertSame('/api/v1/oauth2-clients/registration-tokens/11111111-1111-4111-8111-111111111111', $request->getUri()->getPath());
     }
 
     /** `GET /api/v1/federation-configs` — the `federation.list_configs` operation. */
@@ -2821,6 +2844,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                     'has_bundled_mark' => true,
                     'id' => '11111111-1111-4111-8111-111111111111',
                     'idp_metadata_signing_cert_pem' => 'example',
+                    'manages_accounts' => true,
                     'metadata_url' => 'example',
                     'mints_client_secret' => true,
                     'native_login' => [
@@ -2844,10 +2868,14 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                         'accepted_audiences' => [
                             'example',
                         ],
+                        'allowed_client_ids' => [
+                            'example',
+                        ],
                         'enabled' => true,
                         'max_lifetime_secs' => 1,
                         'max_token_age_secs' => 1,
                         'scope_map' => [],
+                        'single_use' => true,
                         'subject_mapping' => 'example',
                     ],
                     'updated_at' => '2026-08-26T00:00:00Z',
@@ -2896,6 +2924,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'has_bundled_mark' => true,
             'id' => '11111111-1111-4111-8111-111111111111',
             'idp_metadata_signing_cert_pem' => 'example',
+            'manages_accounts' => true,
             'metadata_url' => 'example',
             'mints_client_secret' => true,
             'native_login' => [
@@ -2919,10 +2948,14 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'accepted_audiences' => [
                     'example',
                 ],
+                'allowed_client_ids' => [
+                    'example',
+                ],
                 'enabled' => true,
                 'max_lifetime_secs' => 1,
                 'max_token_age_secs' => 1,
                 'scope_map' => [],
+                'single_use' => true,
                 'subject_mapping' => 'example',
             ],
             'updated_at' => '2026-08-26T00:00:00Z',
@@ -2963,6 +2996,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'has_bundled_mark' => true,
             'id' => '11111111-1111-4111-8111-111111111111',
             'idp_metadata_signing_cert_pem' => 'example',
+            'manages_accounts' => true,
             'metadata_url' => 'example',
             'mints_client_secret' => true,
             'native_login' => [
@@ -2986,10 +3020,14 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'accepted_audiences' => [
                     'example',
                 ],
+                'allowed_client_ids' => [
+                    'example',
+                ],
                 'enabled' => true,
                 'max_lifetime_secs' => 1,
                 'max_token_age_secs' => 1,
                 'scope_map' => [],
+                'single_use' => true,
                 'subject_mapping' => 'example',
             ],
             'updated_at' => '2026-08-26T00:00:00Z',
@@ -3030,6 +3068,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'has_bundled_mark' => true,
             'id' => '11111111-1111-4111-8111-111111111111',
             'idp_metadata_signing_cert_pem' => 'example',
+            'manages_accounts' => true,
             'metadata_url' => 'example',
             'mints_client_secret' => true,
             'native_login' => [
@@ -3053,10 +3092,14 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'accepted_audiences' => [
                     'example',
                 ],
+                'allowed_client_ids' => [
+                    'example',
+                ],
                 'enabled' => true,
                 'max_lifetime_secs' => 1,
                 'max_token_age_secs' => 1,
                 'scope_map' => [],
+                'single_use' => true,
                 'subject_mapping' => 'example',
             ],
             'updated_at' => '2026-08-26T00:00:00Z',
@@ -5932,10 +5975,10 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
     }
 
     /**
-     * §27.9: all 206 registry operations are covered by a case above.
+     * §27.9: all 207 registry operations are covered by a case above.
      *
-     * Counted reflectively rather than written as a literal on both sides — `assertSame(206,
-     * 206)` is a tautology, and a case removed by a bad regeneration would still pass it.
+     * Counted reflectively rather than written as a literal on both sides — `assertSame(207,
+     * 207)` is a tautology, and a case removed by a bad regeneration would still pass it.
      */
     public function testEveryRegistryOperationHasACase(): void
     {
@@ -5945,6 +5988,6 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             static fn (\ReflectionMethod $m): bool => str_ends_with($m->getName(), 'ReachesItsRoute'),
         );
 
-        self::assertCount(206, $cases);
+        self::assertCount(207, $cases);
     }
 }

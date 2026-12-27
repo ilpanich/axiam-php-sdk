@@ -60,6 +60,8 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
      *     the stored cert; omitted leaves it. `null` leaves the member ABSENT; {@see
      *     \Axiam\Sdk\Management\JsonNull::Null} is an explicit JSON `null`, which is not the same
      *     thing (§27.4 rule 5). (optional)
+     * @param bool|null $managesAccounts The provider manages its accounts; see the create
+     *     request. Omitted leaves it. (optional)
      * @param string|\Axiam\Sdk\Management\JsonNull|null $metadataUrl OIDC discovery or SAML
      *     metadata URL. Explicit `null` clears it; omitted leaves it. `null` leaves the member
      *     ABSENT; {@see \Axiam\Sdk\Management\JsonNull::Null} is an explicit JSON `null`, which is
@@ -100,6 +102,7 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
         public readonly ?bool $enabled = null,
         public readonly string|\Axiam\Sdk\Management\JsonNull|null $idpMetadataSigningCertPem = null,
         public readonly string|\Axiam\Sdk\Management\JsonNull|null $idpSigningCertPem = null,
+        public readonly ?bool $managesAccounts = null,
         public readonly string|\Axiam\Sdk\Management\JsonNull|null $metadataUrl = null,
         public readonly ?NativeLoginTrustRequest $nativeLogin = null,
         public readonly ?string $provider = null,
@@ -133,6 +136,7 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
             isset($data['enabled']) ? (bool) $data['enabled'] : null,
             array_key_exists('idp_metadata_signing_cert_pem', $data) ? ($data['idp_metadata_signing_cert_pem'] === null ? \Axiam\Sdk\Management\JsonNull::Null : (string) $data['idp_metadata_signing_cert_pem']) : null,
             array_key_exists('idp_signing_cert_pem', $data) ? ($data['idp_signing_cert_pem'] === null ? \Axiam\Sdk\Management\JsonNull::Null : (string) $data['idp_signing_cert_pem']) : null,
+            isset($data['manages_accounts']) ? (bool) $data['manages_accounts'] : null,
             array_key_exists('metadata_url', $data) ? ($data['metadata_url'] === null ? \Axiam\Sdk\Management\JsonNull::Null : (string) $data['metadata_url']) : null,
             isset($data['native_login']) ? NativeLoginTrustRequest::fromArray((array) $data['native_login']) : null,
             isset($data['provider']) ? (string) $data['provider'] : null,
@@ -227,6 +231,9 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
         }
         if ($this->idpSigningCertPem !== null) {
             $out['idp_signing_cert_pem'] = $this->idpSigningCertPem instanceof \Axiam\Sdk\Management\JsonNull ? null : $this->idpSigningCertPem;
+        }
+        if ($this->managesAccounts !== null) {
+            $out['manages_accounts'] = $this->managesAccounts;
         }
         if ($this->metadataUrl !== null) {
             $out['metadata_url'] = $this->metadataUrl instanceof \Axiam\Sdk\Management\JsonNull ? null : $this->metadataUrl;

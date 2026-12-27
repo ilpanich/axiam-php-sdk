@@ -22,6 +22,9 @@ final class RegistrationTokenResponse implements \JsonSerializable
      * @param string $id Row identity.
      * @param string $name The operator-facing label.
      * @param string $tenantId The tenant a registration on this token lands in.
+     * @param string|null $revokedAt When it was revoked before it was used; `null` if it was
+     *     not. Its `expires_at` is the same moment then, so the next cleanup run removes it from
+     *     the list, as it does an expired token. (optional)
      * @param string|null $usedAt When it was spent, if it was. (optional)
      * @param string|null $usedByClientId Reserved; always absent in this build. See
      *     `axiam_core::models::oauth2_registration_token::OAuth2RegistrationToken::used_by_client_id`
@@ -34,6 +37,7 @@ final class RegistrationTokenResponse implements \JsonSerializable
         public readonly string $id,
         public readonly string $name,
         public readonly string $tenantId,
+        public readonly ?string $revokedAt = null,
         public readonly ?string $usedAt = null,
         public readonly ?string $usedByClientId = null,
     ) {
@@ -52,6 +56,7 @@ final class RegistrationTokenResponse implements \JsonSerializable
             (string) ModelDecode::need($data, 'id', self::class),
             (string) ModelDecode::need($data, 'name', self::class),
             (string) ModelDecode::need($data, 'tenant_id', self::class),
+            isset($data['revoked_at']) ? (string) $data['revoked_at'] : null,
             isset($data['used_at']) ? (string) $data['used_at'] : null,
             isset($data['used_by_client_id']) ? (string) $data['used_by_client_id'] : null,
         );
@@ -74,6 +79,9 @@ final class RegistrationTokenResponse implements \JsonSerializable
         $out['id'] = $this->id;
         $out['name'] = $this->name;
         $out['tenant_id'] = $this->tenantId;
+        if ($this->revokedAt !== null) {
+            $out['revoked_at'] = $this->revokedAt;
+        }
         if ($this->usedAt !== null) {
             $out['used_at'] = $this->usedAt;
         }

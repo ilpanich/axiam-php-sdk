@@ -106,7 +106,16 @@ OMIT_WHEN_EMPTY = {"tenantScope"}
 # always carries `allow_sha1_signatures`, and "a response that lacks it, from an older server,
 # decodes as `false`" -- the SHA-1 escape hatch a server before 1.0.0 had no switch for.
 # Hence a map from wire name to the PHP literal its absence decodes to.
-DEFAULT_WHEN_ABSENT: dict[str, str] = {"inherit": "true", "allow_sha1_signatures": "false"}
+#
+# Contract 1.75 (§27.17 (p)) adds three a server up to 1.7.1 does not send:
+# `manages_accounts`, and `allowed_client_ids` and `single_use` of the token-exchange block.
+DEFAULT_WHEN_ABSENT: dict[str, str] = {
+    "inherit": "true",
+    "allow_sha1_signatures": "false",
+    "manages_accounts": "false",
+    "single_use": "false",
+    "allowed_client_ids": "[]",
+}
 
 # `type`-tagged unions that are OPEN: an unrecognised tag decodes to a `<Name>Unknown`
 # arm instead of throwing, and that arm refuses to serialize. CONTRACT.md §31.2: an

@@ -25,11 +25,14 @@ final class UnlockResponse implements \JsonSerializable
 
     /**
      * Constructs a UnlockResponse.
-     * @param UserStatus $accountStatus The account's status after the unlock (`Active` unless
-     *     it was in a state other than `Locked`, which the unlock leaves alone).
+     * @param UserStatus $accountStatus The account's status after the unlock: `Active`, unless
+     *     the account was `Inactive` or `Locked` before the report, or has been given a status
+     *     other than `Locked` since, which the unlock leaves alone. `Inactive` while an erasure of
+     *     the account is pending.
      * @param bool $passwordResetSent Whether a password-reset mail was enqueued to the address
      *     `outcome` chose. `false` for an account whose password is not AXIAM's (directory or
-     *     federated) and when the daily reset limit refused it.
+     *     federated), for one the unlock leaves disabled (`account_status` is `Inactive`), and
+     *     when the daily reset limit refused it.
      * @param AccountLockReport $report The resolved report.
      */
     public function __construct(

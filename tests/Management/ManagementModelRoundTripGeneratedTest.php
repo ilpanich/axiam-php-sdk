@@ -37,6 +37,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'old_email' => 'example',
             'outcome' => 'restore_previous',
             'previous_address_restored' => true,
+            'previous_status' => 'Active',
             'reported_at' => '2026-08-26T00:00:00Z',
             'resolution_note' => 'example',
             'resolved_at' => '2026-08-26T00:00:00Z',
@@ -593,6 +594,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'client_secret' => 'example',
             'idp_metadata_signing_cert_pem' => 'example',
             'idp_signing_cert_pem' => 'example',
+            'manages_accounts' => true,
             'metadata_url' => 'example',
             'native_login' => [
                 'client_ids' => [
@@ -614,10 +616,14 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'accepted_audiences' => [
                     'example',
                 ],
+                'allowed_client_ids' => [
+                    'example',
+                ],
                 'enabled' => true,
                 'max_lifetime_secs' => 1,
                 'max_token_age_secs' => 1,
                 'scope_map' => [],
+                'single_use' => true,
                 'subject_mapping' => 'example',
             ],
             'userinfo_endpoint' => 'example',
@@ -915,6 +921,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'expires_at' => '2026-08-26T00:00:00Z',
                 'id' => '11111111-1111-4111-8111-111111111111',
                 'name' => 'example',
+                'revoked_at' => '2026-08-26T00:00:00Z',
                 'tenant_id' => '11111111-1111-4111-8111-111111111111',
                 'used_at' => '2026-08-26T00:00:00Z',
                 'used_by_client_id' => 'example',
@@ -1389,6 +1396,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'has_bundled_mark' => true,
             'id' => '11111111-1111-4111-8111-111111111111',
             'idp_metadata_signing_cert_pem' => 'example',
+            'manages_accounts' => true,
             'metadata_url' => 'example',
             'mints_client_secret' => true,
             'native_login' => [
@@ -1412,10 +1420,14 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'accepted_audiences' => [
                     'example',
                 ],
+                'allowed_client_ids' => [
+                    'example',
+                ],
                 'enabled' => true,
                 'max_lifetime_secs' => 1,
                 'max_token_age_secs' => 1,
                 'scope_map' => [],
+                'single_use' => true,
                 'subject_mapping' => 'example',
             ],
             'updated_at' => '2026-08-26T00:00:00Z',
@@ -2854,6 +2866,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'expires_at' => '2026-08-26T00:00:00Z',
             'id' => '11111111-1111-4111-8111-111111111111',
             'name' => 'example',
+            'revoked_at' => '2026-08-26T00:00:00Z',
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
             'used_at' => '2026-08-26T00:00:00Z',
             'used_by_client_id' => 'example',
@@ -4430,10 +4443,14 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'accepted_audiences' => [
                 'example',
             ],
+            'allowed_client_ids' => [
+                'example',
+            ],
             'enabled' => true,
             'max_lifetime_secs' => 1,
             'max_token_age_secs' => 1,
             'scope_map' => [],
+            'single_use' => true,
             'subject_mapping' => 'example',
         ];
 
@@ -4454,10 +4471,14 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'accepted_audiences' => [
                 'example',
             ],
+            'allowed_client_ids' => [
+                'example',
+            ],
             'enabled' => true,
             'max_lifetime_secs' => 1,
             'max_token_age_secs' => 1,
             'scope_map' => [],
+            'single_use' => true,
             'subject_mapping' => 'example',
         ];
 
@@ -4537,6 +4558,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'old_email' => 'example',
                 'outcome' => 'restore_previous',
                 'previous_address_restored' => true,
+                'previous_status' => 'Active',
                 'reported_at' => '2026-08-26T00:00:00Z',
                 'resolution_note' => 'example',
                 'resolved_at' => '2026-08-26T00:00:00Z',
@@ -4624,6 +4646,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'enabled' => true,
             'idp_metadata_signing_cert_pem' => 'example',
             'idp_signing_cert_pem' => 'example',
+            'manages_accounts' => true,
             'metadata_url' => 'example',
             'native_login' => [
                 'client_ids' => [
@@ -4643,10 +4666,14 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'accepted_audiences' => [
                     'example',
                 ],
+                'allowed_client_ids' => [
+                    'example',
+                ],
                 'enabled' => true,
                 'max_lifetime_secs' => 1,
                 'max_token_age_secs' => 1,
                 'scope_map' => [],
+                'single_use' => true,
                 'subject_mapping' => 'example',
             ],
             'userinfo_endpoint' => 'example',
@@ -4955,6 +4982,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'max_retries' => 1,
             ],
             'secret' => 'example',
+            'secret_grace_secs' => 1,
             'url' => 'example',
         ];
 
@@ -5129,6 +5157,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'example',
             ],
             'id' => '11111111-1111-4111-8111-111111111111',
+            'previous_secret_expires_at' => '2026-08-26T00:00:00Z',
             'retry_policy' => [
                 'backoff_multiplier' => 1.5,
                 'initial_delay_secs' => 1,

@@ -185,4 +185,26 @@ final class Oauth2ClientsApi extends ManagementSupport
 
         return $items;
     }
+
+    /**
+     * `DELETE /api/v1/oauth2-clients/registration-tokens/{token_id}`
+     *
+     * Returns nothing; the server answers with an empty body.
+     *
+     * NOT idempotent (§27.4 rule 6): deleting something already deleted raises {@see
+     * \Axiam\Sdk\Management\NotFoundError} rather than succeeding quietly.
+     * @param string $tokenId the `{token_id}` path parameter
+     */
+    public function revokeRegistrationToken(
+        string $tokenId,
+    ): void {
+        $this->transport->send(
+            'oauth2_clients.revoke_registration_token',
+            'DELETE',
+            '/api/v1/oauth2-clients/registration-tokens/{token_id}',
+            ['token_id' => $tokenId],
+            [],
+            null,
+        );
+    }
 }

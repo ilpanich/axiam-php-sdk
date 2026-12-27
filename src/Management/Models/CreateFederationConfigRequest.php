@@ -53,6 +53,11 @@ final class CreateFederationConfigRequest implements \JsonSerializable
      * @param string|null $idpSigningCertPem PEM-encoded X.509 certificate for verifying SAML
      *     assertions or OIDC signatures (CQ-B40/REQ-14 AC-5). Required for SAML configs.
      *     (optional)
+     * @param bool|null $managesAccounts The provider manages its accounts: a person whose
+     *     account is linked to it adds and removes no provider link themselves (`403`,
+     *     `reason_code` `managed_by_provider`), and gets no first password by reset mail. Default
+     *     `false`. For an organization's own provider. Holds while the provider is disabled; a
+     *     change is audited (`federation.manages_accounts_changed`). (optional)
      * @param string|null $metadataUrl OIDC discovery URL or SAML metadata URL. (optional)
      * @param NativeLoginTrustRequest|null $nativeLogin the server's `native_login` field
      *     (optional)
@@ -90,6 +95,7 @@ final class CreateFederationConfigRequest implements \JsonSerializable
         public readonly ?string $buttonIcon = null,
         public readonly ?string $idpMetadataSigningCertPem = null,
         public readonly ?string $idpSigningCertPem = null,
+        public readonly ?bool $managesAccounts = null,
         public readonly ?string $metadataUrl = null,
         public readonly ?NativeLoginTrustRequest $nativeLogin = null,
         public readonly ?string $providerKind = null,
@@ -124,6 +130,7 @@ final class CreateFederationConfigRequest implements \JsonSerializable
             isset($data['button_icon']) ? (string) $data['button_icon'] : null,
             isset($data['idp_metadata_signing_cert_pem']) ? (string) $data['idp_metadata_signing_cert_pem'] : null,
             isset($data['idp_signing_cert_pem']) ? (string) $data['idp_signing_cert_pem'] : null,
+            isset($data['manages_accounts']) ? (bool) $data['manages_accounts'] : null,
             isset($data['metadata_url']) ? (string) $data['metadata_url'] : null,
             isset($data['native_login']) ? NativeLoginTrustRequest::fromArray((array) $data['native_login']) : null,
             isset($data['provider_kind']) ? (string) $data['provider_kind'] : null,
@@ -213,6 +220,9 @@ final class CreateFederationConfigRequest implements \JsonSerializable
         }
         if ($this->idpSigningCertPem !== null) {
             $out['idp_signing_cert_pem'] = $this->idpSigningCertPem;
+        }
+        if ($this->managesAccounts !== null) {
+            $out['manages_accounts'] = $this->managesAccounts;
         }
         if ($this->metadataUrl !== null) {
             $out['metadata_url'] = $this->metadataUrl;

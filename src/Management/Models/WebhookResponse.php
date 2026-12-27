@@ -23,6 +23,8 @@ final class WebhookResponse implements \JsonSerializable
      * @param string $tenantId the server's `tenant_id` field
      * @param string $updatedAt the server's `updated_at` field
      * @param string $url the server's `url` field
+     * @param string|null $previousSecretExpiresAt Until when the secret that was replaced last
+     *     keeps signing deliveries beside the current one; `null` when none does. (optional)
      */
     public function __construct(
         public readonly string $createdAt,
@@ -33,6 +35,7 @@ final class WebhookResponse implements \JsonSerializable
         public readonly string $tenantId,
         public readonly string $updatedAt,
         public readonly string $url,
+        public readonly ?string $previousSecretExpiresAt = null,
     ) {
     }
 
@@ -51,6 +54,7 @@ final class WebhookResponse implements \JsonSerializable
             (string) ModelDecode::need($data, 'tenant_id', self::class),
             (string) ModelDecode::need($data, 'updated_at', self::class),
             (string) ModelDecode::need($data, 'url', self::class),
+            isset($data['previous_secret_expires_at']) ? (string) $data['previous_secret_expires_at'] : null,
         );
     }
 
@@ -103,6 +107,9 @@ final class WebhookResponse implements \JsonSerializable
         $out['tenant_id'] = $this->tenantId;
         $out['updated_at'] = $this->updatedAt;
         $out['url'] = $this->url;
+        if ($this->previousSecretExpiresAt !== null) {
+            $out['previous_secret_expires_at'] = $this->previousSecretExpiresAt;
+        }
 
         return $out;
     }
