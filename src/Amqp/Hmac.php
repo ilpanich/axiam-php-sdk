@@ -80,6 +80,7 @@ final class Hmac
      */
     public static function verifiedCanonical(string $signingKey, string $body): ?string
     {
+        self::requireKey($signingKey);
         $cut = self::cut($body);
         if ($cut === null) {
             return null;
@@ -174,6 +175,7 @@ final class Hmac
      */
     public static function signatureMatches(string $signingKey, string $canonical, string $signatureHex): bool
     {
+        self::requireKey($signingKey);
         $expected = hex2bin($signatureHex);
 
         return $expected !== false && hash_equals($expected, hash_hmac('sha256', $canonical, $signingKey, true));
@@ -207,5 +209,19 @@ final class Hmac
         }
 
         return [substr($body, 0, $start) . '}', $sigHex];
+    }
+
+    /**
+     * Refuses an empty key (contract 1.75, §8 rule 1): anybody can compute a MAC under it.
+     *
+     * @internal
+     *
+     * @throws \InvalidArgumentException
+     */
+    public static function requireKey(string $signingKey): void
+    {
+        if ($signingKey === '') {
+            throw new \InvalidArgumentException('axiam: signingKey is empty; give the tenant AMQP signing key');
+        }
     }
 }

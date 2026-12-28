@@ -46,6 +46,7 @@ final class AccountLockReport implements \JsonSerializable
      * @param string|null $currentEmail The account's address once the lock was done:
      *     `old_email` when it was restored, the address the account had otherwise. (optional)
      * @param UnlockOutcome|null $outcome the server's `outcome` field (optional)
+     * @param UserStatus|null $previousStatus the server's `previous_status` field (optional)
      * @param string|null $resolutionNote The reviewer's note. (optional)
      * @param string|null $resolvedAt When a reviewer resolved it. (optional)
      * @param string|null $resolvedBy The reviewer who resolved it. (optional)
@@ -64,6 +65,7 @@ final class AccountLockReport implements \JsonSerializable
         public readonly string $userId,
         public readonly ?string $currentEmail = null,
         public readonly ?UnlockOutcome $outcome = null,
+        public readonly ?UserStatus $previousStatus = null,
         public readonly ?string $resolutionNote = null,
         public readonly ?string $resolvedAt = null,
         public readonly ?string $resolvedBy = null,
@@ -90,6 +92,7 @@ final class AccountLockReport implements \JsonSerializable
             (string) ModelDecode::need($data, 'user_id', self::class),
             isset($data['current_email']) ? (string) $data['current_email'] : null,
             isset($data['outcome']) ? UnlockOutcome::fromWire((string) $data['outcome']) : null,
+            isset($data['previous_status']) ? UserStatus::fromWire((string) $data['previous_status']) : null,
             isset($data['resolution_note']) ? (string) $data['resolution_note'] : null,
             isset($data['resolved_at']) ? (string) $data['resolved_at'] : null,
             isset($data['resolved_by']) ? (string) $data['resolved_by'] : null,
@@ -99,6 +102,9 @@ final class AccountLockReport implements \JsonSerializable
         }
         if ($model->outcome === UnlockOutcome::Unknown) {
             $model->unknownEnumValues['outcome'] = (string) $data['outcome'];
+        }
+        if ($model->previousStatus === UserStatus::Unknown) {
+            $model->unknownEnumValues['previous_status'] = (string) $data['previous_status'];
         }
 
         return $model;
@@ -176,6 +182,9 @@ final class AccountLockReport implements \JsonSerializable
         }
         if ($this->outcome !== null) {
             $out['outcome'] = ($log ? $this->outcome->value : $this->outcome->toWire());
+        }
+        if ($this->previousStatus !== null) {
+            $out['previous_status'] = ($log ? $this->previousStatus->value : $this->previousStatus->toWire());
         }
         if ($this->resolutionNote !== null) {
             $out['resolution_note'] = $this->resolutionNote;

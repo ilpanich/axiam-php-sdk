@@ -56,7 +56,7 @@ if (class_exists(\Symfony\Component\HttpFoundation\Request::class)) {
             if ($guard !== null) {
                 $guardOptions = $guard->mcpGuardOptions();
                 if ($guardOptions !== null) {
-                    Mcp::checkGuardAgreement($this->metadata, $guardOptions, $guard->client()->expectedAudience());
+                    Mcp::checkGuardAgreement($this->metadata, $guardOptions, $guard->client()->expectedAudiences());
                 }
             }
         }

@@ -197,16 +197,16 @@ final class GrpcUserInfoClientTest extends TestCase
         self::assertSame(['Bearer tok-abc'], $call['metadata']['authorization']);
     }
 
-    public function testUnaryOmitsAuthorizationMetadataWhenTokenEmpty(): void
+    public function testACallWithAnEmptyTokenIsNotSent(): void
     {
-        $response = new GetUserInfoResponse();
         $client = new UserInfoGrpcClient('api.axiam.test:9443', static fn (): ?string => '', 'tenant-2');
 
-        $this->invokeUnary($client, [$response, $this->status(\Grpc\STATUS_OK)]);
-
-        $call = $client->calls[0];
-        self::assertArrayNotHasKey('authorization', $call['metadata']);
-        self::assertSame(['tenant-2'], $call['metadata']['x-tenant-id']);
+        try {
+            $this->invokeUnary($client, [new GetUserInfoResponse(), $this->status(\Grpc\STATUS_OK)]);
+            self::fail('the call was sent without a token');
+        } catch (AuthError) {
+        }
+        self::assertCount(0, $client->calls);
     }
 
     public function testUnaryMapsUnauthenticatedStatusToAuthError(): void

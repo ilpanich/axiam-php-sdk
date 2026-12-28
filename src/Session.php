@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk;
 
+use Axiam\Sdk\Auth\DetachedSession;
+use Axiam\Sdk\Auth\RefreshFlight;
 use Axiam\Sdk\Auth\RefreshGuard;
+use Axiam\Sdk\Auth\SignIn;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\Sensitive;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Request;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -21,13 +27,8 @@ use Psr\Http\Message\ResponseInterface;
  * `tenant` is a required constructor parameter with no nullable default (D-13) — there
  * is no default-tenant fallback anywhere in this class or in any of its callers.
  *
- * `refreshIfNeeded()` returns the SAME `PromiseInterface` to every concurrent caller
- * until it settles. The check-and-store below (the `null` check immediately followed
- * by the assignment) executes synchronously — nothing in between calls `->wait()` or
- * yields — so it is safe without a mutex even under N concurrent async callers sharing
- * one `Session` instance (D-06's "fiber-safe by construction" claim; PHP Fibers are
- * cooperative/non-preemptive, and Guzzle's own promise resolution never interleaves
- * mid-statement).
+ * The refresh is published as a promise before its request is sent, and the first caller that
+ * waits sends it; concurrent Guzzle promises, Fibers and coroutines all share that one.
  *
  * The `$http` client passed in is used directly for the refresh POST. In production
  * wiring (a later plan assembles `AxiamClient`), that client is expected to be
@@ -64,20 +65,54 @@ final class Session
      */
     private array $refreshSlots = [];
 
+    /** Total deadline of a login, refresh or logout request, reading the body included. */
+    public const AUTH_TIMEOUT_SECONDS = 30.0;
+
+    /** Changes with every session change: a sign-in's start and adoption, logout and close. */
+    private int $credentialEpoch = 0;
+
+    private int $signInsStarted = 0;
+
+    /** The number of the latest sign-in that was adopted. */
+    private int $adoptedSignIn = 0;
+
+    /** How many logouts and closes there have been. */
+    private int $ended = 0;
+
+    private ?RefreshFlight $flight = null;
+
+    private ?string $principalTenantId = null;
+
+    private bool $signedOut = false;
+
     private ?string $csrfToken = null;
 
+    /** The server's federation browser-binding cookie, over TLS and over plain http. */
+    private const FEDERATION_BINDING_COOKIES = ['__Host-axiam_fed_bind', 'axiam_fed_bind'];
+
     private readonly CookieJar $cookieJar;
+
+    private ?\Closure $listener = null;
 
     /**
      * CONTRACT.md §12.1 "`login_client_credentials` as a credential source" (a MAY):
      * the access token adopted via {@see self::adoptBearerCredential()}, held behind
      * {@see Sensitive} and consulted by {@see self::accessToken()} ONLY when the shared
-     * cookie jar carries none — a real `login()`/`verifyMfa()` session (cookie-sourced)
-     * always takes precedence. Never written to a public property, the cookie jar, or
+     * cookie jar carries none. A sign-in that adopts it empties the jar, so it is what is
+     * sent; a later cookie session drops it again. Never written to a public property, the cookie jar, or
      * sent to `/oauth2/*` ({@see \Axiam\Sdk\Rest\AuthMiddleware} skips the
      * `Authorization` header entirely on that path, §12.3 rule 2).
      */
     private ?Sensitive $adoptedAccessToken = null;
+
+    /**
+     * Whether the adopted token has a session of its own at the server, which `logout` then
+     * ends. Only a native sign-in token has one (CONTRACT.md §6.1 rule 11).
+     */
+    private bool $adoptedNamesSession = false;
+
+    /** How many times the acting tenant has changed. */
+    private int $tenantSwitches = 0;
 
     /**
      * CONTRACT.md §5.2 rule 1 (contract 1.51): the tenant this client currently ACTS ON,
@@ -174,6 +209,7 @@ final class Session
      */
     public function adoptBearerCredential(Sensitive $accessToken): void
     {
+        $this->adoptedNamesSession = false;
         $this->adoptedAccessToken = $accessToken;
     }
 
@@ -212,6 +248,10 @@ final class Session
      */
     public function setActingTenant(?string $tenantId): void
     {
+        // Counted, not compared by value: there and back again is still a change.
+        if ($tenantId !== $this->actingTenant) {
+            $this->tenantSwitches++;
+        }
         $this->actingTenant = $tenantId;
     }
 
@@ -248,6 +288,29 @@ final class Session
     public function resetPrincipalScope(): void
     {
         $this->principalScope = null;
+        $this->principalTenantId = null;
+    }
+
+    /** The tenant the signed-in principal's account lives in (§5.2.2), when a login reported it. */
+    public function principalTenantId(): ?string
+    {
+        return $this->principalTenantId;
+    }
+
+    /** Records {@see self::principalTenantId()}. */
+    public function recordPrincipalTenantId(?string $tenantId): void
+    {
+        $this->principalTenantId = $tenantId;
+    }
+
+    /**
+     * Registers what to run when the credentials change (the decision memo is cleared).
+     *
+     * @param \Closure(): void $listener
+     */
+    public function onCredentialsChanged(\Closure $listener): void
+    {
+        $this->listener = $listener;
     }
 
     /**
@@ -318,26 +381,302 @@ final class Session
     }
 
     /**
-     * Returns the SAME `PromiseInterface` to every caller until it resolves (SC#2,
-     * D-06). On success: captures the `X-CSRF-Token` response header, then clears the
-     * stored promise. On failure: clears the stored promise and rejects with
-     * `AuthError` — no retry loop (§9.3). Clear-on-both-paths bookkeeping and the
-     * failure-to-`AuthError` translation are factored into {@see RefreshGuard::settle()}
-     * so REST and (later) gRPC never re-implement — or drift on — that one mechanism;
-     * {@see RefreshGuard::settle()}'s `$onClear` closure below is invoked on EITHER
-     * outcome, never on both, never on neither.
+     * Identifies the session this object currently holds. A request belongs to the one it was
+     * sent under: it is not repeated under another (CONTRACT.md §9 rule 8).
+     */
+    public function credentialEpoch(): int
+    {
+        return $this->credentialEpoch;
+    }
+
+    /** What a request has to match to be sent again: the session and the acting tenant. */
+    public function requestGeneration(): string
+    {
+        return $this->credentialEpoch . '|' . $this->tenantSwitches . '|' . ($this->actingTenant ?? '');
+    }
+
+    /**
+     * Raises {@see AuthError} if the {@see self::requestGeneration()} a request was sent
+     * under is no longer the current one (CONTRACT.md §9 rule 8).
+     *
+     * @throws AuthError
+     */
+    public function assertSameRequestGeneration(string $generation): void
+    {
+        if ($generation !== $this->requestGeneration()) {
+            throw self::sessionChanged();
+        }
+    }
+
+    /**
+     * Raises {@see AuthError} if the session has changed since `$epoch`.
+     *
+     * @throws AuthError
+     */
+    public function assertSameSession(int $epoch): void
+    {
+        if ($epoch !== $this->credentialEpoch) {
+            throw self::sessionChanged();
+        }
+    }
+
+    /**
+     * Runs a sign-in. Nothing of the current session changes until what it receives is adopted
+     * through the {@see SignIn} it is given (§9 rule 10): a sign-in that fails or ends in a
+     * challenge is not a session change, and a refresh in flight meanwhile is still committed.
+     *
+     * @template T
+     *
+     * @param \Closure(SignIn): T $operation
+     *
+     * @return T
+     */
+    public function signIn(\Closure $operation): mixed
+    {
+        return $operation($this->beginSignIn());
+    }
+
+    /**
+     * A sign-in that changes nothing until it is adopted: for a grant that polls for a long
+     * time, during which the current session stays usable.
+     */
+    public function beginSignIn(): SignIn
+    {
+        return new SignIn($this, ++$this->signInsStarted, $this->ended);
+    }
+
+    /**
+     * @throws AuthError if a logout, a close or a later sign-in overtook `$signIn`.
+     */
+    public function assertCurrent(SignIn $signIn): void
+    {
+        if ($signIn->ended !== $this->ended || $signIn->number < $this->adoptedSignIn) {
+            throw self::sessionChanged();
+        }
+    }
+
+    /** How many logouts and closes there have been. */
+    public function endCount(): int
+    {
+        return $this->ended;
+    }
+
+    /**
+     * Fails once a logout or close happened after {@see self::endCount()} returned `$count`:
+     * a waiting retry or poll is then abandoned (§16, §18.1).
+     *
+     * @throws AuthError
+     */
+    public function assertNotEndedSince(int $count): void
+    {
+        if ($count !== $this->ended) {
+            throw self::sessionChanged();
+        }
+    }
+
+    private static function carriesAccessCookie(CookieJar $received): bool
+    {
+        foreach ($received as $cookie) {
+            if ($cookie->getName() === 'axiam_access' && (string) $cookie->getValue() !== '' && !$cookie->isExpired()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Adopts a cookie session in one step. Called by {@see SignIn::adopt()}.
+     *
+     * @throws AuthError
+     */
+    public function adoptSession(SignIn $signIn, CookieJar $received, string $csrfToken): void
+    {
+        $this->assertCurrent($signIn);
+        // Before any change: an answer that sets no session leaves the one held as it was.
+        if (!self::carriesAccessCookie($received)) {
+            throw new AuthError(
+                'sign-in failed: the answer set no usable axiam_access cookie, so no session was opened',
+            );
+        }
+        // The federation browser binding is not part of the session: a sign-in between a refused
+        // provider sign-in and the accept of its link offer must not drop it (§38.3).
+        $bindings = [];
+        foreach ($this->cookieJar as $cookie) {
+            if (\in_array($cookie->getName(), self::FEDERATION_BINDING_COOKIES, true)) {
+                $bindings[] = clone $cookie;
+            }
+        }
+        $this->cookieJar->clear();
+        foreach ([...$bindings, ...$received] as $cookie) {
+            $this->cookieJar->setCookie($cookie);
+        }
+        $this->csrfToken = $csrfToken === '' ? null : $csrfToken;
+        $this->adoptedAccessToken = null;
+        $this->adopted($signIn);
+    }
+
+    /**
+     * Adopts a bearer credential. Called by {@see SignIn::adoptBearer()}. This is a sign-in: the
+     * previous session's cookies and CSRF token go in the same step, because the server reads
+     * the access cookie before the bearer and would keep acting as the previous user.
+     * `$dropCookies` is no longer consulted.
+     */
+    public function adoptBearer(SignIn $signIn, Sensitive $accessToken, bool $dropCookies, bool $namesSession = false): void
+    {
+        $this->assertCurrent($signIn);
+        $this->cookieJar->clear();
+        $this->csrfToken = null;
+        $this->adoptedAccessToken = $accessToken;
+        $this->adoptedNamesSession = $namesSession;
+        $this->adopted($signIn);
+    }
+
+    private function adopted(SignIn $signIn): void
+    {
+        $this->adoptedSignIn = $signIn->number;
+        $this->signedOut = false;
+        $this->resetPrincipalScope();
+        $this->credentialsChanged();
+    }
+
+    private function credentialsChanged(): void
+    {
+        $this->credentialEpoch++;
+        $this->flight = null;
+        if ($this->listener !== null) {
+            ($this->listener)();
+        }
+    }
+
+    /**
+     * Takes the session out of the client and ends it locally, before a logout is sent
+     * (§9 rule 9).
+     */
+    public function detach(): DetachedSession
+    {
+        $token = $this->accessToken();
+        $expired = false;
+        foreach ($this->cookieJar as $cookie) {
+            if ($cookie->getName() === 'axiam_access') {
+                $expired = $cookie->isExpired();
+                break;
+            }
+        }
+        $exp = $token === null ? null : ($this->decodeUnverifiedClaims($token)['exp'] ?? null);
+        $detached = new DetachedSession(
+            new CookieJar(false, $this->cookieJar->toArray()),
+            $token,
+            $token !== null && !$expired && !(is_int($exp) && $exp <= time()),
+            $this->csrfToken,
+            $this->flight?->running === true ? $this->flight : null,
+            $this->cookieValue('axiam_access') === null
+                && $this->adoptedAccessToken !== null
+                && !$this->adoptedNamesSession,
+        );
+        $this->signOut();
+
+        return $detached;
+    }
+
+    /**
+     * Ends the session: drops the cookies, the CSRF token, any adopted credential and what the
+     * last login reported.
+     */
+    public function signOut(): void
+    {
+        $this->ended++;
+        $this->signedOut = true;
+        $this->cookieJar->clear();
+        $this->resetCsrf();
+        $this->resetPrincipalScope();
+        $this->clearBearerCredential();
+        $this->credentialsChanged();
+    }
+
+    /** True after a logout or close until a new session or credential is held. */
+    public function isSignedOut(): bool
+    {
+        return $this->signedOut && $this->accessToken() === null;
+    }
+
+    private static function sessionChanged(): AuthError
+    {
+        return new AuthError('the session changed under this call (login, logout, close or tenant switch)');
+    }
+
+    /**
+     * Returns a promise of the one cookie-session refresh in flight, creating it if there is
+     * none. Nothing is sent until a caller waits. Every caller of a refresh whose session is
+     * gone gets an {@see AuthError}.
      */
     public function refreshIfNeeded(): PromiseInterface
     {
-        return $this->refreshGuard(
-            fn (): PromiseInterface => $this->buildRefreshCall(),
-            onSuccess: function (mixed $response): mixed {
-                \assert($response instanceof ResponseInterface);
-                $this->captureCsrfToken($response);
+        if ($this->isSignedOut()) {
+            return Create::rejectionFor(self::noSessionToRefresh());
+        }
+
+        $epoch = $this->credentialEpoch;
+
+        return $this->flight()->outcome->then(
+            function (mixed $response) use ($epoch): mixed {
+                $this->assertSameSession($epoch);
+
                 return $response;
             },
-            kind: self::REFRESH_KIND_SESSION,
-        )['promise'];
+            function (\Throwable $reason) use ($epoch): never {
+                $this->assertSameSession($epoch);
+                throw $reason;
+            },
+        );
+    }
+
+    /** Whether a refresh request is being sent or is on the wire. */
+    public function refreshRunning(): bool
+    {
+        return $this->flight?->running === true;
+    }
+
+    /**
+     * The blocking form: sends the refresh, or waits for the caller that is sending it.
+     *
+     * @throws AuthError
+     */
+    public function refreshNow(): void
+    {
+        if ($this->isSignedOut()) {
+            throw self::noSessionToRefresh();
+        }
+        $epoch = $this->credentialEpoch;
+        $flight = $this->flight();
+        if (!$flight->running) {
+            $flight->outcome->wait(false);
+        }
+        try {
+            // Never wait() on a refresh another caller drives: see RefreshGuard::join().
+            RefreshGuard::join($flight->outcome);
+        } finally {
+            $this->assertSameSession($epoch);
+        }
+    }
+
+    private static function noSessionToRefresh(): AuthError
+    {
+        return new AuthError('no session to refresh: the client is logged out');
+    }
+
+    private function flight(): RefreshFlight
+    {
+        if ($this->flight === null) {
+            $flight = new RefreshFlight();
+            $epoch = $this->credentialEpoch;
+            $flight->outcome = new Promise(function () use ($flight, $epoch): void {
+                $this->sendRefresh($flight, $epoch);
+            });
+            $this->flight = $flight;
+        }
+
+        return $this->flight;
     }
 
     /**
@@ -420,55 +759,97 @@ final class Session
     }
 
     /**
-     * Builds the `/api/v1/auth/refresh` request per `openapi.json`'s
-     * `RefreshRequest` schema (`{tenant_id, org_id}`, both UUIDs — there is no
-     * `tenant` slug field on this endpoint). Both identifiers are resolved from the
-     * CURRENT access token's unverified claims (mirrors the C# sibling's
-     * `AxiamClient::DoHttpRefreshAsync`/`DecodeUnverifiedClaims`): this is a base64url
-     * decode of the JWT payload segment only — the signature is never checked here,
-     * since the token was already trusted at login/verify time and this call only
-     * reads the SDK's own claims to build the wire body.
-     *
-     * When no access token is available, or `tenant_id`/`org_id` cannot be resolved
-     * from it, an immediately-rejected promise carrying an {@see AuthError} is
-     * returned instead of throwing synchronously — so this failure still flows
-     * through the SAME single-flight `RefreshGuard::settle()` clear-on-both-paths
-     * bookkeeping as a real HTTP failure, and every concurrent caller sharing this
-     * `Session` observes the identical rejection (SC#2's single-flight guarantee is
-     * not weakened by this validation step).
+     * Sends the refresh of `$flight` and settles it. The session is checked as the last step
+     * before the send (§9 rule 10). The slot is vacated on every way out, the caller's
+     * cancellation included: an exception, or the destruction of the fiber that was sending.
      */
-    private function buildRefreshCall(): PromiseInterface
+    private function sendRefresh(RefreshFlight $flight, int $epoch): void
     {
-        $accessToken = $this->accessToken();
+        $flight->running = true;
+        $response = null;
+        $failure = null;
+        try {
+            $this->assertSameSession($epoch);
+            $body = $this->refreshBody($this->accessToken());
+            try {
+                $response = $this->http->post('/api/v1/auth/refresh', [
+                    'json' => $body,
+                    // A copy: the session takes the cookies only if it is still the same one.
+                    'cookies' => new CookieJar(false, $this->cookieJar->toArray()),
+                    'timeout' => self::AUTH_TIMEOUT_SECONDS,
+                ]);
+            } catch (BadResponseException $e) {
+                $flight->wire->resolve($e->getResponse());
+                $this->assertSameSession($epoch);
+                $this->commitRefresh($e->getResponse());
+                throw $e;
+            }
+            $flight->wire->resolve($response);
+            $this->assertSameSession($epoch);
+            $this->commitRefresh($response);
+            if ($response->getStatusCode() < 300 && $this->listener !== null) {
+                // §9 rule 10: a successful refresh clears the decision memo.
+                ($this->listener)();
+            }
+        } catch (\Throwable $e) {
+            $failure = $e instanceof AuthError ? $e : new AuthError('token refresh failed: ' . $e->getMessage());
+            if ($flight->wire->getState() === PromiseInterface::PENDING) {
+                $flight->wire->resolve($e);
+            }
+        } finally {
+            if ($this->flight === $flight) {
+                $this->flight = null;
+            }
+            if ($failure === null && $response === null) {
+                $failure = new AuthError('token refresh abandoned: the caller that was sending it was cancelled');
+            }
+            if ($flight->wire->getState() === PromiseInterface::PENDING) {
+                $flight->wire->resolve($failure);
+            }
+            if ($failure !== null) {
+                $flight->outcome->reject($failure);
+            } else {
+                $flight->outcome->resolve($response);
+            }
+        }
+    }
+
+    /**
+     * The `/api/v1/auth/refresh` body per `openapi.json`'s `RefreshRequest`: `tenant_id` and
+     * `org_id`, both read from the access token's unverified claims (the token was trusted when
+     * it was received, and this only builds the request).
+     *
+     * @return array{tenant_id: string, org_id: string}
+     *
+     * @throws AuthError when there is no token or it names neither.
+     */
+    public function refreshBody(?string $accessToken): array
+    {
         if ($accessToken === null) {
-            return Create::rejectionFor(
-                new AuthError('no access token to refresh — login must succeed before refresh'),
-            );
+            throw new AuthError('no access token to refresh — login must succeed before refresh');
         }
-
         $claims = $this->decodeUnverifiedClaims($accessToken);
-
-        $tenantId = is_array($claims) ? ($claims['tenant_id'] ?? null) : null;
-        if (!is_string($tenantId) || $tenantId === '') {
-            return Create::rejectionFor(
-                new AuthError(
-                    'tenant_id could not be resolved from the current access token; login must succeed before refresh',
-                ),
-            );
+        $body = [];
+        foreach (['tenant_id', 'org_id'] as $name) {
+            $value = $claims[$name] ?? null;
+            if (!is_string($value) || $value === '') {
+                throw new AuthError(
+                    $name . ' could not be resolved from the current access token; login must succeed before refresh',
+                );
+            }
+            $body[$name] = $value;
         }
 
-        $orgId = is_array($claims) ? ($claims['org_id'] ?? null) : null;
-        if (!is_string($orgId) || $orgId === '') {
-            return Create::rejectionFor(
-                new AuthError(
-                    'org_id could not be resolved from the current access token; login must succeed before refresh',
-                ),
-            );
-        }
+        return ['tenant_id' => $body['tenant_id'], 'org_id' => $body['org_id']];
+    }
 
-        return $this->http->postAsync('/api/v1/auth/refresh', [
-            'json' => ['tenant_id' => $tenantId, 'org_id' => $orgId],
-        ]);
+    private function commitRefresh(ResponseInterface $response): void
+    {
+        $this->cookieJar->extractCookies(
+            new Request('POST', rtrim($this->baseUrl, '/') . '/api/v1/auth/refresh'),
+            $response,
+        );
+        $this->captureCsrfToken($response);
     }
 
     /**

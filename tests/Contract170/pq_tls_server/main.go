@@ -1,11 +1,13 @@
 // Test-only TLS 1.3 server for tests/Contract170/PostQuantumKexTest.php (CONTRACT.md §6.2).
 //
-// It accepts exactly one key-exchange group — X25519MLKEM768 (-group hybrid) or X25519
-// (-group x25519) — so a handshake that completes proves which group was negotiated. Every
+// It accepts exactly one key-exchange group — X25519MLKEM768 (-group hybrid), X25519
+// (-group x25519), SecP256r1MLKEM768 (-group p256mlkem768), SecP384r1MLKEM1024
+// (-group p384mlkem1024; both need Go 1.26) or P-521 (-group p521) — so a handshake that completes proves which group was negotiated. Every
 // handshake's outcome is written to stdout as one line, which is the test's oracle for
 // transports whose own client cannot report the group (cURL, PHP streams, ext-grpc):
 //
 //	LISTEN <port>
+//	GROUPS <ids>     (with -hello: the client's supported_groups, in its order)
 //	HANDSHAKE OK <group>
 //	HANDSHAKE FAIL
 //
@@ -75,7 +77,8 @@ func selfSigned(caOut string) (tls.Certificate, error) {
 }
 
 func main() {
-	group := flag.String("group", "", "hybrid | x25519")
+	group := flag.String("group", "", "hybrid | x25519 | p256mlkem768 | p384mlkem1024 | p521")
+	hello := flag.Bool("hello", false, "also log each ClientHello's supported_groups")
 	caOut := flag.String("ca-out", "", "where to write the server certificate (PEM) the client trusts")
 	version := flag.String("tls", "1.3", "1.3 | 1.2 (1.2 caps the server at TLS 1.2)")
 	flag.Parse()
@@ -87,8 +90,14 @@ func main() {
 		curve, name = tls.X25519MLKEM768, "X25519MLKEM768"
 	case "x25519":
 		curve, name = tls.X25519, "x25519"
+	case "p256mlkem768": // by codepoint, so that an older Go still builds the server
+		curve, name = tls.CurveID(0x11EB), "SecP256r1MLKEM768"
+	case "p384mlkem1024":
+		curve, name = tls.CurveID(0x11ED), "SecP384r1MLKEM1024"
+	case "p521":
+		curve, name = tls.CurveP521, "secp521r1"
 	default:
-		fmt.Fprintln(os.Stderr, "-group must be hybrid or x25519")
+		fmt.Fprintln(os.Stderr, "-group is not one of the supported names")
 		os.Exit(2)
 	}
 
@@ -131,6 +140,16 @@ func main() {
 		defer out.Unlock()
 		fmt.Println(line)
 		os.Stdout.Sync()
+	}
+	if *hello {
+		config.GetConfigForClient = func(info *tls.ClientHelloInfo) (*tls.Config, error) {
+			ids := make([]string, len(info.SupportedCurves))
+			for i, id := range info.SupportedCurves {
+				ids[i] = fmt.Sprintf("%d", uint16(id))
+			}
+			say("GROUPS " + strings.Join(ids, " "))
+			return nil, nil
+		}
 	}
 	say(fmt.Sprintf("LISTEN %d", ln.Addr().(*net.TCPAddr).Port))
 

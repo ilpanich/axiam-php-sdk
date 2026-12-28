@@ -18,10 +18,16 @@ use Axiam\Sdk\Core\AuthzError;
 final class NotFoundError extends AuthzError
 {
     /**
-     * @param string $message Describes the missing (or invisible) object.
+     * @param string      $message   Describes the missing (or invisible) object.
+     * @param string|null $errorCode The `error` member of the response body, when the body is a
+     *                               JSON object that has a string there ({@see
+     *                               self::getErrorCode()}). AXIAM's own `404` carries
+     *                               `not_found`; a proxy's or an ingress's page carries none and
+     *                               says nothing about the object.
      */
-    public function __construct(string $message)
+    public function __construct(string $message, ?string $errorCode = null)
     {
         parent::__construct($message);
+        $this->errorCode = $errorCode;
     }
 }

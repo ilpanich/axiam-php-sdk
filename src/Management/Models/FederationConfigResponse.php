@@ -34,6 +34,8 @@ final class FederationConfigResponse implements \JsonSerializable
      *     button uses it and `button_icon` is refused; when false the button reads "Sign in with
      *     <provider>" and may carry a custom icon.
      * @param string $id the server's `id` field
+     * @param bool $managesAccounts Whether the provider manages its accounts: the people
+     *     linked to it change none of their provider links themselves (default `false`).
      * @param bool $mintsClientSecret Whether AXIAM mints this provider's client secret itself,
      *     per exchange, rather than sending a stored one. True only for an Apple config with both
      *     identifiers set.
@@ -76,6 +78,7 @@ final class FederationConfigResponse implements \JsonSerializable
         public readonly bool $enabled,
         public readonly bool $hasBundledMark,
         public readonly string $id,
+        public readonly bool $managesAccounts,
         public readonly bool $mintsClientSecret,
         public readonly NativeLoginTrustResponse $nativeLogin,
         public readonly bool $pkceRequired,
@@ -116,6 +119,7 @@ final class FederationConfigResponse implements \JsonSerializable
             (bool) ModelDecode::need($data, 'enabled', self::class),
             (bool) ModelDecode::need($data, 'has_bundled_mark', self::class),
             (string) ModelDecode::need($data, 'id', self::class),
+            isset($data['manages_accounts']) ? (bool) $data['manages_accounts'] : false,
             (bool) ModelDecode::need($data, 'mints_client_secret', self::class),
             NativeLoginTrustResponse::fromArray((array) ModelDecode::need($data, 'native_login', self::class)),
             (bool) ModelDecode::need($data, 'pkce_required', self::class),
@@ -190,6 +194,7 @@ final class FederationConfigResponse implements \JsonSerializable
         $out['enabled'] = $this->enabled;
         $out['has_bundled_mark'] = $this->hasBundledMark;
         $out['id'] = $this->id;
+        $out['manages_accounts'] = $this->managesAccounts;
         $out['mints_client_secret'] = $this->mintsClientSecret;
         $out['native_login'] = ($log ? $this->nativeLogin->jsonSerialize() : $this->nativeLogin->toArray());
         $out['pkce_required'] = $this->pkceRequired;

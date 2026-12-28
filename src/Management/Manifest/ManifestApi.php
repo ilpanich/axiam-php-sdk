@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Management\Manifest;
 
+use Axiam\Sdk\Management\ConflictError;
 use Axiam\Sdk\Management\ManagementApi;
 use Axiam\Sdk\Management\Models;
+use Axiam\Sdk\Management\NotFoundError;
+use Axiam\Sdk\Management\Page;
 use Axiam\Sdk\Management\PageRequest;
 use Axiam\Sdk\Management\ValidationError;
 
@@ -29,13 +32,14 @@ use Axiam\Sdk\Management\ValidationError;
 final class ManifestApi
 {
     /** Page size used when reading existing state; large enough to make one call usual. */
-    private const SCAN_LIMIT = 200;
 
     /**
      * @param ManagementApi $management The management surface to read and write through.
      */
-    public function __construct(private readonly ManagementApi $management)
-    {
+    public function __construct(
+        private readonly ManagementApi $management,
+        private readonly ?\Closure $pinned = null,
+    ) {
     }
 
     /**
@@ -55,6 +59,14 @@ final class ManifestApi
      */
     public function plan(ManagementManifest $manifest): ManagementPlan
     {
+        // §9 rule 10: one operation of many requests, all under one session.
+        $pinned = $this->pinned === null ? $this : new self(($this->pinned)());
+
+        return $pinned->planPinned($manifest);
+    }
+
+    private function planPinned(ManagementManifest $manifest): ManagementPlan
+    {
         // Validate BEFORE any read — a dangling reference or a cycle must be refused
         // with zero wire calls, and ordered()'s side effect (thrown or not) is exactly
         // that check. apply() relies on this too: it calls plan() first.
@@ -67,52 +79,39 @@ final class ManifestApi
         // A read-only pass, ADDITIVE to planAgainst()'s field-level drift — never
         // called by apply() (which calls planAgainst() directly, never this method),
         // so apply()'s own wire sequence is byte-for-byte unaffected by it.
-        return $this->withPendingEdges($manifest, $plan, $this->seedIds($existing));
+        $ids = $this->seedIds($existing);
+        $bindings = $this->planBindings($manifest, $ids);
+        $changes = [];
+        foreach ($this->withPendingGrants($manifest, $plan, $ids)->changes as $change) {
+            array_push($changes, $change, ...($bindings[self::subjectKey($change->entity)] ?? []));
+        }
+
+        return new ManagementPlan($changes);
     }
 
     /**
-     * Upgrades a Role/Group/ServiceAccount's `PlannedChange` to `Update` — augmenting
-     * its `$drift` with a `grants`/`roles` entry naming exactly the pending subset —
-     * whenever the manifest declares a grant or role binding for it that is NOT yet
-     * present on the server. `Create`d entities are left alone: nothing exists yet to
-     * read, and `Create` already signals that every declared grant/binding is new.
-     *
-     * Read-only, exactly like {@see self::reconcileRoleGrants()}/
-     * {@see self::reconcileRoleBindings()}'s own detection step, but this method never
-     * sends anything — those two remain the only callers that write, and they keep
-     * reading fresh state of their own right before doing so (state may have moved
-     * since this plan was computed), so this pass changes nothing about what `apply()`
-     * itself reads or sends.
+     * Upgrades a Role's `PlannedChange` to `Update`, with a `grants` entry in its `$drift`
+     * naming exactly the pending subset, when the manifest declares a grant that is not yet on
+     * the server. A `Create`d role is left alone: `Create` already says every grant is new.
+     * Read-only.
      *
      * @param array<string,array<string,string>> $ids
      */
-    private function withPendingEdges(ManagementManifest $manifest, ManagementPlan $plan, array $ids): ManagementPlan
+    private function withPendingGrants(ManagementManifest $manifest, ManagementPlan $plan, array $ids): ManagementPlan
     {
         $changes = [];
         foreach ($plan->changes as $change) {
             $entity = $change->entity;
-            $edgeKey = match ($entity->kind) {
-                ManifestKind::Role => 'grants',
-                ManifestKind::Group, ManifestKind::ServiceAccount => 'roles',
-                default => null,
-            };
-
-            if ($change->action === ChangeAction::Create || $edgeKey === null || ($entity->fields[$edgeKey] ?? []) === []) {
-                $changes[] = $change;
-                continue;
-            }
-
-            $pending = $entity->kind === ManifestKind::Role
-                ? $this->pendingGrants($entity, $manifest, $ids)
-                : $this->pendingBindings($entity, $manifest, $ids);
-
-            if ($pending === []) {
+            if ($change->action === ChangeAction::Create || $entity->kind !== ManifestKind::Role
+                || ($entity->fields['grants'] ?? []) === []
+                || ($pending = $this->pendingGrants($entity, $manifest, $ids)) === []
+            ) {
                 $changes[] = $change;
                 continue;
             }
 
             $drift = $change->fields;
-            $drift[$edgeKey] = $pending;
+            $drift['grants'] = $pending;
             $changes[] = new PlannedChange($entity, ChangeAction::Update, $drift, $change->id);
         }
 
@@ -122,7 +121,7 @@ final class ManifestApi
     /**
      * The subset of `$roleEntity`'s declared grants that are NOT already present on the
      * server — the read-only twin of {@see self::reconcileRoleGrants()}'s own detection
-     * step, used by {@see self::withPendingEdges()} (never by {@see self::apply()}).
+     * step, used by {@see self::withPendingGrants()} (never by {@see self::apply()}).
      *
      * @param array<string,array<string,string>> $ids
      * @return array<string,string> permission KEY => effect
@@ -155,56 +154,208 @@ final class ManifestApi
     }
 
     /**
-     * The subset of `$entity`'s declared role bindings that are NOT already bound
-     * exactly as declared (a plain assign, or one needing a rebind) — the read-only
-     * twin of {@see self::reconcileRoleBindings()}'s own detection step, used by
-     * {@see self::withPendingEdges()} (never by {@see self::apply()}).
+     * The role binding entries of every group and service account (CONTRACT.md §27.6.1,
+     * contract 1.75), keyed by subject and in the order `apply()` performs them. The natural
+     * key is `(subject, role, resource)`, read over ALL of the subject's assignments. Read-only.
      *
-     * @param array<string,array<string,string>> $ids
-     * @return list<RoleBinding>
+     * @param array<string,array<string,string>> $ids What already exists, by kind and name.
+     *
+     * @return array<string,list<PlannedChange>>
+     *
+     * @throws ManifestException when a new assignment has no single `tenant_scope` to carry.
      */
-    private function pendingBindings(ManifestEntity $entity, ManagementManifest $manifest, array $ids): array
+    private function planBindings(ManagementManifest $manifest, array $ids): array
     {
-        /** @var list<RoleBinding> $bindings */
-        $bindings = $entity->fields['roles'] ?? [];
-        if ($bindings === []) {
-            return [];
+        $plan = [];
+        foreach ($manifest->ordered() as $entity) {
+            /** @var list<RoleBinding> $bindings */
+            $bindings = $entity->fields['roles'] ?? [];
+            if (($entity->kind !== ManifestKind::Group && $entity->kind !== ManifestKind::ServiceAccount)
+                || $bindings === []
+            ) {
+                continue;
+            }
+
+            $subjectId = $ids[$entity->kind->value][$entity->name] ?? null;
+            $current = [];
+            if ($subjectId !== null) {
+                $current = $entity->kind === ManifestKind::Group
+                    ? $this->management->groups()->listRoles($subjectId)
+                    : $this->management->serviceAccounts()->listRoles($subjectId);
+            }
+
+            $byRole = [];
+            foreach ($bindings as $binding) {
+                $byRole[$binding->role][] = $binding;
+            }
+
+            $changes = [];
+            foreach ($byRole as $roleKey => $listed) {
+                array_push($changes, ...$this->planRole($entity, (string) $roleKey, $listed, $current, $manifest, $ids));
+            }
+            $plan[self::subjectKey($entity)] = $changes;
         }
 
-        $kind = $entity->kind;
-        $subjectId = $this->resolveId($ids, $kind, $entity->name);
-        $current = $kind === ManifestKind::Group
-            ? $this->management->groups()->listRoles($subjectId)
-            : $this->management->serviceAccounts()->listRoles($subjectId);
+        return $plan;
+    }
 
-        /** @var array<string,Models\RoleAssignment> $byRoleId */
-        $byRoleId = [];
+    /**
+     * One subject's entries for one role: unchanged, then creates, updates and removes.
+     *
+     * @param list<RoleBinding>                  $listed  The scopes the manifest lists.
+     * @param list<Models\RoleAssignment>        $current All of the subject's assignments.
+     * @param array<string,array<string,string>> $ids
+     *
+     * @return list<PlannedChange>
+     */
+    private function planRole(
+        ManifestEntity $subject,
+        string $roleKey,
+        array $listed,
+        array $current,
+        ManagementManifest $manifest,
+        array $ids,
+    ): array {
+        $role = $this->findEntityByKey($manifest, ManifestKind::Role, $roleKey);
+        $roleId = $ids[ManifestKind::Role->value][$role->name] ?? null;
+        $held = [];
         foreach ($current as $assignment) {
-            $byRoleId[$assignment->role->id] = $assignment;
+            if ($assignment->role->id === $roleId) {
+                $held[$assignment->resourceId ?? ''] = $assignment;
+            }
+        }
+        // `resource_id => name`, for the resources the manifest declares.
+        $names = [];
+        foreach ($ids[ManifestKind::Resource->value] ?? [] as $key => $id) {
+            $names[$id] = $this->findEntityByKey($manifest, ManifestKind::Resource, (string) $key)->name;
         }
 
-        $pending = [];
-        foreach ($bindings as $binding) {
-            $role = $this->findEntityByKey($manifest, ManifestKind::Role, $binding->role);
-            $roleId = $this->resolveId($ids, ManifestKind::Role, $role->name);
+        $subjectId = $ids[$subject->kind->value][$subject->name] ?? null;
+        $entry = static fn (ChangeAction $action, BindingChange $binding): PlannedChange
+            => new PlannedChange($subject, $action, [], $subjectId, $binding);
+
+        $unchanged = $creates = $updates = [];
+        $kept = [];
+        foreach ($listed as $binding) {
+            $resource = null;
             $resourceId = null;
             if ($binding->resource !== null) {
-                $resource = $this->findEntityByKey($manifest, ManifestKind::Resource, $binding->resource);
-                $resourceId = $this->resolveId($ids, ManifestKind::Resource, $resource->name);
+                $resource = $this->findEntityByKey($manifest, ManifestKind::Resource, $binding->resource)->name;
+                $resourceId = $ids[ManifestKind::Resource->value][$binding->resource] ?? null;
             }
+            // A resource that does not exist yet has no id, and matches no assignment: not
+            // the tenant-wide one either.
+            $scope = $binding->resource === null ? '' : $resourceId;
+            $existing = $scope === null ? null : ($held[$scope] ?? null);
 
-            $existing = $byRoleId[$roleId] ?? null;
-            if ($existing !== null) {
-                $existingInherit = $existing->inherit ?? true;
-                if ($existing->resourceId === $resourceId && $existingInherit === $binding->inherit) {
-                    continue; // already bound exactly as declared
-                }
+            if ($existing === null) {
+                $creates[] = [$resource, $resourceId, $binding->inherit, $binding->resource];
+                continue;
             }
-
-            $pending[] = $binding;
+            $kept[(string) $scope] = true;
+            // Assignments written before `inherit` existed report `null`, which means `true`.
+            $same = ($existing->inherit ?? true) === $binding->inherit;
+            $change = new BindingChange(
+                $role->name,
+                $resource,
+                $resourceId,
+                $binding->inherit,
+                $existing->tenantScope,
+                $existing,
+                resourceKey: $binding->resource,
+            );
+            if (!$same) {
+                self::requireCarriable($subject, $role, $existing);
+            }
+            if ($same) {
+                $unchanged[] = $entry(ChangeAction::Unchanged, $change);
+            } else {
+                $updates[] = $entry(ChangeAction::Update, $change);
+            }
         }
 
-        return $pending;
+        $carried = $creates === [] ? null : $this->carriedTenantScope($subject, $role, array_values($held));
+        $creates = array_map(static fn (array $c): PlannedChange => $entry(
+            ChangeAction::Create,
+            new BindingChange($role->name, $c[0], $c[1], $c[2], $carried, null, $held !== [], $c[3]),
+        ), $creates);
+
+        $gone = array_diff_key($held, $kept);
+        ksort($gone, SORT_STRING); // the tenant-wide one first, then by resource id
+        $removes = [];
+        foreach ($gone as $assignment) {
+            $id = $assignment->resourceId;
+            $removes[] = $entry(ChangeAction::Remove, new BindingChange(
+                $role->name,
+                $id === null ? null : (string) ($names[$id] ?? $id),
+                $id,
+                $assignment->inherit ?? true,
+                null,
+                $assignment,
+            ));
+        }
+
+        return [...$unchanged, ...$creates, ...$updates, ...$removes];
+    }
+
+    /**
+     * The `tenant_scope` a new assignment of a role carries: the one every assignment the
+     * subject already holds of it has (§5.2.3: being silent must not widen anybody's reach).
+     *
+     * @param list<Models\RoleAssignment> $held
+     *
+     * @return list<string>|null
+     *
+     * @throws ManifestException when they are not all the same.
+     */
+    private function carriedTenantScope(ManifestEntity $subject, ManifestEntity $role, array $held): ?array
+    {
+        $scopes = [];
+        foreach ($held as $assignment) {
+            self::requireCarriable($subject, $role, $assignment);
+            $scope = $assignment->tenantScope;
+            $set = $scope ?? [];
+            sort($set);
+            $scopes[implode(',', array_unique($set))] = $scope;
+        }
+        if (count($scopes) > 1) {
+            throw new ManifestException(sprintf(
+                '%s "%s" holds role "%s" with different tenant_scope values, so a new assignment has none '
+                . 'to carry; make that one assignment with roles()->assignTo...(), stating tenantScope',
+                $subject->kind->value,
+                $subject->name,
+                $role->name,
+            ));
+        }
+
+        return $scopes === [] ? null : reset($scopes);
+    }
+
+    /**
+     * An assignment the server holds with an empty `tenant_scope` cannot be carried to a new one:
+     * left out it would reach every tenant, and an empty list is refused (§5.2.3 rule 1).
+     *
+     * @throws ManifestException
+     */
+    private static function requireCarriable(
+        ManifestEntity $subject,
+        ManifestEntity $role,
+        Models\RoleAssignment $held,
+    ): void {
+        if ($held->tenantScope === []) {
+            throw new ManifestException(sprintf(
+                '%s "%s" holds role "%s" with an empty tenant_scope, which cannot be carried to a new '
+                . 'assignment; remove or replace that assignment first',
+                $subject->kind->value,
+                $subject->name,
+                $role->name,
+            ));
+        }
+    }
+
+    private static function subjectKey(ManifestEntity $entity): string
+    {
+        return $entity->kind->value . ':' . $entity->key;
     }
 
     /**
@@ -297,7 +448,16 @@ final class ManifestApi
             return $existing[$entity->kind->value][$segment->name] ?? null;
         }
 
-        return $existing[$entity->kind->value][$entity->name] ?? null;
+        return $existing[$entity->kind->value][self::idKey($entity)] ?? null;
+    }
+
+    /**
+     * What an entity's row and id are filed under: its `name`, except a resource's manifest-local
+     * key — a resource's name is unique only within its parent (§27.6 rule 2).
+     */
+    private static function idKey(ManifestEntity $entity): string
+    {
+        return $entity->kind === ManifestKind::Resource ? $entity->key : $entity->name;
     }
 
     /**
@@ -308,19 +468,28 @@ final class ManifestApi
      * describes a tenant that may have moved since, and applying it would either duplicate
      * work or fail on a conflict — either way acting on a world that no longer exists.
      *
+     * Role bindings follow {@see RoleBinding}: for a subject and role the manifest names, the
+     * listed scopes are the complete list, and an assignment on any other scope is removed.
+     *
      * Two phases. First, every entity's own Create/Update lands, in the manifest's
      * derived order — this is §27.6 rule 5's ordering, and it is what makes the second
      * phase possible: a role exists before anything tries to grant it a permission. Second,
-     * §13 row 17's fix: role permission grants and group role bindings are reconciled —
-     * ADDITIVELY, never revoked or unassigned (§27.6 rule 4's "omission is never deletion",
-     * extended to edges the same way it already governs entities) — for every role/group
-     * the manifest declares grants/roles for, whether or not that role/group's OWN fields
+     * §13 row 17's fix: role permission grants (additive, never revoked) and role bindings are
+     * reconciled for every role, group and service account the manifest declares them for, whether or not that role/group's OWN fields
      * needed a Create or Update. A role that already exists, unchanged, with a grant added
      * to the manifest since the last apply still gets that grant on this run.
      *
      * @throws ManifestException when the manifest is incoherent (checked before any write).
      */
     public function apply(ManagementManifest $manifest): ApplyReport
+    {
+        // §9 rule 10: one operation of many requests, all under one session.
+        $pinned = $this->pinned === null ? $this : new self(($this->pinned)());
+
+        return $pinned->applyPinned($manifest);
+    }
+
+    private function applyPinned(ManagementManifest $manifest): ApplyReport
     {
         // Validate before any read — see plan()'s identical guard.
         $manifest->ordered();
@@ -330,6 +499,8 @@ final class ManifestApi
         $plan = $this->planAgainst($manifest, $existing);
         $pending = $plan->pending();
         $ids = $this->seedIds($existing);
+        // Before the first write, so that a binding the plan cannot express stops everything.
+        $bindings = $this->planBindings($manifest, $ids);
 
         // Grown as a `CreateServiceAccount` step runs — see applyServiceAccount(). Threaded
         // into EVERY return below, success or failure, because the secret it carries is
@@ -344,7 +515,7 @@ final class ManifestApi
         $applied = [];
         foreach ($pending as $index => $change) {
             try {
-                $ids[$change->entity->kind->value][$change->entity->name]
+                $ids[$change->entity->kind->value][self::idKey($change->entity)]
                     = $this->perform($change, $manifest, $ids, $createdServiceAccounts, $networkState);
             } catch (\Throwable $failure) {
                 // §27.7: stop here, do not undo what landed. The report is the recovery
@@ -361,10 +532,15 @@ final class ManifestApi
             $applied[] = $change;
         }
 
-        $edges = $this->pendingEdgeReconciliations($manifest, $plan);
+        $edges = $this->pendingEdgeReconciliations($plan, $bindings);
         foreach ($edges as $index => $edgeChange) {
             try {
-                $sentAny = $this->reconcileEdges($edgeChange, $manifest, $ids);
+                if ($edgeChange->binding === null) {
+                    $sentAny = $this->reconcileRoleGrants($edgeChange->entity, $manifest, $ids);
+                } else {
+                    $this->performBinding($edgeChange, $edgeChange->binding, $manifest, $ids);
+                    $sentAny = true;
+                }
             } catch (\Throwable $failure) {
                 return new ApplyReport(
                     $applied,
@@ -496,9 +672,7 @@ final class ManifestApi
             return null;
         }
 
-        $parent = $this->findEntityByKey($manifest, ManifestKind::Resource, $parentKey);
-
-        return $this->resolveId($ids, ManifestKind::Resource, $parent->name);
+        return $this->resolveId($ids, ManifestKind::Resource, $parentKey);
     }
 
     /**
@@ -529,7 +703,7 @@ final class ManifestApi
 
     /**
      * Creates or updates one role, returning its id. Grant reconciliation happens
-     * separately — see {@see self::reconcileEdges()} — so a role that already exists,
+     * separately — see {@see self::reconcileRoleGrants()} — so a role that already exists,
      * unchanged, still gets a grant added to the manifest since the last apply.
      *
      * @param array<string,mixed> $fields
@@ -559,7 +733,7 @@ final class ManifestApi
 
     /**
      * Creates or updates one group, returning its id. Role-binding reconciliation
-     * happens separately — see {@see self::reconcileEdges()}.
+     * happens separately — see {@see self::performBinding()}.
      *
      * @param array<string,mixed> $fields
      */
@@ -589,7 +763,7 @@ final class ManifestApi
     /**
      * Creates or updates one service account, returning its id (CONTRACT.md §27.6.1
      * addition 3, contract 1.51). Role-binding reconciliation happens separately — see
-     * {@see self::reconcileEdges()}.
+     * {@see self::performBinding()}.
      *
      * `description` is the only field an `Update` sends — `name`/`status` are never
      * manifest fields here (see {@see ManifestBuilder::serviceAccount()}) — and a
@@ -622,64 +796,29 @@ final class ManifestApi
     }
 
     /**
-     * §13 row 17 defect (a): the role/group entities whose GRANTS/ROLES need
-     * reconciling — every one the manifest declares at least one grant or role key for,
-     * whether or not that role/group's own fields are `Create`, `Update` or `Unchanged`.
+     * The second phase of an apply: each role whose grants are to be reconciled (a synthetic
+     * `Update`), and each pending role binding entry, in plan order.
      *
-     * Represented as synthetic {@see PlannedChange}s (action `Update`, empty `fields` —
-     * this is a reconciliation of EDGES, not of the entity's own columns) purely so
-     * {@see ApplyReport} can name which entity a reconciliation failure was for, exactly
-     * as it already does for an entity's own Create/Update.
+     * @param array<string,list<PlannedChange>> $bindings
      *
      * @return list<PlannedChange>
      */
-    private function pendingEdgeReconciliations(ManagementManifest $manifest, ManagementPlan $plan): array
+    private function pendingEdgeReconciliations(ManagementPlan $plan, array $bindings): array
     {
         $out = [];
         foreach ($plan->changes as $change) {
             $entity = $change->entity;
-            $edgeKey = match ($entity->kind) {
-                ManifestKind::Role => 'grants',
-                ManifestKind::Group, ManifestKind::ServiceAccount => 'roles',
-                default => null,
-            };
-            if ($edgeKey === null) {
-                continue;
+            if ($entity->kind === ManifestKind::Role && ($entity->fields['grants'] ?? []) !== []) {
+                $out[] = new PlannedChange($entity, ChangeAction::Update);
             }
-            $edges = $entity->fields[$edgeKey] ?? [];
-            if ($edges === []) {
-                continue;
+            foreach ($bindings[self::subjectKey($entity)] ?? [] as $binding) {
+                if ($binding->action !== ChangeAction::Unchanged) {
+                    $out[] = $binding;
+                }
             }
-            $out[] = new PlannedChange($entity, ChangeAction::Update);
         }
 
         return $out;
-    }
-
-    /**
-     * Grants every permission a role's manifest declaration names and does not already
-     * have, or assigns every role a group's manifest declaration names and does not
-     * already carry — ADDITIVELY (§27.6 rule 4: omission is never deletion, and neither
-     * is a grant/binding this run's manifest simply does not mention).
-     *
-     * @param array<string,array<string,string>> $ids
-     *
-     * @return bool Whether any wire call was actually made — {@see self::apply()} only
-     *              records this reconciliation as `applied` when something was, exactly
-     *              as an entity whose OWN fields already matched is never recorded
-     *              either (it is never even offered to {@see self::perform()}).
-     */
-    private function reconcileEdges(PlannedChange $change, ManagementManifest $manifest, array $ids): bool
-    {
-        $entity = $change->entity;
-
-        return match ($entity->kind) {
-            ManifestKind::Role => $this->reconcileRoleGrants($entity, $manifest, $ids),
-            ManifestKind::Group, ManifestKind::ServiceAccount => $this->reconcileRoleBindings($entity, $manifest, $ids),
-            default => throw new ManifestException(
-                'unreachable: only roles, groups and service accounts reconcile edges',
-            ),
-        };
     }
 
     /**
@@ -722,81 +861,52 @@ final class ManifestApi
     }
 
     /**
-     * Reconciles one subject's (a group's or a service account's) role bindings —
-     * CONTRACT.md §27.6.1 addition 2, contract 1.51.
-     *
-     * ADDITIVE, exactly like {@see self::reconcileRoleGrants()}: a role the manifest does
-     * not name for this subject is never unassigned. For a role the manifest DOES name,
-     * three things can happen against the current assignment (found by role id — the
-     * server keys an assignment on `(subject, role)`, so there is at most one):
-     *
-     * - none exists: ASSIGN.
-     * - one exists with the SAME resource and `inherit`: nothing — already converged.
-     * - one exists with a DIFFERENT resource or `inherit`: UPDATE, as unassign then
-     *   assign (there is no update endpoint). The server assignment's `tenant_scope`
-     *   (§5.2.3, not a manifest field) is carried across unchanged. If the assign fails,
-     *   the previous assignment is put back and {@see BindingRebindFailed} carries both
-     *   results — thrown rather than returned, so {@see self::apply()}'s existing
-     *   `catch (\Throwable)` around this whole call records it on the report exactly like
-     *   any other step failure.
+     * One role binding entry: a create is an assign, a remove an unassign that names its
+     * resource, an update an unassign then an assign. Nothing compensates a create when a
+     * later remove fails: the subject then holds both, and the next apply removes the old one.
      *
      * @param array<string,array<string,string>> $ids
      *
-     * @return bool Whether any wire call was actually made — see
-     *              {@see self::reconcileRoleGrants()}'s identical contract.
-     *
-     * @throws BindingRebindFailed when an Update's re-assignment fails.
+     * @throws BindingRebindFailed when an update's re-assignment fails.
+     * @throws ConflictError when the server refuses a second scope (before contract 1.75).
      */
-    private function reconcileRoleBindings(ManifestEntity $entity, ManagementManifest $manifest, array $ids): bool
-    {
-        /** @var list<RoleBinding> $bindings */
-        $bindings = $entity->fields['roles'] ?? [];
-        if ($bindings === []) {
-            return false;
+    private function performBinding(
+        PlannedChange $change,
+        BindingChange $binding,
+        ManagementManifest $manifest,
+        array $ids,
+    ): void {
+        $kind = $change->entity->kind;
+        $subjectId = $this->resolveId($ids, $kind, $change->entity->name);
+        $roleId = $this->resolveId($ids, ManifestKind::Role, $binding->role);
+
+        if ($change->action === ChangeAction::Remove) {
+            $this->unassignIfHeld($kind, $roleId, $subjectId, $binding->resourceId);
+
+            return;
         }
 
-        $kind = $entity->kind;
-        $subjectId = $this->resolveId($ids, $kind, $entity->name);
-        $current = $kind === ManifestKind::Group
-            ? $this->management->groups()->listRoles($subjectId)
-            : $this->management->serviceAccounts()->listRoles($subjectId);
+        $resourceId = $binding->resource === null
+            ? null
+            : ($binding->resourceId ?? $this->resolveId($ids, ManifestKind::Resource, (string) $binding->resourceKey));
 
-        /** @var array<string,Models\RoleAssignment> $byRoleId */
-        $byRoleId = [];
-        foreach ($current as $assignment) {
-            $byRoleId[$assignment->role->id] = $assignment;
+        if ($change->action === ChangeAction::Update && $binding->held !== null) {
+            $this->rebindRole($kind, $roleId, $subjectId, $resourceId, $binding->inherit, $binding->held);
+
+            return;
         }
 
-        $sentAny = false;
-        foreach ($bindings as $binding) {
-            $role = $this->findEntityByKey($manifest, ManifestKind::Role, $binding->role);
-            $roleId = $this->resolveId($ids, ManifestKind::Role, $role->name);
-            $resourceId = null;
-            if ($binding->resource !== null) {
-                $resource = $this->findEntityByKey($manifest, ManifestKind::Resource, $binding->resource);
-                $resourceId = $this->resolveId($ids, ManifestKind::Resource, $resource->name);
+        try {
+            $this->assignRole($kind, $roleId, $subjectId, $resourceId, $binding->inherit, $binding->tenantScope);
+        } catch (ConflictError $conflict) {
+            if (!$binding->addsScope) {
+                throw $conflict;
             }
-
-            $existing = $byRoleId[$roleId] ?? null;
-            if ($existing === null) {
-                $this->assignRole($kind, $roleId, $subjectId, $resourceId, $binding->inherit, null);
-                $sentAny = true;
-                continue;
-            }
-
-            // Server assignments written before `inherit` existed report it as `null`,
-            // which means `true` — same reading as every other §27 response (RoleAssignment
-            // itself already defaults it that way in `fromArray()`).
-            $existingInherit = $existing->inherit ?? true;
-            if ($existing->resourceId === $resourceId && $existingInherit === $binding->inherit) {
-                continue; // already bound exactly as declared — never re-sent
-            }
-
-            $this->rebindRole($kind, $roleId, $subjectId, $resourceId, $binding->inherit, $existing);
-            $sentAny = true;
+            throw new ConflictError(
+                $conflict->getMessage() . ' (several scopes for one role need AXIAM 1.8.0 or later)',
+                $conflict->getReasonCode(),
+            );
         }
-
-        return $sentAny;
     }
 
     /**
@@ -815,10 +925,14 @@ final class ManifestApi
     ): void {
         $previousInherit = $previous->inherit ?? true;
 
-        $this->unassignRole($kind, $roleId, $subjectId, $previous->resourceId);
+        $removed = $this->unassignIfHeld($kind, $roleId, $subjectId, $previous->resourceId);
         try {
             $this->assignRole($kind, $roleId, $subjectId, $resourceId, $inherit, $previous->tenantScope);
         } catch (\Throwable $assignFailure) {
+            if (!$removed) {
+                // This run removed nothing, so there is nothing to restore.
+                throw self::sayNothingHeld($assignFailure);
+            }
             try {
                 $this->assignRole(
                     $kind,
@@ -870,6 +984,41 @@ final class ManifestApi
             resourceId: $resourceId,
             tenantScope: $tenantScope,
         ));
+    }
+
+    /**
+     * The same failure, saying as well that the subject now holds neither binding. Its class
+     * and its properties stay as they were, so what a caller branches on does not change.
+     */
+    private static function sayNothingHeld(\Throwable $failure): \Throwable
+    {
+        $property = new \ReflectionProperty($failure instanceof \Error ? \Error::class : \Exception::class, 'message');
+        $property->setValue($failure, $failure->getMessage()
+            . ' (the previous assignment was already gone; the subject holds no such binding)');
+
+        return $failure;
+    }
+
+    /**
+     * Unassign for `apply` (contract 1.75, S2-R6). AXIAM's own `404` says the subject no
+     * longer holds what the plan wanted gone, so it counts as done and yields `false`; every
+     * other error propagates, a `404` without AXIAM's `not_found` body (a proxy's or an
+     * ingress's) included. AXIAM's body does not tell an unknown role or subject from an
+     * assignment already removed: either way nothing is left to remove.
+     */
+    private function unassignIfHeld(ManifestKind $kind, string $roleId, string $subjectId, ?string $resourceId): bool
+    {
+        try {
+            $this->unassignRole($kind, $roleId, $subjectId, $resourceId);
+        } catch (NotFoundError $missing) {
+            if ($missing->getErrorCode() !== 'not_found') {
+                throw $missing;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     /** `roles.unassign_from_*`. The resource names WHICH assignment: `null` removes the tenant-wide one. */
@@ -965,16 +1114,28 @@ final class ManifestApi
             $kinds[$entity->kind->value] = $entity->kind;
         }
 
-        $page = new PageRequest(0, self::SCAN_LIMIT);
         $state = [];
         foreach ($kinds as $value => $kind) {
             $state[$value] = match ($kind) {
-                ManifestKind::Resource => self::index($this->management->resources()->listItems($page)->items),
-                ManifestKind::Permission => self::index($this->management->permissions()->listItems($page)->items),
-                ManifestKind::Role => self::index($this->management->roles()->listItems($page)->items),
-                ManifestKind::Group => self::index($this->management->groups()->listItems($page)->items),
+                ManifestKind::Resource => self::matchResources(
+                    PlanReads::every(
+                        fn (PageRequest $page): Page => $this->management->resources()->listItems($page),
+                    ),
+                    $manifest,
+                ),
+                ManifestKind::Permission => self::index(
+                    PlanReads::every(fn (PageRequest $page): Page => $this->management->permissions()->listItems($page)),
+                ),
+                ManifestKind::Role => self::index(
+                    PlanReads::every(fn (PageRequest $page): Page => $this->management->roles()->listItems($page)),
+                ),
+                ManifestKind::Group => self::index(
+                    PlanReads::every(fn (PageRequest $page): Page => $this->management->groups()->listItems($page)),
+                ),
                 ManifestKind::ServiceAccount => self::indexServiceAccounts(
-                    $this->management->serviceAccounts()->listItems($page)->items,
+                    PlanReads::every(
+                        fn (PageRequest $page): Page => $this->management->serviceAccounts()->listItems($page),
+                    ),
                     $manifest,
                 ),
                 // §27.6.2 item 3: `get_policy`, `list_segments`, `list_profiles` — GETs only,
@@ -1048,6 +1209,57 @@ final class ManifestApi
         }
 
         return $out;
+    }
+
+    /**
+     * The server row of each declared resource, filed under its manifest key. A resource is
+     * matched by its name AND its parent (§27.6 rule 2): one declared without a parent is a root,
+     * and the child of a parent the server does not hold yet matches nothing.
+     *
+     * @param list<mixed> $items
+     * @return array<string,array<string,mixed>>
+     *
+     * @throws ManifestException when the server holds two resources of that name under that parent.
+     */
+    private static function matchResources(array $items, ManagementManifest $manifest): array
+    {
+        $rows = [];
+        foreach ($items as $item) {
+            if (\is_object($item) && method_exists($item, 'toArray')) {
+                $rows[] = $item->jsonSerialize();
+            }
+        }
+
+        $matched = [];
+        foreach ($manifest->ordered() as $entity) {
+            if ($entity->kind !== ManifestKind::Resource) {
+                continue;
+            }
+            $parentKey = $entity->depends[0] ?? null;
+            if ($parentKey !== null && !isset($matched[$parentKey])) {
+                continue;
+            }
+            $parentId = $parentKey === null ? null : ($matched[$parentKey]['id'] ?? null);
+            $same = array_values(array_filter(
+                $rows,
+                static fn (array $row): bool => ($row['name'] ?? null) === $entity->name
+                    && ($row['parent_id'] ?? null) === $parentId,
+            ));
+            if (\count($same) > 1) {
+                throw new ManifestException(sprintf(
+                    'resource %s is ambiguous: the server holds %d resources named "%s" under %s',
+                    $entity->key,
+                    \count($same),
+                    $entity->name,
+                    $parentKey === null ? 'no parent' : 'the parent declared as "' . $parentKey . '"',
+                ));
+            }
+            if ($same !== []) {
+                $matched[$entity->key] = $same[0];
+            }
+        }
+
+        return $matched;
     }
 
     /**

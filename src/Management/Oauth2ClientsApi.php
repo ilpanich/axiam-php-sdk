@@ -185,4 +185,27 @@ final class Oauth2ClientsApi extends ManagementSupport
 
         return $items;
     }
+
+    /**
+     * `DELETE /api/v1/oauth2-clients/registration-tokens/{token_id}`
+     *
+     * Returns nothing; the server answers with an empty body.
+     *
+     * Revoking a token that is already revoked, or had expired unused, succeeds (`204`). An
+     * unknown id raises {@see \Axiam\Sdk\Management\NotFoundError}, and a used token {@see
+     * \Axiam\Sdk\Management\ConflictError}.
+     * @param string $tokenId the `{token_id}` path parameter
+     */
+    public function revokeRegistrationToken(
+        string $tokenId,
+    ): void {
+        $this->transport->send(
+            'oauth2_clients.revoke_registration_token',
+            'DELETE',
+            '/api/v1/oauth2-clients/registration-tokens/{token_id}',
+            ['token_id' => $tokenId],
+            [],
+            null,
+        );
+    }
 }

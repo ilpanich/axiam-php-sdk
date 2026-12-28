@@ -23,6 +23,7 @@ final class ManifestValidation
     public static function assertValid(ManagementManifest $manifest): void
     {
         $keys = self::assertUniqueKeys($manifest);
+        self::assertUniqueNaturalNames($manifest);
         self::assertNoDanglingReferences($manifest, $keys);
         self::assertNoCycles($manifest);
         self::assertNoInvalidBindings($manifest);
@@ -121,6 +122,40 @@ final class ManifestValidation
     }
 
     /**
+     * Two specs of one kind with one natural name describe one server object twice, and each
+     * would remove the assignments the other lists (CONTRACT.md §27.6.1 item 4).
+     *
+     * @throws ManifestException naming the natural name and both keys.
+     */
+    private static function assertUniqueNaturalNames(ManagementManifest $manifest): void
+    {
+        $seen = [];
+        foreach ($manifest->entities as $entity) {
+            if (!in_array($entity->kind, [
+                ManifestKind::Role, ManifestKind::Group, ManifestKind::ServiceAccount, ManifestKind::Resource,
+            ], true)) {
+                continue;
+            }
+            // A resource's natural key is its name WITHIN A PARENT (§27.6 rule 2).
+            $natural = $entity->kind === ManifestKind::Resource
+                ? (string) json_encode([$entity->depends[0] ?? null, $entity->name])
+                : $entity->name;
+            $first = $seen[$entity->kind->value][$natural] ?? null;
+            if ($first !== null) {
+                throw new ManifestException(sprintf(
+                    'manifest declares two %s entries named "%s", keys "%s" and "%s"; they are one object '
+                    . 'on the server',
+                    $entity->kind->value,
+                    $entity->name,
+                    $first,
+                    $entity->key,
+                ));
+            }
+            $seen[$entity->kind->value][$natural] = $entity->key;
+        }
+    }
+
+    /**
      * Every `depends` entry must name an entity the manifest actually declares — OF THE
      * RIGHT KIND (CONTRACT 1.52 N6.6, C-12: "references resolve by kind"). A resource's
      * `parent` must be another Resource; a role binding's `role`/`resource` must be a
@@ -180,9 +215,8 @@ final class ManifestValidation
      * be argued out of, so refusing them here (before any request) is strictly better
      * than discovering a `409`/`400` partway through an `apply()` with no rollback:
      *
-     * - The server keys an assignment on `(subject, role)` with no resource component
-     *   (`has_role` is `UNIQUE(in, out)`), so ONE role bound twice to one subject — at two
-     *   resources, or once plain and once scoped — describes a state it cannot hold.
+     * - The server keys an assignment on `(subject, role, resource)`, so the same three
+     *   stated twice, tenant-wide twice included, describe a state it cannot hold.
      * - A role with `is_global: true` applies everywhere and ignores the resource, so the
      *   server refuses `inherit: false` on it with `400`. §27.6.1 lets an SDK say so
      *   first when that role is declared in the SAME manifest (C-12 question 6: PHP
@@ -204,19 +238,20 @@ final class ManifestValidation
 
             /** @var list<RoleBinding> $bindings */
             $bindings = $entity->fields['roles'] ?? [];
-            $seenRoles = [];
+            $seen = [];
             foreach ($bindings as $binding) {
-                if (isset($seenRoles[$binding->role])) {
+                $scope = (string) json_encode([$binding->role, $binding->resource]);
+                if (isset($seen[$scope])) {
                     throw new ManifestException(sprintf(
-                        '%s "%s" binds role "%s" more than once; a subject holds a role at most '
-                        . 'once, whatever the resource (the server keys assignments on subject '
-                        . 'and role, and answers 409 to a second)',
+                        '%s "%s" binds role "%s" %s more than once; a subject holds a role once '
+                        . 'per scope',
                         $entity->kind->value,
                         $entity->key,
                         $binding->role,
+                        $binding->resource === null ? 'tenant-wide' : 'on resource "' . $binding->resource . '"',
                     ));
                 }
-                $seenRoles[$binding->role] = true;
+                $seen[$scope] = true;
 
                 if (!$binding->inherit && isset($globalRoleKeys[$binding->role])) {
                     throw new ManifestException(sprintf(

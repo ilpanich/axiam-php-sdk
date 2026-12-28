@@ -17,7 +17,8 @@ final class CreateWebhookRequest implements \JsonSerializable
      * Constructs a CreateWebhookRequest.
      * @param list<string> $events Event types to subscribe to (e.g. `["user.created",
      *     "auth.login"]`).
-     * @param \Axiam\Sdk\Core\Sensitive $secret HMAC-SHA256 shared secret for signing payloads.
+     * @param \Axiam\Sdk\Core\Sensitive $secret Shared secret deliveries are signed with
+     *     (HMAC-SHA256 for `v1`, HMAC-SHA-512 for `v2`).
      * @param string $url The HTTPS URL to deliver events to.
      * @param RetryPolicy|null $retryPolicy the server's `retry_policy` field (optional)
      */

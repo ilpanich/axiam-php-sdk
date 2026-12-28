@@ -12,6 +12,7 @@ use Axiam\Sdk\Oidc\OidcLoginFlow;
 use Axiam\Sdk\Oidc\OidcLoginOutcome;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Psr7\Response;
+use Axiam\Sdk\Tests\Fixtures\ConformingTokenServerTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -31,6 +32,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class LaravelOidcControllerTest extends TestCase
 {
+    use ConformingTokenServerTrait;
+
     private const BASE_URL = 'https://api.test';
 
     /** @param array<int,Response> $queue */
@@ -41,7 +44,7 @@ final class LaravelOidcControllerTest extends TestCase
             'acme-tenant',
             oidcClientId: 'my-app',
             oidcTenantId: '66666666-6666-6666-6666-666666666666',
-            transportHandler: new MockHandler($queue),
+            transportHandler: $this->conforming(new MockHandler($queue), self::BASE_URL, 'my-app'),
         );
     }
 
@@ -106,7 +109,7 @@ final class LaravelOidcControllerTest extends TestCase
 
     public function testLoginControllerInvokeRedirectsToTheIdp(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $flow = new OidcLoginFlow($this->client([$this->discoveryResponse()]), $store, 'https://app.test/callback');
         $controller = new OidcLoginController($flow);
 
@@ -119,7 +122,7 @@ final class LaravelOidcControllerTest extends TestCase
 
     public function testLoginControllerInvokeWithoutReturnToStillWorks(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $flow = new OidcLoginFlow($this->client([$this->discoveryResponse()]), $store, 'https://app.test/callback');
         $controller = new OidcLoginController($flow);
 
@@ -130,7 +133,7 @@ final class LaravelOidcControllerTest extends TestCase
 
     public function testLoginControllerInvokeFailsClosedOn503WhenAxiamUnreachable(): void
     {
-        $flow = new OidcLoginFlow($this->client([]), new MemoryOidcStateStore(), 'https://app.test/callback');
+        $flow = new OidcLoginFlow($this->client([]), $this->stateStore(), 'https://app.test/callback');
         $controller = new OidcLoginController($flow);
 
         $response = $controller(Request::create('/auth/axiam/login'));
@@ -145,7 +148,7 @@ final class LaravelOidcControllerTest extends TestCase
 
     public function testCallbackControllerInvokeHappyPathReturnsJson(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $store->save(new \Axiam\Sdk\Oidc\OidcStateEntry(
             state: 'state-1',
             nonce: 'nonce-1',
@@ -173,7 +176,7 @@ final class LaravelOidcControllerTest extends TestCase
 
     public function testCallbackControllerInvokeMapsIdpErrorTo401(): void
     {
-        $flow = new OidcLoginFlow($this->client([]), new MemoryOidcStateStore(), 'https://app.test/callback');
+        $flow = new OidcLoginFlow($this->client([]), $this->stateStore(), 'https://app.test/callback');
         $controller = new OidcCallbackController($flow);
 
         $response = $controller(Request::create('/auth/axiam/callback?error=access_denied&error_description=nope'));
@@ -184,7 +187,7 @@ final class LaravelOidcControllerTest extends TestCase
 
     public function testCallbackControllerInvokeMapsMissingCodeTo400(): void
     {
-        $flow = new OidcLoginFlow($this->client([]), new MemoryOidcStateStore(), 'https://app.test/callback');
+        $flow = new OidcLoginFlow($this->client([]), $this->stateStore(), 'https://app.test/callback');
         $controller = new OidcCallbackController($flow);
 
         $response = $controller(Request::create('/auth/axiam/callback?state=state-1'));

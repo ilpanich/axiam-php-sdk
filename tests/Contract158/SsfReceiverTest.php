@@ -44,10 +44,19 @@ final class SsfReceiverTest extends TestCase
 
     private RoutedHandler $routes;
 
-    private int $now = 1791500000;
+    /** A current time: a SET has a maximum age (contract 1.75), and some receivers here use the real clock. */
+    private static int $start = 0;
+
+    private int $now = 0;
+
+    public static function setUpBeforeClass(): void
+    {
+        self::$start = time();
+    }
 
     protected function setUp(): void
     {
+        $this->now = self::$start;
         $this->routes = new RoutedHandler();
     }
 
@@ -102,7 +111,7 @@ final class SsfReceiverTest extends TestCase
     private static function claims(): array
     {
         return [
-            'iss' => self::ISSUER, 'aud' => self::AUDIENCE, 'iat' => 1791500000,
+            'iss' => self::ISSUER, 'aud' => self::AUDIENCE, 'iat' => self::$start,
             'jti' => bin2hex(random_bytes(16)), 'txn' => 't-1',
             'sub_id' => ['format' => 'iss_sub', 'iss' => self::ISSUER, 'sub' => bin2hex(random_bytes(8))],
             'events' => [SsfEventTypes::SESSION_REVOKED => ['event_timestamp' => 1791500000]],
@@ -162,7 +171,7 @@ final class SsfReceiverTest extends TestCase
             ->verifySet(self::signSet($key, $claims));
 
         self::assertSame($claims['jti'], $event->jti);
-        self::assertSame(1791500000, $event->iat);
+        self::assertSame(self::$start, $event->iat);
         self::assertSame(self::ISSUER, $event->iss);
         self::assertSame(self::AUDIENCE, $event->aud);
         self::assertSame('t-1', $event->txn);

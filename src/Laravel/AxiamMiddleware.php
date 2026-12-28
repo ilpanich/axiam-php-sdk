@@ -86,8 +86,9 @@ final class AxiamMiddleware
         private readonly string $tenant,
         ?string $resourceMetadataUrl = null,
     ) {
+        $client->assertGuardConfigured();
         $this->mcp = $resourceMetadataUrl !== null
-            ? McpGuardOptions::build(self::class, $resourceMetadataUrl, $client->expectedAudience())
+            ? McpGuardOptions::build(self::class, $resourceMetadataUrl, $client->expectedAudiences())
             : null;
     }
 
@@ -187,7 +188,7 @@ final class AxiamMiddleware
             return $this->unauthorized('invalid or expired token', credentialPresented: true);
         }
 
-        $request->attributes->set('axiam_user', [
+        $identity = [
             'user_id' => $userId,
             'tenant_id' => $claimedTenantId,
             // N15 (contract 1.68): `roles` is the token's `roles` claim and nothing else —
@@ -195,7 +196,13 @@ final class AxiamMiddleware
             // `scopes` is the `scope` claim, read only by require_scope. Never one from the other.
             'roles' => IdentityClaims::roles($claims),
             'scopes' => IdentityClaims::scopes($claims),
-        ]);
+        ];
+        // Present only for an admitted UMA permission token (§10.1 rule 14).
+        $permissions = IdentityClaims::permissions($claims);
+        if ($permissions !== null) {
+            $identity['permissions'] = $permissions;
+        }
+        $request->attributes->set('axiam_user', $identity);
 
         return $next($request);
     }

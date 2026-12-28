@@ -179,9 +179,10 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
         self::assertFalse($body['inherit'] ?? null, 'atOnly() must send inherit: false explicitly');
     }
 
-    // -- a changed binding is unassign then assign, tenant_scope carried across ----
+    // -- a moved binding is assign then remove, tenant_scope carried across ----
 
-    public function testChangedBindingIsUnassignThenAssignAndKeepsTenantScope(): void
+    /** Contract 1.75 (RS-1): a move is a create and a remove, and the create runs first. */
+    public function testAMovedBindingIsAssignedThenRemovedAndKeepsTenantScope(): void
     {
         $client = $this->signedInWith(
             self::page([self::resourceRow('Folder')], 1),
@@ -191,8 +192,8 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
             self::json(200, [
                 self::assignmentRow(self::roleRow('editor'), tenantScope: [self::TENANT_SCOPE_TENANT]),
             ]),
-            new Response(204), // unassign
             new Response(204), // assign
+            new Response(204), // unassign
         );
 
         $report = $client->management()->manifest()->apply(
@@ -200,33 +201,15 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
         );
 
         self::assertTrue($report->isComplete(), $report->failure?->getMessage() ?? '');
-        self::assertCount(1, $report->applied);
+        self::assertCount(2, $report->applied);
 
-        self::assertSame(1, $this->requestsFor('DELETE', '/roles/' . self::ROLE_ID . '/groups/' . self::GROUP_ID));
-        self::assertSame(1, $this->requestsFor('POST', '/roles/' . self::ROLE_ID . '/groups'));
-
-        // The unassign must precede the assign.
-        $deleteIndex = null;
-        $postIndex = null;
-        foreach ($this->requests as $i => $r) {
-            if ($r->getMethod() === 'DELETE' && str_contains((string) $r->getUri(), '/groups/' . self::GROUP_ID)) {
-                $deleteIndex = $i;
-            }
-            if ($r->getMethod() === 'POST' && str_contains((string) $r->getUri(), '/roles/' . self::ROLE_ID . '/groups')) {
-                $postIndex = $i;
-            }
-        }
-        self::assertNotNull($deleteIndex);
-        self::assertNotNull($postIndex);
-        self::assertLessThan($postIndex, $deleteIndex, 'unassign must run before assign');
-
-        $assignBody = json_decode((string) $this->lastRequest()->getBody(), true);
+        [$assign, $unassign] = array_slice($this->requests, -2);
+        self::assertSame('POST', $assign->getMethod());
+        self::assertSame('DELETE', $unassign->getMethod());
+        self::assertStringNotContainsString('resource_id', (string) $unassign->getUri(), 'the tenant-wide one');
+        $assignBody = json_decode((string) $assign->getBody(), true);
         self::assertSame(self::FOLDER_ID, $assignBody['resource_id']);
-        self::assertSame(
-            [self::TENANT_SCOPE_TENANT],
-            $assignBody['tenant_scope'] ?? null,
-            'the server assignment\'s tenant_scope must be carried across the rebind unchanged',
-        );
+        self::assertSame([self::TENANT_SCOPE_TENANT], $assignBody['tenant_scope'] ?? null);
     }
 
     /**
@@ -255,8 +238,8 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
         }
     }
 
-    /** A plain binding over a SCOPED server assignment is an Update (§27.6.1 addition 2). */
-    public function testAPlainBindingOverAScopedServerAssignmentIsAnUpdate(): void
+    /** A plain binding over a SCOPED server assignment moves it (contract 1.75). */
+    public function testAPlainBindingOverAScopedServerAssignmentMovesIt(): void
     {
         $client = $this->signedInWith(
             self::page([self::resourceRow('Folder')], 1),
@@ -265,8 +248,8 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
             self::json(200, [
                 self::assignmentRow(self::roleRow('editor'), inherit: true, resourceId: self::FOLDER_ID),
             ]),
+            new Response(204), // assign (plain: no resource)
             new Response(204), // unassign (at the OLD resource)
-            new Response(204), // assign (plain — no resource)
         );
 
         $report = $client->management()->manifest()->apply(
@@ -274,17 +257,9 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
         );
 
         self::assertTrue($report->isComplete(), $report->failure?->getMessage() ?? '');
-        self::assertCount(1, $report->applied);
-
-        $unassignRequests = array_values(array_filter(
-            $this->requests,
-            static fn (RequestInterface $r): bool => $r->getMethod() === 'DELETE',
-        ));
-        self::assertCount(1, $unassignRequests);
-        self::assertStringContainsString('resource_id=' . self::FOLDER_ID, (string) $unassignRequests[0]->getUri());
-
-        $assignBody = json_decode((string) $this->lastRequest()->getBody(), true);
-        self::assertArrayNotHasKey('resource_id', $assignBody, 'the plain binding names no resource');
+        [$assign, $unassign] = array_slice($this->requests, -2);
+        self::assertStringContainsString('resource_id=' . self::FOLDER_ID, (string) $unassign->getUri());
+        self::assertArrayNotHasKey('resource_id', (array) json_decode((string) $assign->getBody(), true));
     }
 
     // -- a failed reassignment restores the previous binding -----------------
@@ -300,14 +275,14 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
             self::page([self::resourceRow('Folder')], 1),
             self::page([self::roleRow('editor')], 1),
             self::page([self::groupRow('Engineering')], 1),
-            self::json(200, [self::assignmentRow(self::roleRow('editor'))]), // plain, existing
+            self::json(200, [self::assignmentRow(self::roleRow('editor'), resourceId: self::FOLDER_ID)]), // inherit: true held
             new Response(204), // unassign
             new Response(400), // assign the NEW binding -> refused
             new Response(204), // restore the PREVIOUS binding -> succeeds
         );
 
         $report = $client->management()->manifest()->apply(
-            self::scopedGroupManifest(RoleBinding::at('editor', 'folder')),
+            self::scopedGroupManifest(RoleBinding::atOnly('editor', 'folder')),
         );
 
         self::assertFalse($report->isComplete());
@@ -325,14 +300,14 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
             self::page([self::resourceRow('Folder')], 1),
             self::page([self::roleRow('editor')], 1),
             self::page([self::groupRow('Engineering')], 1),
-            self::json(200, [self::assignmentRow(self::roleRow('editor'))]),
+            self::json(200, [self::assignmentRow(self::roleRow('editor'), resourceId: self::FOLDER_ID)]),
             new Response(204), // unassign
             new Response(400), // assign -> refused
             new Response(500), // restore -> ALSO refused
         );
 
         $report = $client->management()->manifest()->apply(
-            self::scopedGroupManifest(RoleBinding::at('editor', 'folder')),
+            self::scopedGroupManifest(RoleBinding::atOnly('editor', 'folder')),
         );
 
         self::assertFalse($report->isComplete());
@@ -341,24 +316,23 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
         self::assertNotNull($report->failure->restoreError);
     }
 
-    // -- one role bound twice is refused before any request -------------------
+    // -- one role bound twice on one scope is refused before any request ------
 
     /**
-     * The server keys an assignment on (subject, role): binding one role twice to one
-     * group — plain and scoped alike — is refused while the manifest is BUILT, before a
-     * client even exists to send a request.
+     * The server keys an assignment on (subject, role, resource): the same three stated twice,
+     * differing only in `inherit`, is refused while the manifest is BUILT.
      */
-    public function testARoleBoundTwiceToOneGroupIsRefusedBeforeAnyRequest(): void
+    public function testARoleBoundTwiceOnOneScopeIsRefusedBeforeAnyRequest(): void
     {
         $this->expectException(ManifestException::class);
-        $this->expectExceptionMessageMatches('/more than once/');
+        $this->expectExceptionMessageMatches('/"eng" binds role "editor" on resource "folder" more than once/');
 
         ManagementManifest::builder()
             ->resource('folder', 'Folder', 'folder_type')
             ->role('editor', 'editor', 'Editor role')
             ->group('eng', 'Engineering', 'desc', roleKeys: [
-                RoleBinding::role('editor'),
                 RoleBinding::at('editor', 'folder'),
+                RoleBinding::atOnly('editor', 'folder'),
             ])
             ->build();
     }
@@ -414,12 +388,8 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
 
     // -- the same engine, exercised through a service account ------------------
 
-    /**
-     * Role bindings reconcile identically for a service account (CONTRACT.md §27.6.1
-     * addition 3) — the same rebind-and-carry-tenant_scope path, through
-     * `serviceAccounts()->listRoles()` / `roles()->assignToServiceAccount()`.
-     */
-    public function testServiceAccountScopedBindingRebindsAndKeepsTenantScope(): void
+    /** A service account's bindings move the same way, through its own endpoints. */
+    public function testServiceAccountScopedBindingMovesAndKeepsTenantScope(): void
     {
         $client = $this->signedInWith(
             self::page([self::resourceRow('Folder')], 1),
@@ -428,8 +398,8 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
             self::json(200, [
                 self::assignmentRow(self::roleRow('editor'), tenantScope: [self::TENANT_SCOPE_TENANT]),
             ]),
-            new Response(204), // unassign
             new Response(204), // assign
+            new Response(204), // unassign
         );
 
         $manifest = ManagementManifest::builder()
@@ -445,7 +415,7 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
             1,
             $this->requestsFor('DELETE', '/roles/' . self::ROLE_ID . '/service-accounts/' . self::SA_ID),
         );
-        $assignBody = json_decode((string) $this->lastRequest()->getBody(), true);
+        $assignBody = json_decode((string) $this->requests[count($this->requests) - 2]->getBody(), true);
         self::assertSame(self::FOLDER_ID, $assignBody['resource_id']);
         self::assertSame([self::TENANT_SCOPE_TENANT], $assignBody['tenant_scope'] ?? null);
     }

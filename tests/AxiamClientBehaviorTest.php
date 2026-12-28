@@ -65,6 +65,7 @@ final class AxiamClientBehaviorTest extends TestCase
             orgSlug: $orgSlug,
             orgId: $orgId,
             transportHandler: new MockHandler($queue),
+            acceptAnyTenantAudience: true,
         );
     }
 
@@ -73,7 +74,7 @@ final class AxiamClientBehaviorTest extends TestCase
     public function testOrgSlugAndOrgIdTogetherThrow(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new AxiamClient(self::BASE_URL, self::TENANT, orgSlug: 'acme', orgId: 'org-uuid-1');
+        new AxiamClient(self::BASE_URL, self::TENANT, orgSlug: 'acme', orgId: 'org-uuid-1', acceptAnyTenantAudience: true);
     }
 
     // --- login(): org identifier wire branches -------------------------------------
@@ -81,7 +82,7 @@ final class AxiamClientBehaviorTest extends TestCase
     public function testLoginWithOrgIdSucceeds(): void
     {
         $client = $this->client(
-            [new Response(200, [], (string) json_encode(['user' => ['id' => 'user-1']]))],
+            [new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode(['user' => ['id' => 'user-1']]))],
             orgId: 'org-uuid-1',
         );
 
@@ -94,7 +95,7 @@ final class AxiamClientBehaviorTest extends TestCase
     public function testLoginWithOrgSlugSucceeds(): void
     {
         $client = $this->client(
-            [new Response(200, [], (string) json_encode(['user' => ['id' => 'user-1']]))],
+            [new Response(200, ['Set-Cookie' => 'axiam_access=server-token; Path=/'], (string) json_encode(['user' => ['id' => 'user-1']]))],
             orgSlug: 'acme',
         );
 

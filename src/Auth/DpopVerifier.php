@@ -181,6 +181,10 @@ final class DpopVerifier
             throw new AuthError('DPoP proof signature or claims are invalid: ' . $e->getMessage());
         }
 
+        if (!NumericDate::allInRange($claims)) {
+            throw new AuthError('DPoP proof carries a time claim outside the valid range');
+        }
+
         // Check 5 — htm.
         $htm = $claims['htm'] ?? null;
         if (!is_string($htm) || $htm !== $request->httpMethod) {
@@ -203,7 +207,7 @@ final class DpopVerifier
             throw new AuthError('DPoP proof iat must be a number');
         }
         $now = $request->nowUnix ?? time();
-        if (abs($now - (int) $iat) > $request->leewaySeconds) {
+        if (!(abs($now - $iat) <= $request->leewaySeconds)) {
             throw new AuthError(
                 'DPoP proof iat is outside the ' . $request->leewaySeconds . 's freshness window'
             );
@@ -231,7 +235,8 @@ final class DpopVerifier
         if (!is_string($jti) || $jti === '') {
             throw new AuthError('DPoP proof is missing a non-empty jti');
         }
-        if (!$store->claim($jti, (int) $iat + $request->leewaySeconds)) {
+        // One second past the window, which includes its far end.
+        if (!$store->claim($jti, (int) ceil($iat) + $request->leewaySeconds + 1)) {
             throw new AuthError('DPoP proof jti has already been used (replay)');
         }
 

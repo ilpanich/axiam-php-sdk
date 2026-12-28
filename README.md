@@ -108,7 +108,7 @@ if ($result->mfaRequired) {
 
 // Same $client instance — the authenticated session's cookies/CSRF are shared automatically.
 // `can(action, resource)` — same argument order as every other AXIAM SDK (CONTRACT.md §1).
-$allowed = $client->can('read', 'documents');
+$allowed = $client->can('read', $documentId); // a resource UUID
 ```
 
 See [`examples/login_mfa.php`](examples/login_mfa.php) and
@@ -245,6 +245,9 @@ returns the server's answer **only once it verifies as the signed response to th
 the requester half of §8's "Signed authorization responses"; the consumer half
 (`Axiam\Sdk\Amqp\Consumer`) verifies the same way, over the received bytes (below).
 
+An empty signing key is refused, by the consumer, the requester and the reactor alike: it would
+let anyone sign.
+
 ```php
 use Axiam\Sdk\Amqp\AmqpLibAuthzTransport;
 use Axiam\Sdk\Amqp\AuthzRequester;
@@ -267,7 +270,10 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 - **A private `reply_to`.** The requester declares an **exclusive, auto-delete, broker-named** queue
   (`amq.gen-…`) and names it as every request's `reply_to`, so no other consumer of the tenant is
   handed the answer, and it never reads the shared `axiam.authz.response`. A reply queue that is empty
-  or named `axiam.…` is refused (the server would answer it on the shared queue instead).
+  or named `axiam.…` is refused (the server would answer it on the shared queue instead). If you
+  supply your own `AuthzTransport` and it replies to a **named** queue (neither a broker-named
+  `amq.gen-…` one nor direct reply-to), the operator must list that queue in the server's
+  `AXIAM__AMQP__AUTHZ_REPLY_QUEUES`, or every check times out.
 - **A response is accepted only if** it parses strictly (a JSON object with no duplicate or
   case-variant keys, `allowed` a JSON boolean, `tenant_id`, `nonce` and `hmac_signature` present, the
   signature the trailing member); its `HMAC-SHA256` verifies, in constant time, under the subkey of the
@@ -307,7 +313,9 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
+This SDK conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
+`204`, the webhook header rules, `clientIp` on a token exchange, `revokeRegistrationToken()` and
+managed provider links). It conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
 §15, §17, §19, §20, §21, §22, §23, §24, §25, §26, §27 (§27.6.2 included), §28, §28.12, §29, §30, §31, §32, §33,
 §36, §37 and §38 (the browser link; the native link is a MAY, not implemented),
 with §32.7 and §33.2 signed (ES256, EdDSA) — the signed form for those two algorithms;
@@ -416,7 +424,7 @@ This SDK conforms to **contract 1.74 §34.18** (security audit 2026-12-16 remedi
 | `users.invite_provider_link` (§38 row 2) | `UsersApi::inviteProviderLink()` (generated) |
 | §38 row 1, browser link | `AxiamClient::listMyProviderLinks()`, `startProviderLink()`, `completeProviderLink()`, `unlinkProvider()`; one `AxiamClient` (its one cookie jar) must run start and complete; console sign-in only, a `403` is final; one attempt, no retry |
 | §38 row 3, native link | **Not implemented** (MAY) |
-| Tests | `tests/Management/Contract174Test.php` (§27.16, §5.2 rule 4, §38.5) and the generated §27.9 surface test (206 operations) |
+| Tests | `tests/Management/Contract174Test.php` (§27.16, §5.2 rule 4, §38.5) and the generated §27.9 surface test (every registry operation) |
 
 §38.6 posture: PHP | row 1 MUST, implemented | row 3 MAY, not implemented | row 2 MUST, implemented.
 
@@ -612,16 +620,22 @@ is refused locally with a `ValidationError`. A client that must sign CIBA reques
     `RoleBinding::at($role, $resource)` / `::atOnly($role, $resource)` — on group and
     service-account role bindings, alongside the plain role-key shape every manifest
     already used. `inherit` reaches the wire only as `false`. A subject's binding is
-    keyed on `(subject, role)`: a changed resource or `inherit` is an `Update`, done as
-    unassign then assign, with the server binding's `tenant_scope` carried across and
+    keyed on `(subject, role, resource)` (contract 1.75): a changed `inherit` is an `Update`,
+    done as unassign then assign, and a changed resource is a create and a remove. An `Update` is
+    made with the server binding's `tenant_scope` carried across and
     the previous binding restored (reported via `BindingRebindFailed`) if the
-    re-assignment fails. One role bound twice to a subject, or a role bound with
+    re-assignment fails. If the process ends between those two calls, the subject holds
+    neither binding until the next `apply()`; while a role carrying a deny is missing, the
+    subject's access is wider than before. One role bound twice to a subject on one scope, or a role bound with
     `inherit: false` when **that same manifest** declares the role `isGlobal: true`, is
     refused while the manifest is built — zero wire calls. A global role is refused only
     when its own `->role(..., isGlobal: true)` declaration is in this manifest; a
     binding naming a role this manifest never declares as global (because it declares
     it without that flag, or does not declare the role at all) is sent as-is and the
-    server's `400` is the answer.
+    server's `400` is the answer. AXIAM's own `404` on an unassign (`error` is `not_found`)
+    means the assignment is already gone: `apply()` counts it as removed. Any other `404`, a
+    gateway's for example, fails the step. A direct `unassignFrom*()` call still throws
+    `NotFoundError`.
   - **`service_accounts`** — `ServiceAccountSpec { key, name, description?, roles? }`,
     reconciled by `name` (the server does not enforce it unique, so an ambiguous match
     fails `plan()` before any write). `description` is the only field an `Update`
@@ -629,6 +643,36 @@ is refused locally with a `ValidationError`. A client that must sign CIBA reques
     `ApplyReport::createdServiceAccounts()`, kept even when a later step of the same
     `apply()` fails — `apply()` never rotates one. Service accounts and their bindings
     are applied last (§27.6 rule 5).
+
+## Sessions: what is sent, and how often
+
+- **`logout()` ends only a session this client's own sign-in created.** A cookie session and an
+  adopted native sign-in token are sent to `POST /api/v1/auth/logout`. A device-certificate,
+  client-credentials or device-grant token names no session, so `logout()` drops it, sends nothing
+  and succeeds. A CIBA token names the session of the device that approved the sign-in; this SDK
+  never adopts one and never sends it to `logout`. An application that holds a refresh token from
+  CIBA or the device grant ends that grant with `revoke()`.
+- **Only a `204` of the logout is success.** An expired or refused access token is renewed once,
+  privately, and the logout is sent with the result. Every other answer throws, a refused refresh
+  (`401`) included: it does not prove that the session is over, and no logout is then sent. If a
+  refresh was already running and failed, the logout is still sent once with the access token held.
+  **After a failed `logout()` do not tell the person that they are signed out.** Say that the
+  sign-out could not be confirmed: the session may still be live at the server.
+- **A sign-in must set a session.** A `200` answer to a password, MFA, OPAQUE, WebAuthn or SSO
+  sign-in without a usable `axiam_access` cookie raises `AuthError` and leaves the session held as
+  it was. There is no exception for a custom `transportHandler`: this SDK keeps the cookies itself,
+  above whatever handler you pass.
+- **A password or single-use proof is sent once.** A request with `current_password`, a TOTP code,
+  a WebAuthn `state_token`, a setup token or a federation `code` is never repeated after a `401`,
+  and starts no refresh. Other account reads and ceremony starts (`mfaEnroll()`,
+  `resendOwnVerification()`, `webauthnRegisterStart()`, `listMyProviderLinks()`) refresh once and
+  repeat once.
+- **A request other than `GET` or `HEAD` follows no redirect**, and on Guzzle's cURL handlers uses
+  a connection of its own, so libcurl cannot send it a second time (the authorization checks,
+  which only read, keep the pool). This needs the SDK to know the handler is cURL: the default, or
+  a `CurlHandler`/`CurlMultiHandler` passed as `transportHandler`. A `HandlerStack` or other
+  callable that wraps cURL gets no such options; set `CURLOPT_FRESH_CONNECT` and
+  `CURLOPT_FORBID_REUSE` there if it matters.
 
 ## Framework integration
 
@@ -642,9 +686,29 @@ That's it. Laravel's own [package auto-discovery](https://laravel.com/docs/packa
 reads this package's `composer.json` `extra.laravel.providers` entry and registers
 `Axiam\Sdk\Laravel\AxiamServiceProvider` automatically — no `config/app.php` edit, no
 `bootstrap/providers.php` entry. You get the `axiam.auth` authentication middleware and
-the `axiam` Gate ability (`can:axiam,<resource>,<action>` → 403 on deny) out of the box.
+the `axiam` Gate ability (`can:axiam,id,'read'` → 403 on deny) out of the box.
 See [`examples/laravel_app/README.md`](examples/laravel_app/README.md) for the full
 middleware + Gate example, including a runnable 401/403/200 route.
+
+The `can:axiam` Gate and `AxiamVoter` decide for the request's **signed-in user** (the
+`axiam_user` the guard set) and refuse when there is none. The application's own account makes
+the call, so its role must grant `authz:check_as`. In `can:axiam,...`, Laravel reads each value as
+a route parameter name (`id`) or a quoted literal (`'read'`, or a quoted resource UUID); an
+unquoted word that is neither arrives empty and is refused.
+
+They answer about that user only. `Gate::forUser($someone)->allows('axiam', ...)`,
+`$someone->can('axiam', ...)` and Symfony's `isGrantedForUser($someone, ...)` are refused without
+a call. The application's own Laravel user still gets answers: the user the Gate itself resolves
+(or a second copy of it, with the same class and `getAuthIdentifier()`), and any user whose
+identifier is the AXIAM user id. For Symfony the same holds for the current token's user.
+
+**Both answer for the identity in the AXIAM token of the request** (`axiam_user`), not for whoever
+the application itself has signed in. They cannot tell whether those are one person: the
+application's own user of the request is taken to be that identity. An application with its own
+login must therefore not combine it with an AXIAM token of another person. If person A is signed
+in to the application and the request carries person B's AXIAM token, the gate and the voter
+answer with B's permissions to a question asked about A. Sign the application's user in from the
+AXIAM identity, or end one session when the other changes.
 
 ### Symfony — MANUAL registration is required
 
@@ -655,7 +719,13 @@ Symfony application must perform two manual steps:
 
 1. Add `Axiam\Sdk\Symfony\AxiamBundle::class => ['all' => true]` to `config/bundles.php`.
 2. Tag `Axiam\Sdk\Symfony\AxiamAuthSubscriber` (`kernel.event_subscriber`) and
-   `Axiam\Sdk\Symfony\AxiamVoter` (`security.voter`) in `config/services.yaml`.
+   `Axiam\Sdk\Symfony\AxiamVoter` (`security.voter`) in `config/services.yaml`. The voter reads the
+   signed-in user from the `request_stack`, and the current token from
+   `security.token_storage`; the bundle passes both to it.
+
+The voter also answers in `access_control` rules (`roles: '<resource UUID>:read'`): the
+subscriber records the user before the firewall and refuses after it, so your own login and
+logout are not affected.
 
 `AxiamBundle` itself ships no container extension — registering the bundle alone does
 **not** wire the subscriber or voter; both manual steps are required. This is a genuinely
@@ -667,6 +737,18 @@ different (not lesser) developer experience than Laravel's — do not expect
 
 ## Local token verification (CONTRACT.md §10.1)
 
+> **A guard states which tokens it takes, or it is not built.** Give the client
+> `expectedAudience` (`axiam:user` for people, `axiam:m2m` for service accounts, or a list) or
+> `acceptAnyTenantAudience: true`, exactly one of the two. Otherwise the Laravel middleware, the
+> Symfony subscriber and local verification throw `AXIAM guard configuration error: …`. Under
+> PHP-FPM a guard is built per request, so every guarded request answers **500** and the message is
+> in the application log only, never in the response.
+>
+> **UMA permission tokens are refused** (they are not a sign-in) unless the client was built with
+> `acceptPermissionTokens: true`. An admitted one is never used beyond its own list:
+> `require_access` checks only what it lists (and still asks the server), and `require_role` and
+> `require_scope` refuse it.
+
 Both framework guards — the Laravel `AxiamMiddleware` and the Symfony
 `AxiamAuthSubscriber` — verify access tokens through one implementation,
 `Axiam\Sdk\Auth\JwksVerifier::verify()`, which applies the **complete** §10.1 minimum
@@ -675,12 +757,12 @@ unparseable, or of the wrong JSON type is a rejection, never a skipped check.
 
 | # | Claim | What the verifier does |
 |---|---|---|
-| 1 | signature | Verified against the org-wide JWKS with `alg` pinned to `EdDSA` **before** any `kid` lookup, so `alg: none` and HS-family confusion are rejected without ever consulting a key. |
-| 2 | `exp` | **Required.** No `exp`, or an `exp` that is not a JSON number, is rejected. An absent `exp` is a permanent credential, not an absent constraint. |
+| 1 | signature | Verified against the org-wide JWKS with `alg` pinned to `EdDSA` **before** any `kid` lookup, so `alg: none` and HS-family confusion are rejected without ever consulting a key. Only an `OKP` / `Ed25519` key whose `alg` is absent or `EdDSA` is used. |
+| 2 | `exp` | **Required.** No `exp`, or an `exp` that is not a JSON number, is rejected, and `exp`, `nbf` or `iat` outside `0` to the year 9999 is refused on every signed token. An absent `exp` is a permanent credential, not an absent constraint. |
 | 3 | `nbf` | Honoured when present; an `nbf` in the future is rejected. An absent `nbf` is valid. |
 | 4 | `tenant_id` | **Required and asserted** against the **configured** tenant. An absent claim — or an empty configured tenant — is rejected. |
 | 5 | `iss` | Checked **only** when `axiam.expected_issuer` / `AXIAM_EXPECTED_ISSUER` is set. Unset by default. |
-| 6 | `aud` | Checked **only** when `axiam.expected_audience` / `AXIAM_EXPECTED_AUDIENCE` is set. Unset by default; both the single-string and array forms are honoured. |
+| 6 | `aud` | **Stated, not defaulted:** `expectedAudience` (`axiam.expected_audience` / `AXIAM_EXPECTED_AUDIENCE`), or `acceptAnyTenantAudience`. Both the single-string and array forms of `aud` are honoured. A token with no `sub` is refused too. |
 | 7 | clock skew | `JwksVerifier::CLOCK_SKEW_LEEWAY_SECONDS` — a named 60-second constant applied to rules 2 and 3. Deliberately **not** operator-configurable. |
 | 8 | *(no claim check)* | Not a claim this verifier decodes — §10.1 rule 8, "the guard decides on the CALLER's credential and no other", is a control-flow discipline for whoever calls this class. **Both framework guards call `verifyLocally()`, never `verifyLocallyOrFallback()`**, so a certificate- or DPoP-bound token the guard has no transport evidence for is always refused behind them — a bound token is never silently admitted as a bearer credential (CONTRACT 1.52 N1, C-12). |
 | 9 | `cnf` (contract 1.51) | A token carrying `cnf` is **not a bearer token** and MUST NOT be admitted without evidence satisfying every constraint it names. `verifyLocally()`/`JwksVerifier::verify()` has no transport to ask for that evidence, so it applies this rule with NONE presented — refusing every bound token, admitting every unbound one. `AxiamClient::verifyWithProofs($token, $tenant, PresentedProofs)` / `JwksVerifier::verifyWithProofs()` is the same check with real evidence YOUR OWN connection established. |
@@ -703,21 +785,23 @@ also carries `X-Tenant-ID`, that header must agree with the verified claim — i
 select which tenant is expected, because it is attacker-controlled and doing so would
 make the check vacuous.
 
-`iss` and `aud` are conditional and default to unset; no issuer or audience is hardcoded
-anywhere. Configure them when your deployment has an expectation to assert — an app
-guarding a user-facing resource server should generally expect `axiam:user`:
+`iss` is checked only when configured; the audience must be stated (above). Neither is
+hardcoded anywhere:
 
 ```php
-// config/axiam.php (Laravel) — or the AXIAM_EXPECTED_* environment variables.
+// config/axiam.php (Laravel) — or the AXIAM_* environment variables.
 return [
     'base_url' => env('AXIAM_BASE_URL'),
-    'tenant'   => env('AXIAM_TENANT'),
+    'tenant'   => env('AXIAM_TENANT'),             // the tenant UUID
 
-    // CONDITIONAL (§10.1 rules 5 and 6). Omit either to skip that check entirely.
-    'expected_issuer'   => env('AXIAM_EXPECTED_ISSUER'),
-    'expected_audience' => env('AXIAM_EXPECTED_AUDIENCE'),
+    'expected_issuer'            => env('AXIAM_EXPECTED_ISSUER'),     // optional
+    'expected_audience'          => env('AXIAM_EXPECTED_AUDIENCE'),   // a string or a list
+    'accept_any_tenant_audience' => false,  // the alternative to the line above, never both
+    'accept_permission_tokens'   => false,  // UMA resource servers only
 ];
 ```
+
+With `acceptPermissionTokens`, `AxiamGate` and `AxiamVoter` also stay within the token's own list.
 
 ## Declarative authorization helpers
 
@@ -806,7 +890,7 @@ the public "Sign in with X" buttons:
 | `oidcRefresh($refreshToken, ...)` | `POST /oauth2/token` (`refresh_token`) | Refresh an OIDC token set — distinct from, but §9-guard-sharing with, `refresh()`. |
 | `loginClientCredentials(...)` | `POST /oauth2/token` (`client_credentials`) | Service-account machine-to-machine login. |
 | `introspect($token, ...)` | `POST /oauth2/introspect` | RFC 7662 — is this token active, and what does it carry? |
-| `revoke($token, ...)` | `POST /oauth2/revoke` | RFC 7009 — revoke a token (idempotent: any `200` is success). |
+| `revoke($token, ...)` | `POST /oauth2/revoke` | RFC 7009 — revoke a token (idempotent: any `200` is success). A public client, with no `oidcClientSecret`, sends `client_id` alone. |
 | `ssoStart($federationConfigId, $redirectUri, ...)` | `POST /api/v1/auth/federation/oidc/start` | Step 1 of upstream-IdP federation SSO. |
 | `ssoComplete($state, $code)` | `POST /api/v1/auth/federation/oidc/callback` | Step 2 — session arrives as `Set-Cookie`, captured via the §4 cookie jar. |
 | `ssoProviders($orgId, $orgSlug, $tenantId, $tenantSlug)` | `GET /api/v1/auth/federation/providers` | Which "Sign in with X" buttons to render. Identifiers go in the **query string**, not a body. An **empty list is a success** — see below. |
@@ -931,7 +1015,7 @@ try {
 } catch (AuthError $e) {
     // $e->getReason() is one of the §12.4 codes (invalid_alg, unknown_kid,
     // invalid_signature, invalid_issuer, invalid_audience, token_expired,
-    // nonce_mismatch) when this was an ID-token validation failure, or an
+    // nonce_mismatch, id_token_missing) when this was an ID-token validation failure, or an
     // Axiam\Sdk\Core\OAuthProtocolError (an AuthError sub-type — existing
     // catch(AuthError) blocks keep working) carrying ->error/->errorDescription.
 }
@@ -1063,6 +1147,73 @@ The hint is emitted as `axiam_idp_hint`, once, and only when set; only emptiness
 checked, with an `\InvalidArgumentException`. An unresolvable hint is ignored by the server. There is no
 `kc_idp_hint`.
 
+## Linking a sign-in provider (CONTRACT.md §38)
+
+`listMyProviderLinks()`, `startProviderLink()`, `completeProviderLink()` and `unlinkProvider()`
+link a provider to the signed-in account with the current password. They need a console sign-in,
+and one `AxiamClient` (its one cookie jar) from start to completion.
+
+### Confirming with a provider (contract 1.75)
+
+An account without a password confirms a change with a new sign-in at a provider that is already
+linked. `listMyProviderLinks()` says which applies: `stepUp` is `password`, `provider` or
+`unavailable`, and each link says `canStepUp` (`null` from an older server: unknown).
+
+```php
+$started = $client->startProviderLinkStepUp($link->id, $callback);
+// Browser to $started->authorizeUrl; back on your callback, on the SAME client:
+$done = $client->completeProviderLinkStepUp($state, $code);
+$proof = LinkProof::stepUpToken($done->stepUpToken); // or LinkProof::password($password)
+$client->unlinkProviderWithProof($other->id, $proof);
+```
+
+`startProviderLinkWithProof()` takes the same proof. A token is good for one change. The SDK never
+starts a step-up by itself after a `403`: read `getErrorCode()` (`step_up_required`,
+`step_up_unavailable`), `getReasonCode()` and `getServerMessage()` on the `AuthzError`. Whether an
+account without a password can set one by 'forgot password' depends on its providers. Show the
+server's message, or use `firstPassword`; do not add advice of your own.
+
+What a person can do next depends on the reason code: `sign_in_too_old`, sign out at the provider
+and try again; `sign_in_time_missing` or `provider_cannot_prove_sign_in`, another linked provider
+or a password (set with an administrator's help); `managed_by_provider`, only an administrator.
+A step-up return may carry `error` instead of `code` (`another_identity`, `sign_in_time_missing`,
+`sign_in_too_old`, `provider_error` or the provider's own): an open set. A refused completion uses
+up its `state`, and a step-up start for an account that has a password is answered `400`.
+
+**Managed accounts.** `listMyProviderLinks()->managed` is `true` when a provider manages the
+account: it changes none of its links itself, and the server says so with `403`
+`managed_by_provider`. Show the server's message and offer no other way. The SDK refuses nothing
+locally: an administrator's invitation still works.
+
+### A sign-in refused because the account exists (contract 1.75, §38.3)
+
+```php
+try {
+    $client->ssoComplete($state, $code);
+} catch (AuthzError $error) {
+    $offer = $error->getLinkOffer() ?? throw $error;
+    $who = $client->getProviderLinkOffer($offer);
+    // Show $who->providerName, $who->externalName AND $who->externalAccount, and ask.
+    // Yes: an ordinary sign-in as $who->email on the same client, MFA included.
+    $login = $client->login($who->email, $password);
+    if ($login->mfaRequired) {
+        $client->verifyMfa($login->challengeToken, $totpCode);
+    }
+    $client->acceptProviderLinkOffer($offer);
+    // No: $client->declineProviderLinkOffer($offer);
+}
+```
+
+- Use **one client** throughout: the offer is bound to its cookie jar. `logout()` empties the jar
+  and with it the offer. After a `409` `signed_in_to_another_account`, sign in with the other
+  account on the same client without logging out.
+- A `403` asks for a proof: pass it as the second argument. A `401` with reason
+  `link_offer_invalid` means the offer is gone; a `401` without it is about the password or token.
+- An offer does not mean that the account has a password.
+- The SDK signs nobody in and neither accepts nor declines by itself.
+- If the provider returns the browser to your own callback page, read `axiam_link_offer` beside
+  `error=account_exists`, and only after comparing `state`.
+
 ## Device authorization grant (CONTRACT.md §14)
 
 RFC 8628 — signing in a device that cannot show a browser: a TV, a CLI, a headless
@@ -1123,6 +1274,12 @@ those waits are really slept, whatever `$sleep` is, because `Retry-After` is a f
 rule 4 it **returns** the token set; `$adoptAsCredential` is the same opt-in flag
 `loginClientCredentials()` uses.
 
+Adopting is a sign-in (§9 rule 10): the previous session's cookies and CSRF token are dropped, so
+the client is only the adopted identity from then on. `logout`, `close` and a later sign-in drop
+the token again. A `logout` sends nothing for a device-grant token (see
+[Sessions](#sessions-what-is-sent-and-how-often)): if you keep the grant's refresh token, end the
+grant with `revoke()`.
+
 ## Token exchange (CONTRACT.md §15)
 
 RFC 8693 — a service holding a user's token exchanging it for a *narrower* one before
@@ -1163,6 +1320,11 @@ Most of what this method does is refuse to be helpful:
   surfaces unchanged — not retried, not rewritten into an impersonation.
 - **No auto-narrowing after `invalid_scope`.** The server refuses rather than silently
   narrowing precisely so the caller finds out here.
+- **`clientIp` is your statement, not evidence** (§15.2 rule 11). Pass `clientIp:` with the end
+  user's address as your backend saw it (one IPv4 or IPv6 address, no port, no list), or leave it
+  `null` to send nothing. The server records it as `client_ip_unverified` and decides nothing from
+  it. The SDK sends it as given, never fills it from a request header and does not log it. A server
+  older than AXIAM 1.8.0 ignores it.
 - **No refresh token, ever** — `ExchangedToken` has no such property. Re-run the exchange.
 - **No adoption**, and no flag to enable it — a MUST NOT, where `loginClientCredentials()`
   adoption is a MAY.
@@ -1244,6 +1406,8 @@ The rules this surface exists to enforce:
 - **No auto-narrowing on `access_denied`.** A partial grant is refused whole; whether
   two-of-three permissions is useful is your application's judgment, not the SDK's.
 - **The RPT is never adopted** as this client's credentials, and carries no refresh token.
+- **A resource server must opt in to receive one** (`acceptPermissionTokens: true`, see local
+  token verification above); see [`examples/uma_resource_server.php`](examples/uma_resource_server.php).
 - **`umaUpdateResource()` replaces the scope list rather than merging it**, so omitting a
   scope removes it. There is no read-modify-write.
 
@@ -1322,8 +1486,21 @@ enum, so an unrecognised code is surfaced verbatim and never changes `$allowed`.
 
 ## Webhook signature verification (CONTRACT.md §13)
 
-AXIAM signs every webhook delivery with a Stripe-style signed timestamp. Verify it with
-`AxiamWebhooks::verify()` before trusting a payload:
+AXIAM signs every webhook delivery:
+
+```
+X-Axiam-Signature: t=<unix_seconds>,v1=<hex>,v2=<hex>
+v1 = HMAC-SHA256(secret, "<t>.<raw_body>")
+v2 = HMAC-SHA-512(secret, "axiam-webhook-v2\n<t>\n<X-Axiam-Delivery>\n<X-Axiam-Event>\n<raw_body>")
+```
+
+`v2` covers the delivery id and the event type; `v1` covers neither. After a secret change the
+server signs with the new and the previous secret until the grace window ends. Verify with
+`AxiamWebhooks::verify()` before trusting a payload. An empty secret is refused.
+
+Pass the `X-Axiam-Delivery` and `X-Axiam-Event` headers. When your server is AXIAM 1.8.0 or later,
+switch on `requireV2`: without it, somebody who captured a delivery can strip the new signature and
+replay the body for up to five minutes under another delivery id.
 
 ```php
 use Axiam\Sdk\Core\Sensitive;
@@ -1338,13 +1515,35 @@ try {
         new Sensitive($webhookSecret),
         $_SERVER['HTTP_X_AXIAM_SIGNATURE'] ?? '',
         $rawBody,
+        deliveryId: $_SERVER['HTTP_X_AXIAM_DELIVERY'] ?? null,
+        eventType: $_SERVER['HTTP_X_AXIAM_EVENT'] ?? null,
+        requireV2: true, // AXIAM 1.8.0 or later
     );
 } catch (WebhookVerificationException $e) {
     http_response_code(400);
     return;
 }
 
-// $event->eventType, $event->deliveryId, $event->timestamp, $event->body
+// Deduplicate on (this webhook, deliveryId), from a v2 result only.
+if ($event->signatureVersion !== 'v2') {
+    handle($event); // no safe deduplication key
+    return;
+}
+$key = "orders-webhook:{$event->deliveryId}";
+// Claim the key atomically: set-if-absent with a short lease (Redis: SET key running NX EX 30).
+// A separate "seen?" check lets two copies that arrive together both do the work.
+if (!$seen->setIfAbsent($key, 'running', ttlSeconds: 30)) {
+    // Done: answer 2xx and do nothing. Still in progress: 503, so the server tries again.
+    http_response_code($seen->get($key) === 'done' ? 200 : 503);
+    return;
+}
+try {
+    handle($event);
+} catch (\Throwable $failure) {
+    $seen->delete($key); // release, so that a retry can do the work
+    throw $failure;
+}
+$seen->set($key, 'done', ttlSeconds: 86400); // only after the work succeeded
 ```
 
 **The raw body is mandatory.** The MAC covers the exact bytes AXIAM sent, so
@@ -1352,12 +1551,22 @@ try {
 `/` as `\/` — will fail verification even though the payload is semantically identical. In
 Laravel use `$request->getContent()`; in Symfony, `$request->getContent()`. Never re-encode.
 
-Behaviour: HMAC-SHA256 over `<timestamp>.<raw_body>`, compared in constant time
-(`hash_equals`) on the decoded bytes; a header carrying no `v1` is always a failure; the
-freshness window is two-sided and defaults to 300 seconds, so a future-dated timestamp is
-rejected just like a stale one. Multiple `v1` values are accepted to support secret
-rotation. Use the `X-Axiam-Delivery` header as an at-least-once dedup key — a retry replays
-a valid signature inside the freshness window.
+**Deduplication.** The SDK ships no store. The key is the webhook plus `deliveryId`, only from a
+result verified with `v2`. A key that is **done** is answered `2xx` without doing the work again.
+One that is **in progress** is answered `503`, so the server tries again. A **new** one is claimed
+atomically with a short lease, then the work is done, then the key is marked done and kept at least
+as long as the webhook retries and never under 24 hours; release it when the work fails. A `2xx`
+for a delivery still in progress loses the event if that work fails. The server retries at most
+`retry_policy.max_retries` times (5 by default, possibly 0), so the lease must be shorter than the
+retry time that remains. Never key on the signature, `t` or the body. With a `v1` result there is
+no safe key. Give each webhook its own secret.
+
+**Event type after `v1`.** AXIAM's user-event bodies have no `event` member, so `eventType` is
+`null` for them after a `v1` result. Do not read the `X-Axiam-Event` header instead: `v1` does not
+sign it. Upgrade the server first.
+
+Comparisons are constant-time (`hash_equals`) on the decoded bytes; a header with neither `v1` nor
+`v2` is always a failure; the freshness window is two-sided and defaults to 300 seconds.
 
 ## Reactors — AMQP extension actors (CONTRACT.md §22)
 
@@ -1667,6 +1876,13 @@ carry one. `opaqueEnrollment()` produces the `opaque` object for `POST /api/v1/u
 ```php
 $enrolment = $client->opaqueEnrollment($newPassword);
 $body['opaque'] = $enrolment->toWire();
+```
+
+The typed management API takes its own type for the same two values; convert with
+`toManagementModel()`:
+
+```php
+$opaque = $client->opaqueEnrollment($newPassword)->toManagementModel(); // CreateUserRequest::$opaque
 ```
 
 Note the parameters that are gone. There is no `$identity`: the SRP version required the account's
@@ -2007,7 +2223,7 @@ Worked end to end in [`examples/par_login.php`](examples/par_login.php).
 
 ## Management API (`Axiam\Sdk\Management`, CONTRACT.md §27)
 
-The administrative surface: **206 operations across 29 namespaces**, generated from the
+The administrative surface: **207 operations across 29 namespaces**, generated from the
 vendored `management-registry.json` and `openapi.json` by `scripts/gen_management.py` and
 committed, so building this package needs no Python. CI re-runs the generator with
 `--check` on every PR, which is what stops the committed surface from drifting away from
@@ -2023,7 +2239,7 @@ rather than by two code paths agreeing, and the suite asserts it by comparing th
 path and query each actually puts on the wire.
 
 ```php
-// §27.2 — namespace handles, not 206 flat methods.
+// §27.2 — namespace handles, not 207 flat methods.
 $page = $client->users()->listItems(new PageRequest(0, 50));
 
 // Or reach the same handles behind one accessor.
@@ -2034,7 +2250,8 @@ $same = $management->users()->listItems(new PageRequest(0, 50));
 // how a script silently processes the first fifty of four hundred users.
 printf("%d of %d\n", count($page), $page->total);
 
-// Every page. The walk stops on the first EMPTY page, never on a short one.
+// Every page. A short page does not end the walk: it stops once the rows received reach
+// `total`, or on an empty page.
 $users = $management->users();
 foreach (ManagementTransport::walk(
     static fn (PageRequest $p): Page => $users->listItems($p),
@@ -2048,6 +2265,10 @@ $management->users()->update($id, new Models\UpdateUserRequest(status: Models\Us
 // override them for one handle and return a COPY, leaving the original pointing where it did.
 $management->caCertificates()->inOrg($otherOrgId)->listItems();
 ```
+
+**Trust anchors (§27.13 rule 3).** In the answer of `caCertificates()->setMtlsTrustAnchor()`,
+`restart_required` can be `true` beside a number of trusted anchors (another listener could not be
+reloaded), so do not derive one from the other; `message` explains.
 
 **Searching a list (§27.4 rule 4).** All twenty-six paginated operations take an optional
 free-text term, matched case-insensitively by the **server** against the identifying
@@ -2217,24 +2438,29 @@ Four properties are worth knowing before you run one against production:
   writes exactly when the server is telling you something is wrong.
 - **Ordering is derived, not declared.** By kind, then dependency, then key. The tie-break
   on key is what makes a plan stable across runs.
-- **Omission is never deletion.** There is no `ChangeAction::Delete` at all, so an
-  incomplete manifest cannot become a destructive one. This extends to `grants`/
-  `roleKeys`: `apply()` reconciles them **additively** — a permission granted or a role
-  bound by hand, outside the manifest, is left alone, and a key dropped from the
-  manifest is never revoked/unassigned on its behalf. Reconciliation runs for every
-  role/group the manifest grants or binds at least one thing to, whether or not that
-  role/group's own fields needed a `Create`/`Update` — a role that already exists,
-  unchanged, still receives a grant newly added to the manifest.
+- **Omission never deletes an entity**, and grants are **additive**: a permission granted by hand
+  is left alone. Reconciliation runs for every role the manifest grants something to, whether or not
+  the role's own fields changed.
+- **Role bindings are complete per subject and role.** For a role a group or service account
+  names, the listed scopes are the whole list: `apply()` **removes** an assignment of that role on
+  any other scope, one made by hand included (`ChangeAction::Remove`). Run `plan()` first. A role it
+  does not name, and a subject with no `roles`, are left alone.
 - **A nested `resource(...)` is actually nested on the wire.** `resource('child', …,
   parentKey: 'root')` sends `parent_id` on `Create`, resolved to the parent's real
   server id (parents are always created before children — §27.6 rule 5's ordering).
 - **A role binding can name a resource (§27.6.1 addition 2, contract 1.51).**
   `roleKeys: [RoleBinding::at('contractor', 'site')]` alongside plain keys — mix both in
   one `roleKeys` list. `RoleBinding::atOnly(...)` stops the binding at that resource
-  (`inherit: false`, sent only when set). A subject holding one role at two resources —
-  or once plain and once scoped — is refused while the manifest is *built*, before a
-  client exists to send anything: the server keys an assignment on `(subject, role)`, so
-  that state cannot be held.
+  (`inherit: false`, sent only when set).
+- **One role on several scopes (contract 1.75).** `[RoleBinding::at('editor', 'a'),
+  RoleBinding::at('editor', 'b')]`, plus the plain key for tenant-wide, is three assignments.
+  Only the same scope stated twice is refused. `plan()` lists each assignment
+  (`PlannedChange::$binding`); new ones are made before old ones are removed, so a failure never
+  leaves the subject without the role. A new assignment carries the `tenant_scope` the existing
+  ones share, and `plan()` fails when they differ. A subject that does not hold the role yet gets
+  no `tenant_scope`, which in an organization's scope reaches every tenant of it. **A second scope
+  or a move needs AXIAM
+  1.8.0 or later**; an older one answers `409` and nothing is removed.
 - **`service_accounts` is a manifest section (§27.6.1 addition 3, contract 1.51).**
   `->serviceAccount('fleet', 'device-fleet', roleKeys: [...])`, reconciled by name.
   `apply()`'s report carries the one-time `client_secret` a `Create` mints —
@@ -2319,10 +2545,10 @@ $metadata = Mcp::protectedResourceMetadata(
 //    strings — retyping is how the guard and the document come to disagree.
 $client = new AxiamClient(
     baseUrl: 'https://axiam.example.com',
-    tenant: 'acme-tenant',
+    tenant: $tenantUuid,
     expectedAudience: $metadata->document['resource'], // https://mcp.example.com/mcp
 );
-$middleware = new AxiamMiddleware($client, 'acme-tenant', $metadata->metadataUrl);
+$middleware = new AxiamMiddleware($client, $tenantUuid, $metadata->metadataUrl);
 
 // 3. Publish the document as a Laravel route. Passing $middleware is what lets the
 //    SDK check that the three strings agree; it throws at startup if they do not.
@@ -2341,7 +2567,7 @@ controller" rather than "subscriber + route":
 use Axiam\Sdk\Symfony\AxiamAuthSubscriber;
 use Axiam\Sdk\Symfony\ProtectedResourceMetadataController;
 
-$subscriber = new AxiamAuthSubscriber($client, 'acme-tenant', $metadata->metadataUrl);
+$subscriber = new AxiamAuthSubscriber($client, $tenantUuid, $metadata->metadataUrl);
 // Tag $subscriber `kernel.event_subscriber` as usual (see "Framework integration" above).
 
 $controller = new ProtectedResourceMetadataController($metadata, $subscriber);
@@ -2386,7 +2612,7 @@ every request it sees, before it ever tries to extract a credential.
 
 ### Announcing yourself obliges you to check
 
-**`expectedAudience` is mandatory once `resourceMetadataUrl` is set**, and both guards
+**`expectedAudience`, exactly one value equal to the document's `resource`, is mandatory once `resourceMetadataUrl` is set**, and both guards
 refuse the configuration at construction, naming both options. A resource server that
 publishes *"tokens for me carry this `aud`"* and then does not check `aud` has published a
 claim it does not honour — and a token minted for a **different** MCP server opens it.
@@ -2394,7 +2620,7 @@ That is the confusion RFC 8707 exists to prevent, so it is impossible to configu
 than merely discouraged:
 
 ```php
-new AxiamMiddleware($client, 'acme-tenant', $metadata->metadataUrl);
+new AxiamMiddleware($client, $tenantUuid, $metadata->metadataUrl);
 // Axiam\Sdk\Management\ValidationError: resourceMetadataUrl: requires expectedAudience
 // to be set on the same AxiamClient (CONTRACT.md §28.5 rule 2) — …
 ```
@@ -2586,6 +2812,10 @@ client is bound by the same meaning. Called with no changes it is the plain conv
 requested list to a new ceiling is then the caller's duty, as is refreshing `expected_updated_at`: a
 write made since (the receiver's included) is a `409` and is never retried.
 
+The directory attribute mapped to `user_attribute_map.external_id` is what binds an AXIAM account
+to its directory entry, so it must be one users cannot write on their own entry. Keep the
+defaults, `entryUUID` / `objectGUID`.
+
 `SamlIdpCredential` has no key member and never will; a decoder meeting `bind_secret`,
 `credential`, `authorization_header` or `private_key_pem` in a response drops it. `delete` on a
 SCIM target deprovisions nothing downstream; retiring the active SAML credential with no
@@ -2633,6 +2863,11 @@ foreach ($result->refused as $refused) {
 }
 $receiver->poll($streamId, new SsfPollOptions(ack: $ack, setErrs: $setErrs));
 ```
+
+A SET is accepted only while its `iat` is within the receiver's window of now (and no more than
+300 seconds ahead), so keep the clock synchronised. **The default replay store is in memory: it
+forgets on restart and is not shared between processes**, so a SET can be accepted again. In
+production (PHP-FPM always) pass your own persistent, shared `ReplayStore`.
 
 The verification order and the reason codes (`SetFailureReason`) are the contract's; `alg`
 is pinned to `EdDSA` before any key is looked up, and keys come only from the configured JWKS
@@ -2719,9 +2954,14 @@ for it first. This SDK does, on the connections it opens itself, wherever the TL
 
 | Transport | TLS stack | Offers `X25519MLKEM768` from | Below that |
 |---|---|---|---|
-| REST | Guzzle → libcurl → libcurl's TLS backend | libcurl **7.73.0** with an **OpenSSL 3.5.0** backend: the SDK sets `CURLOPT_SSL_EC_CURVES` to `*X25519MLKEM768:*X25519:P-256:P-384` on its own handles (explicitly, so a host `openssl.cnf` cannot reorder it) | An older OpenSSL, or LibreSSL, BoringSSL, AWS-LC, GnuTLS, Schannel: the option is not set, libcurl's default groups apply, the handshake is classical |
+| REST | Guzzle → libcurl → libcurl's TLS backend | libcurl **7.73.0** with an **OpenSSL 3.5.0** backend: the SDK sets `CURLOPT_SSL_EC_CURVES` to `*X25519MLKEM768:?SecP256r1MLKEM768:?SecP384r1MLKEM1024:*X25519:P-256:P-384:?X448:?P-521:?ffdhe2048:?ffdhe3072` on its own handles (explicitly, so a host `openssl.cnf` cannot reorder it) | An older OpenSSL, or LibreSSL, BoringSSL, AWS-LC, GnuTLS, Schannel: the option is not set, libcurl's default groups apply, the handshake is classical |
 | AMQP (`AmqpLibReactorTransport::connect()`) | php-amqplib → PHP streams → the OpenSSL `ext-openssl` runs on | **OpenSSL 3.5.0**, whose default group list offers the hybrid group first (PHP streams have no client-side group setting, so this is the library default; a `Groups` line in the host's `openssl.cnf` overrides it) | Classical key exchange |
 | gRPC | `ext-grpc` and its bundled TLS stack | Declines: `ext-grpc` exposes no key-exchange group setting | Classical key exchange |
+
+On REST the two NIST hybrids, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`, are offered after
+`X25519MLKEM768`, where the OpenSSL has them (on AMQP the library's default list decides). ML-KEM
+handshakes carry about 1.2 to 1.6 KB more in each direction. This SDK makes no FIPS claim, and has
+no setting to prefer a stronger group.
 
 Below the floor nothing fails and nothing is logged: the handshake proceeds with X25519 (or P-256, P-384),
 exactly as before. `postQuantumKexAvailable()` tells you which case you are in, without any network I/O:
@@ -2933,7 +3173,7 @@ raw token can never leak through a caught exception, a log line, or a JSON error
 - [`examples/grpc_checkaccess.php`](examples/grpc_checkaccess.php) — the same three methods over gRPC (long-running runtime, see above).
 - [`examples/telemetry_hook.php`](examples/telemetry_hook.php) — CONTRACT.md §16–§19: the §19 hook, the §16 retry signal, the §19.2 rule 6 clamp warning, and `close()`. Runs without a reachable server — the failure path emits the same events as the success path.
 - [`examples/oidc_login.php`](examples/oidc_login.php) — CONTRACT.md §12: `oidcDiscover`/`oidcBegin`/`oidcExchange`, `loginClientCredentials`, `introspect`, `revoke`.
-- [`examples/uma_resource_server.php`](examples/uma_resource_server.php) — CONTRACT.md §20: mint a PAT, register the resource, and emit the `WWW-Authenticate: UMA` challenge from a denial.
+- [`examples/uma_resource_server.php`](examples/uma_resource_server.php) — CONTRACT.md §20: mint a PAT, register the resource, serve a route that opts in to permission tokens, and emit the `WWW-Authenticate: UMA` challenge from a denial (run under `php -S`).
 - [`examples/uma_client.php`](examples/uma_client.php) — the other half: refusal → parse → trust decision → exchange → retry with the RPT.
 - [`examples/laravel_app/`](examples/laravel_app/README.md) — runnable Laravel middleware + Gate example, plus [`oidc_routes.php`](examples/laravel_app/oidc_routes.php) for "Login with AXIAM".
 - [`examples/symfony_app/`](examples/symfony_app/README.md) — runnable Symfony subscriber + Voter example (manual registration), plus [`oidc_services.yaml`](examples/symfony_app/oidc_services.yaml)/[`oidc_routes.yaml`](examples/symfony_app/oidc_routes.yaml) for "Login with AXIAM".
@@ -2943,7 +3183,7 @@ raw token can never leak through a caught exception, a log line, or a JSON error
 - [`examples/account_lifecycle.php`](examples/account_lifecycle.php) — CONTRACT.md §25: the third `login()` outcome, voluntary and forced TOTP enrolment, email verification, and the password-reset triple.
 - [`examples/par_login.php`](examples/par_login.php) — CONTRACT.md §26: the 201 answer, the two-parameter redirect URL, and the exchange that follows.
 - [`examples/management_basics.php`](examples/management_basics.php) — CONTRACT.md §27: namespace handles, one page vs. every page, sparse updates, per-handle scoping, and the three error classifications.
-- [`examples/management_manifest.php`](examples/management_manifest.php) — CONTRACT.md §27.6/§27.7: plan (which writes nothing) then apply (which stops at the first failure and does not roll back), including a `deny` grant.
+- [`examples/management_manifest.php`](examples/management_manifest.php) — CONTRACT.md §27.6/§27.7: plan (which writes nothing) then apply (which stops at the first failure and does not roll back), including a `deny` grant and one role on two scopes.
 - [`examples/management_manifest_attributes.php`](examples/management_manifest_attributes.php) — the same manifest declared with `#[Managed*]` attributes instead of the builder.
 - [`examples/network_manifest.php`](examples/network_manifest.php) — CONTRACT.md §27.6.2 (contract 1.62): the tenant's `Session-Timeout` cap, its network segments and their RADIUS reply profiles in a manifest — plan, apply, and a `409`'s `reason_code`.
 - [`examples/device_mtls_provisioning.php`](examples/device_mtls_provisioning.php) — the operator/device split: mint a `Device` certificate from the tenant's signing CA, bind it to a service account, write the one-time private key at `0600`, then authenticate as the device over §6.1 mutual TLS.
@@ -2978,3 +3218,19 @@ git diff src/Grpc/Gen
 
 The service clients (`src/Grpc/AuthzGrpcClient.php` and `src/Grpc/UserInfoGrpcClient.php`)
 are hand-written against `\Grpc\BaseStub` and are **not** generated — do not overwrite them.
+
+## Server behaviour to know (AXIAM 1.8.0 or later)
+
+- **Strict revocation over gRPC** refuses what REST refuses, with `UNAUTHENTICATED`: a user's token
+  whose session is over or cannot be read (it fails closed), and a user's token that names no
+  session, such as one of the device grant.
+- **`prompt` and `max_age=0`.** For a client registered to honour them, an authorization request
+  can end in `login_required`. Do not retry it automatically, and never send `axiam_login_hop` or
+  `axiam_consent_hop`.
+- **OPAQUE and the password sign-in.** If you fall back from a failed OPAQUE exchange to a password
+  sign-in, one mistyped password counts as **two** failed attempts.
+- **Apple sign-in settings.** Setting or clearing `apple_team_id` / `apple_key_id` on a federation
+  configuration needs `client_secret` in the same request, else `400`.
+- **Lock reports.** While a report is open, a `users.update` that sets `status` to `Active` or
+  `PendingVerification` answers `409`, as `users.unlock` does. After an unlock do not assume that
+  the account is `Active`: read `account_status` of the answer.

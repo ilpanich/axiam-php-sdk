@@ -10,6 +10,10 @@ namespace Axiam\Sdk\Management\Models;
 
 /**
  * Which directory attribute feeds each AXIAM user field.
+ *
+ * `external_id` is what binds an AXIAM account to its directory entry, so map it only to an
+ * attribute that users cannot write on their own entry (the default is `entryUUID` /
+ * `objectGUID`).
  */
 final class UserAttributeMap implements \JsonSerializable
 {

@@ -17,17 +17,22 @@ final class TokenExchangeTrustResponse implements \JsonSerializable
     /**
      * Constructs a TokenExchangeTrustResponse.
      * @param list<string> $acceptedAudiences the server's `accepted_audiences` field
+     * @param list<string> $allowedClientIds Empty: any client registered for the exchange
+     *     grant.
      * @param bool $enabled the server's `enabled` field
      * @param int $maxTokenAgeSecs the server's `max_token_age_secs` field
      * @param array<string,mixed> $scopeMap the server's `scope_map` field
+     * @param bool $singleUse the server's `single_use` field
      * @param string $subjectMapping the server's `subject_mapping` field
      * @param int|null $maxLifetimeSecs the server's `max_lifetime_secs` field (optional)
      */
     public function __construct(
         public readonly array $acceptedAudiences,
+        public readonly array $allowedClientIds,
         public readonly bool $enabled,
         public readonly int $maxTokenAgeSecs,
         public readonly array $scopeMap,
+        public readonly bool $singleUse,
         public readonly string $subjectMapping,
         public readonly ?int $maxLifetimeSecs = null,
     ) {
@@ -41,9 +46,11 @@ final class TokenExchangeTrustResponse implements \JsonSerializable
     {
         return new self(
             array_values(array_map(static fn (mixed $v): string => (string) $v, (array) ModelDecode::need($data, 'accepted_audiences', self::class))),
+            isset($data['allowed_client_ids']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['allowed_client_ids'])) : [],
             (bool) ModelDecode::need($data, 'enabled', self::class),
             (int) ModelDecode::need($data, 'max_token_age_secs', self::class),
             (array) ModelDecode::need($data, 'scope_map', self::class),
+            isset($data['single_use']) ? (bool) $data['single_use'] : false,
             (string) ModelDecode::need($data, 'subject_mapping', self::class),
             isset($data['max_lifetime_secs']) ? (int) $data['max_lifetime_secs'] : null,
         );
@@ -61,9 +68,11 @@ final class TokenExchangeTrustResponse implements \JsonSerializable
     {
         $out = [];
         $out['accepted_audiences'] = $this->acceptedAudiences;
+        $out['allowed_client_ids'] = $this->allowedClientIds;
         $out['enabled'] = $this->enabled;
         $out['max_token_age_secs'] = $this->maxTokenAgeSecs;
         $out['scope_map'] = $this->scopeMap;
+        $out['single_use'] = $this->singleUse;
         $out['subject_mapping'] = $this->subjectMapping;
         if ($this->maxLifetimeSecs !== null) {
             $out['max_lifetime_secs'] = $this->maxLifetimeSecs;

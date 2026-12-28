@@ -20,6 +20,12 @@ enum ChangeAction: string
     /** The entity exists but differs from the manifest, and will be updated in place. */
     case Update = 'update';
 
+    /**
+     * A role assignment the manifest no longer lists will be unassigned. Only for a role
+     * binding (contract 1.75): no entity is ever removed.
+     */
+    case Remove = 'remove';
+
     /** The entity already matches the manifest. Nothing will be sent for it. */
     case Unchanged = 'unchanged';
 }

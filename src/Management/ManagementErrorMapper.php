@@ -50,7 +50,15 @@ final class ManagementErrorMapper
         $status = $response->getStatusCode();
 
         if ($status === 404) {
-            return new NotFoundError(sprintf('%s: not found (HTTP 404)', $context));
+            $decoded = json_decode((string) $response->getBody(), true);
+            $code = \is_array($decoded) && \is_string($decoded['error'] ?? null) && $decoded['error'] !== ''
+                ? $decoded['error']
+                : null;
+
+            $notFound = new NotFoundError(sprintf('%s: not found (HTTP 404)', $context), $code);
+
+            // With AXIAM's own body, `reason_code` and `message` are kept as on a `403`.
+            return $code === null ? $notFound : $notFound->attachErrorBody($decoded);
         }
 
         if ($status === 409) {
@@ -59,10 +67,10 @@ final class ManagementErrorMapper
                 ? $decoded['reason_code']
                 : null;
 
-            return new ConflictError(
+            return (new ConflictError(
                 self::withServerMessage(sprintf('%s: conflict (HTTP 409)', $context), $decoded),
                 $reasonCode,
-            );
+            ))->attachErrorBody($decoded);
         }
 
         if ($status === 400 || $status === 422) {
@@ -92,7 +100,8 @@ final class ManagementErrorMapper
         if ($status === 403 && $error instanceof AuthzError) {
             $message = self::withServerMessage($error->getMessage(), json_decode((string) $response->getBody(), true));
             if ($message !== $error->getMessage()) {
-                return new AuthzError($message, $error->getAction(), $error->getResourceId());
+                return (new AuthzError($message, $error->getAction(), $error->getResourceId()))
+                    ->attachErrorBody(json_decode((string) $response->getBody(), true));
             }
         }
 

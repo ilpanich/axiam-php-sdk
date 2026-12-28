@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Management\Manifest;
 
-use Axiam\Sdk\Management\ManagementTransport;
 use Axiam\Sdk\Management\Models;
 use Axiam\Sdk\Management\NetworkApi;
 use Axiam\Sdk\Management\Page;
@@ -33,7 +32,6 @@ use Axiam\Sdk\Management\PageRequest;
 final class NetworkReconciler
 {
     /** Page size used when reading; the walk continues until a page is empty. */
-    private const SCAN_LIMIT = 200;
 
     /** The row key holding the raw strings of open-enum members the SDK has no name for (C163-10). */
     public const UNRECOGNISED_KEY = 'unrecognised_values';
@@ -79,9 +77,9 @@ final class NetworkReconciler
     public function readSegments(): array
     {
         $rows = [];
-        $walk = ManagementTransport::walk(
+        $walk = PlanReads::every(
             fn (PageRequest $page): Page => $this->network->listSegments($page),
-            new PageRequest(0, self::SCAN_LIMIT),
+            toEmptyPage: true,
         );
         foreach ($walk as $segment) {
             if ($segment instanceof Models\NetworkSegmentResponse) {
@@ -110,9 +108,10 @@ final class NetworkReconciler
         }
 
         $rows = [];
-        $walk = ManagementTransport::walk(
+        $walk = PlanReads::every(
             fn (PageRequest $page): Page => $this->network->listProfiles($page),
-            new PageRequest(0, self::SCAN_LIMIT),
+            'segmentId',
+            toEmptyPage: true,
         );
         foreach ($walk as $profile) {
             if (!$profile instanceof Models\NetworkReplyProfile) {

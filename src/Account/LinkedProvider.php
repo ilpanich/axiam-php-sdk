@@ -22,6 +22,11 @@ final readonly class LinkedProvider
         public string $externalAccount,
         public ?string $externalEmail,
         public string $createdAt,
+        /**
+         * Whether a new sign-in at this provider can confirm a change (contract 1.75). `null`
+         * from an older server means unknown, not `false`.
+         */
+        public ?bool $canStepUp = null,
     ) {
     }
 
@@ -38,6 +43,7 @@ final readonly class LinkedProvider
             (string) ($wire['external_account'] ?? ''),
             is_string($email) ? $email : null,
             (string) ($wire['created_at'] ?? ''),
+            is_bool($wire['can_step_up'] ?? null) ? $wire['can_step_up'] : null,
         );
     }
 }

@@ -269,4 +269,51 @@ final class ConsumerReplayProtectionTest extends TestCase
         self::assertSame(0, $result['nackedNoRequeue']);
         self::assertSame(1, $result['nackedRequeue']);
     }
+
+    /**
+     * H-058: a delivery the SDK requeues keeps no nonce, so its redelivery reaches the handler;
+     * after a drop or a success the nonce stays and a second copy is a replay.
+     *
+     * @dataProvider handlerOutcomes
+     */
+    public function testTheNonceIsReleasedOnlyWhenTheDeliveryIsRequeued(
+        ?\Throwable $failure,
+        bool $redeliveryHandled,
+    ): void {
+        $consumer = new Consumer(
+            self::SIGNING_KEY,
+            '22222222-2222-2222-2222-222222222222',
+            SignedEventType::AuthzRequest,
+        );
+        $body = self::signedWireBody([
+            'correlation_id' => '11111111-1111-1111-1111-111111111111',
+            'tenant_id' => '22222222-2222-2222-2222-222222222222',
+            'subject_id' => '33333333-3333-3333-3333-333333333333',
+            'action' => 'read',
+            'resource_id' => '44444444-4444-4444-4444-444444444444',
+            'key_version' => 2,
+            'nonce' => '55555555-5555-5555-5555-555555555555',
+            'issued_at' => self::isoAt(time()),
+        ]);
+        $calls = 0;
+        $handler = static function () use (&$calls, $failure): void {
+            if (++$calls === 1 && $failure !== null) {
+                throw $failure;
+            }
+        };
+
+        self::runDelivery($consumer, $body, $handler);
+        $second = self::runDelivery($consumer, $body, $handler);
+
+        self::assertSame($redeliveryHandled ? 2 : 1, $calls);
+        self::assertSame($redeliveryHandled ? 1 : 0, $second['acked']);
+    }
+
+    /** @return iterable<string, array{?\Throwable, bool}> */
+    public static function handlerOutcomes(): iterable
+    {
+        yield 'requeued' => [new \RuntimeException('transient'), true];
+        yield 'dropped' => [new AmqpDropMessage('poison'), false];
+        yield 'succeeded' => [null, false];
+    }
 }

@@ -89,7 +89,6 @@ final class Contract151ManifestGrantsAndBindingsTest extends ManagementTestCase
             self::json(200, self::groupRow('engineers')), // create group
             self::json(200, []), // reconcile: roles()->listPermissions(ROLE_ID) -> none yet (bare array, not a Page)
             new \GuzzleHttp\Psr7\Response(204), // grantPermission
-            self::json(200, []), // reconcile: groups()->listRoles(GROUP_ID) -> none yet (bare array, not a Page)
             new \GuzzleHttp\Psr7\Response(204), // assignToGroup
         );
 
@@ -100,13 +99,14 @@ final class Contract151ManifestGrantsAndBindingsTest extends ManagementTestCase
         self::assertCount(5, $report->applied);
 
         // login(0), perm-list(1), role-list(2), group-list(3), create x3(4-6),
-        // listPermissions(7), grantPermission(8), listRoles(9), assignToGroup(10).
+        // listPermissions(7), grantPermission(8), assignToGroup(9). A group created by this
+        // apply holds no role, so its assignments are not read (contract 1.75).
         $grantRequest = $this->requests[8];
         self::assertStringContainsString('/roles/' . self::ROLE_ID . '/permissions', (string) $grantRequest->getUri());
         $grantBody = json_decode((string) $grantRequest->getBody(), true);
         self::assertSame(self::PERMISSION_ID, $grantBody['permission_id']);
 
-        $assignRequest = $this->requests[10];
+        $assignRequest = $this->requests[9];
         self::assertStringContainsString('/roles/' . self::ROLE_ID . '/groups', (string) $assignRequest->getUri());
         $assignBody = json_decode((string) $assignRequest->getBody(), true);
         self::assertSame(self::GROUP_ID, $assignBody['group_id']);
@@ -130,16 +130,16 @@ final class Contract151ManifestGrantsAndBindingsTest extends ManagementTestCase
             self::page([self::permissionRow('documents:read')], 1),
             self::page([self::roleRow('auditor')], 1),
             self::page([self::groupRow('engineers')], 1),
-            // Reconciliation reads: the grant and the binding are ALREADY present.
+            // Bindings are read before the first write (contract 1.75), grants after.
+            self::json(200, [[
+                'role' => self::roleRow('auditor'),
+                'resource_id' => null,
+            ]]),
             self::json(200, [[
                 'effect' => 'allow',
                 'permission' => self::permissionRow('documents:read'),
                 'scope_ids' => [],
                 'scopes' => [],
-            ]]),
-            self::json(200, [[
-                'role' => self::roleRow('auditor'),
-                'resource_id' => null,
             ]]),
         );
 
@@ -286,9 +286,11 @@ final class Contract151ManifestGrantsAndBindingsTest extends ManagementTestCase
         );
 
         self::assertFalse($plan->isConverged());
-        $groupChange = self::findChange($plan, 'engineers');
-        self::assertSame(ChangeAction::Update, $groupChange->action, 'CONTRACT 1.52 N6.4 (C-12)');
-        self::assertCount(1, $groupChange->fields['roles'] ?? []);
+        // Contract 1.75: the pending assignment is its own plan entry.
+        [$groupChange, $binding] = array_slice($plan->changes, 1);
+        self::assertSame(ChangeAction::Unchanged, $groupChange->action);
+        self::assertSame(ChangeAction::Create, $binding->action);
+        self::assertSame('create group:engineers role auditor tenant-wide', $binding->describe());
     }
 
     /**
@@ -310,15 +312,16 @@ final class Contract151ManifestGrantsAndBindingsTest extends ManagementTestCase
             self::page([self::permissionRow('documents:read')], 1),
             self::page([self::roleRow('auditor')], 1),
             self::page([self::groupRow('engineers')], 1),
+            // Bindings are read before the first write (contract 1.75), grants after.
+            self::json(200, [[
+                'role' => self::roleRow('auditor'),
+                'resource_id' => null,
+            ]]),
             self::json(200, [[
                 'effect' => 'allow',
                 'permission' => self::permissionRow('documents:read'),
                 'scope_ids' => [],
                 'scopes' => [],
-            ]]),
-            self::json(200, [[
-                'role' => self::roleRow('auditor'),
-                'resource_id' => null,
             ]]),
         );
 

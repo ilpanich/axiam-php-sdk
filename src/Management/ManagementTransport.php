@@ -56,7 +56,23 @@ final class ManagementTransport
         private readonly Session $session,
         private readonly TelemetryDispatcher $telemetry,
         private readonly bool $retryEnabled = true,
+        private readonly ?string $pinned = null,
     ) {
+    }
+
+    /**
+     * A transport for one operation of several requests: it sends none once the session or the
+     * acting tenant has changed (CONTRACT.md §9 rule 10).
+     */
+    public function pinnedToSession(): self
+    {
+        return new self(
+            $this->http,
+            $this->session,
+            $this->telemetry,
+            $this->retryEnabled,
+            $this->pinned ?? $this->session->requestGeneration(),
+        );
     }
 
     /**
@@ -77,7 +93,12 @@ final class ManagementTransport
         array $pathValues = [],
         array $query = [],
         ?array $body = null,
+        ?string $sessionPin = null,
     ): ?array {
+        $sessionPin ??= $this->pinned;
+        if ($sessionPin !== null) {
+            $this->session->assertSameRequestGeneration($sessionPin);
+        }
         $this->requireSession($operation);
 
         $path = self::substitute($pathTemplate, $pathValues);
@@ -94,18 +115,19 @@ final class ManagementTransport
         $retryable = static fn (NetworkError $e): bool
             => $method === 'GET' && !$e instanceof ValidationError;
 
+        // §9 rule 8: a §16 retry is not sent under another session or acting tenant.
+        $generation = $this->session->requestGeneration();
         $response = RetryPolicy::execute(
             $operation,
             $this->retryEnabled,
             $this->telemetry,
-            fn (int $attempt): ResponseInterface => $this->attempt(
-                $operation,
-                $method,
-                $pathTemplate,
-                $path,
-                $options,
-                $attempt,
-            ),
+            function (int $attempt) use ($generation, $operation, $method, $pathTemplate, $path, $options): ResponseInterface {
+                if ($attempt > 1) {
+                    $this->session->assertSameRequestGeneration($generation);
+                }
+
+                return $this->attempt($operation, $method, $pathTemplate, $path, $options, $attempt);
+            },
             null,
             null,
             $retryable,
@@ -136,7 +158,8 @@ final class ManagementTransport
         PageRequest $page,
         callable $decode,
     ): Page {
-        $decoded = $this->send($operation, 'GET', $pathTemplate, $pathValues, $query + $page->toQuery());
+        $generation = $page->session ?? $this->pinned ?? $this->session->requestGeneration();
+        $decoded = $this->send($operation, 'GET', $pathTemplate, $pathValues, $query + $page->toQuery(), sessionPin: $page->session);
 
         $rawItems = $decoded['items'] ?? $decoded['data'] ?? [];
         $items = [];
@@ -150,16 +173,21 @@ final class ManagementTransport
 
         $total = $decoded['total'] ?? $decoded['total_count'] ?? null;
 
-        return new Page($items, \is_int($total) ? $total : \count($items), $page);
+        return new Page($items, \is_int($total) ? $total : \count($items), $page, $generation);
     }
 
     /**
      * Walks every page of a paginated operation, yielding items one at a time.
      *
-     * Stops on the first EMPTY page, per §27.4 rule 4 — NOT on the first short page. A
+     * Stops once the rows received reach `total`, or on the first EMPTY page, per §27.4
+     * rule 4 — NOT on the first short page. A
      * server is free to return fewer items than asked for (a filter applied after
      * paging, a deleted row) without that meaning the collection has ended, and treating
-     * a short page as the end silently truncates the walk.
+     * a short page as the end silently truncates the walk. The server also puts at most 200
+     * rows on a page, so each request starts after the rows received, not after the limit.
+     *
+     * Stopping at `total` also ends the walk of a list that does not apply the offset, as
+     * `organizations.list` did not.
      *
      * @param callable(PageRequest): Page<mixed> $fetch Fetches one page.
      * @return \Generator<int,mixed>
@@ -175,7 +203,11 @@ final class ManagementTransport
             foreach ($page->items as $item) {
                 yield $item;
             }
-            $request = $page->nextRequest();
+            if ($request->offset + \count($page->items) >= $page->total) {
+                return;
+            }
+            // §9 rule 10: the listing stops once the session it started under is gone.
+            $request = $page->nextRequest()->boundTo($page->session);
         }
     }
 
@@ -236,10 +268,10 @@ final class ManagementTransport
             $attempt,
             $status,
             $started,
-            $status < 400 ? 'success' : 'error',
+            $status < 300 ? 'success' : 'error',
         );
 
-        if ($status >= 400) {
+        if ($status >= 300) {
             throw ManagementErrorMapper::fromResponse($response, $operation);
         }
 

@@ -30,7 +30,7 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
      * `config('axiam.*')` (falling back to `AXIAM_*` environment variables so a
      * consumer never needs to publish a config file to get started). `boot()`
      * registers the `axiam.auth` middleware alias ({@see AxiamMiddleware}) and the
-     * `axiam` Gate ability ({@see AxiamGate}, D-02) — `can:axiam,<resource>,<action>`
+     * `axiam` Gate ability ({@see AxiamGate}, D-02) — `can:axiam,id,'read'`
      * route middleware then works out of the box — plus the `axiam.access` middleware
      * alias ({@see AxiamAccessMiddleware}, backed by {@see AccessEnforcer}, CONTRACT.md
      * §11) for the declarative `#[RequireAuth]`/`#[RequireAccess]`/`#[RequireRole]`
@@ -66,15 +66,20 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
                     ? $config->get('axiam.oidc.tenant_id', getenv('AXIAM_OIDC_TENANT_ID') ?: null)
                     : (getenv('AXIAM_OIDC_TENANT_ID') ?: null);
 
-                // CONTRACT.md §10.1 rules 5/6 — CONDITIONAL and unset by default. An app
-                // that sets neither key/env var gets no issuer and no audience check at
-                // all; setting one turns that check on. Nothing is hardcoded.
+                // CONTRACT.md §10.1 rules 5/6. The issuer check is off unless stated. The
+                // audience has no default, and the guard refuses to be built unless
+                // `expected_audience` (a string or a list) or `accept_any_tenant_audience`
+                // is set.
                 $expectedIssuer = $config !== null
                     ? $config->get('axiam.expected_issuer', getenv('AXIAM_EXPECTED_ISSUER') ?: null)
                     : (getenv('AXIAM_EXPECTED_ISSUER') ?: null);
                 $expectedAudience = $config !== null
                     ? $config->get('axiam.expected_audience', getenv('AXIAM_EXPECTED_AUDIENCE') ?: null)
                     : (getenv('AXIAM_EXPECTED_AUDIENCE') ?: null);
+                $flag = static fn (string $key, string $env): bool => filter_var(
+                    $config !== null ? $config->get($key, getenv($env) ?: false) : (getenv($env) ?: false),
+                    FILTER_VALIDATE_BOOLEAN,
+                );
 
                 return new AxiamClient(
                     baseUrl: $baseUrl,
@@ -84,7 +89,9 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
                     oidcClientSecret: is_string($oidcClientSecret) && $oidcClientSecret !== '' ? $oidcClientSecret : null,
                     oidcTenantId: is_string($oidcTenantId) && $oidcTenantId !== '' ? $oidcTenantId : null,
                     expectedIssuer: is_string($expectedIssuer) && $expectedIssuer !== '' ? $expectedIssuer : null,
-                    expectedAudience: is_string($expectedAudience) && $expectedAudience !== '' ? $expectedAudience : null,
+                    expectedAudience: is_string($expectedAudience) || is_array($expectedAudience) ? $expectedAudience : null,
+                    acceptAnyTenantAudience: $flag('axiam.accept_any_tenant_audience', 'AXIAM_ACCEPT_ANY_TENANT_AUDIENCE'),
+                    acceptPermissionTokens: $flag('axiam.accept_permission_tokens', 'AXIAM_ACCEPT_PERMISSION_TOKENS'),
                 );
             });
 
@@ -100,6 +107,7 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
 
             $this->app->singleton(AxiamGate::class, static fn ($app): AxiamGate => new AxiamGate(
                 $app->make(AxiamClient::class),
+                static fn (): mixed => $app->bound('request') ? $app->make('request')->attributes->get('axiam_user') : null,
             ));
 
             // CONTRACT.md §11: one shared AccessEnforcer, reused by both the
@@ -214,7 +222,7 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
                         if ($guard !== null) {
                             $guardOptions = $guard->mcpGuardOptions();
                             if ($guardOptions !== null) {
-                                \Axiam\Sdk\Mcp\Mcp::checkGuardAgreement($metadata, $guardOptions, $guard->client()->expectedAudience());
+                                \Axiam\Sdk\Mcp\Mcp::checkGuardAgreement($metadata, $guardOptions, $guard->client()->expectedAudiences());
                             }
                         }
 
@@ -229,16 +237,26 @@ if (class_exists(\Illuminate\Support\ServiceProvider::class)) {
                 );
             }
 
-            // The `axiam` Gate ability — `can:axiam,<resource>,<action>` route
-            // middleware (D-02). The server's additive-only RBAC is authoritative: this
-            // callback never caches or overrides the decision, it is a one-line
-            // delegation via {@see AxiamGate::allows()} -> {@see AxiamClient::can()}.
+            // The `axiam` Gate ability — `can:axiam,id,'read'` route middleware
+            // (D-02), decided for the request's signed-in user by {@see AxiamGate}.
+            // `?object $user`: axiam.auth signs no Laravel user in, and Laravel skips an
+            // ability whose first parameter refuses a guest.
             if (class_exists(\Illuminate\Support\Facades\Gate::class)) {
                 \Illuminate\Support\Facades\Gate::define(
                     'axiam',
-                    fn ($user, string $resource, string $action): bool => $this->app
-                        ->make(AxiamGate::class)
-                        ->allows($resource, $action),
+                    function (?object $user, ?string $resource = null, ?string $action = null): bool {
+                        if ($resource === null || $action === null) {
+                            return false;
+                        }
+                        $gate = $this->app->make(AxiamGate::class);
+                        // The Gate's own default user: a different `$user` was named by the
+                        // caller (`Gate::forUser`, `$bob->can`), and is not answered for.
+                        $signedIn = $this->app->bound('auth')
+                            ? ($this->app->make('auth')->userResolver())()
+                            : null;
+
+                        return $gate->isRequestUser($user, $signedIn) && $gate->allows($resource, $action);
+                    },
                 );
             }
         }

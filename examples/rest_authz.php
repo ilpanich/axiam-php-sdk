@@ -14,9 +14,8 @@ declare(strict_types=1);
  * default (`null`, auto-resolving to REST-only unless a `grpcTarget` is configured).
  *
  * Run: php examples/rest_authz.php
- * (requires a reachable AXIAM server at AXIAM_BASE_URL and an authenticated session —
- * see examples/login_mfa.php; a failure here is expected in a sandbox with no live
- * server — this example is illustrative/compilable, not a live-server smoke test.)
+ * (requires a reachable AXIAM server, AXIAM_TENANT_ID, and a **service account** in
+ * AXIAM_SA_CLIENT_ID / AXIAM_SA_CLIENT_SECRET, whose role grants what is asked about.)
  */
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -33,26 +32,26 @@ function envOr(string $key, string $fallback): string
 }
 
 $baseUrl = envOr('AXIAM_BASE_URL', 'https://localhost:8443');
-$tenant = envOr('AXIAM_TENANT', 'acme'); // §5/D-13: tenant is a REQUIRED constructor arg
-$resourceId = envOr('AXIAM_RESOURCE_ID', 'doc-0001');
+$tenantId = envOr('AXIAM_TENANT_ID', '00000000-0000-0000-0000-000000000000');
+$resourceId = envOr('AXIAM_RESOURCE_ID', '00000000-0000-0000-0000-000000000000');
 
 // §6/D-12: `verify` defaults to strict TLS; AXIAM_CUSTOM_CA (a CA bundle FILE PATH) is
 // the ONLY escape hatch — never a TLS-disable option.
-$customCa = getenv('AXIAM_CUSTOM_CA') ?: null;
-
 $client = new AxiamClient(
     baseUrl: $baseUrl,
-    tenant: $tenant, // required, no default (D-13)
-    customCa: $customCa,
+    tenant: $tenantId, // required, no default (D-13)
+    customCa: getenv('AXIAM_CUSTOM_CA') ?: null,
     restOnly: true, // this example is illustrating the REST transport specifically
+    oidcClientId: envOr('AXIAM_SA_CLIENT_ID', 'reports-service-account'),
+    oidcClientSecret: envOr('AXIAM_SA_CLIENT_SECRET', 'service-account-secret'),
+    oidcTenantId: $tenantId,
 );
 
-// A real application logs in first (see examples/login_mfa.php) so the shared session
-// (§4 cookie jar) carries a valid access token before calling checkAccess(); this
-// example assumes that has already happened (e.g. within the same process, or a prior
-// request in the same PHP-FPM worker).
-
 try {
+    // Sign in as the service account (client credentials). There is no refresh token: a
+    // long-running process signs in again before the token expires.
+    $client->loginClientCredentials(adoptAsCredential: true);
+
     // `checkAccess` (CONTRACT.md §1): explicit action + resource.
     $allowed = $client->checkAccess('document:read', $resourceId);
     printf("checkAccess('document:read', '%s') -> allowed: %s\n", $resourceId, $allowed ? 'true' : 'false');

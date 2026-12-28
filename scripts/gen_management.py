@@ -106,7 +106,16 @@ OMIT_WHEN_EMPTY = {"tenantScope"}
 # always carries `allow_sha1_signatures`, and "a response that lacks it, from an older server,
 # decodes as `false`" -- the SHA-1 escape hatch a server before 1.0.0 had no switch for.
 # Hence a map from wire name to the PHP literal its absence decodes to.
-DEFAULT_WHEN_ABSENT: dict[str, str] = {"inherit": "true", "allow_sha1_signatures": "false"}
+#
+# Contract 1.75 (§27.17 (p)) adds three a server up to 1.7.1 does not send:
+# `manages_accounts`, and `allowed_client_ids` and `single_use` of the token-exchange block.
+DEFAULT_WHEN_ABSENT: dict[str, str] = {
+    "inherit": "true",
+    "allow_sha1_signatures": "false",
+    "manages_accounts": "false",
+    "single_use": "false",
+    "allowed_client_ids": "[]",
+}
 
 # `type`-tagged unions that are OPEN: an unrecognised tag decodes to a `<Name>Unknown`
 # arm instead of throwing, and that arm refuses to serialize. CONTRACT.md §31.2: an
@@ -172,6 +181,10 @@ OPEN_EVENT_LIST_FIELDS = {
 # request the server refuses".
 PRECHECKS: dict[str, str] = {
     "saml.parse_sp_metadata": "parseSpMetadataExactlyOne",
+    # §5.2.3 rule 1: an empty tenant scope is neither sent nor silently dropped.
+    "roles.assign_to_user": "tenantScopeNotEmptyForUser",
+    "roles.assign_to_group": "tenantScopeNotEmptyForGroup",
+    "roles.assign_to_service_account": "tenantScopeNotEmptyForServiceAccount",
 }
 
 # The request body the generated surface test sends to a PRECHECKS operation: the
@@ -361,6 +374,29 @@ CALL_SITE_NOTES: dict[str, str] = {
         "target's `state` (§31.3 rule 7). `409` while a run holds the claim, within five "
         "minutes of the last one, or for a disabled target. Not retried, and nothing here "
         "polls for the run to finish."
+    ),
+}
+
+
+#: Request members that are maps. PHP's empty array encodes as ``[]``, which the server
+#: does not read as an empty map, so an empty one is sent as ``{}``.
+MAP_REQUEST_MEMBERS = {("TokenExchangeTrustRequest", "scope_map")}
+
+#: What the contract says a schema means and the spec's description does not.
+SCHEMA_NOTES = {
+    "UserAttributeMap": (
+        "`external_id` is what binds an AXIAM account to its directory entry, so map it only "
+        "to an attribute that users cannot write on their own entry (the default is "
+        "`entryUUID` / `objectGUID`)."
+    ),
+}
+
+#: A DELETE that answers success for something already gone, by operation.
+IDEMPOTENT_NOTES = {
+    "/api/v1/oauth2-clients/registration-tokens/{token_id}": (
+        "Revoking a token that is already revoked, or had expired unused, succeeds (`204`). "
+        "An unknown id raises {@see \\Axiam\\Sdk\\Management\\NotFoundError}, and a used token "
+        "{@see \\Axiam\\Sdk\\Management\\ConflictError}."
     ),
 }
 
@@ -1100,6 +1136,9 @@ def emit_class(name: str, secrets: set[str], replacement: bool) -> str:
                 "operation's documentation for when a write must carry it."
             )
 
+    if name in SCHEMA_NOTES:
+        summary += "\n\n" + SCHEMA_NOTES[name]
+
     uses = []
     out = [header(MODELS_NS, uses)]
     out.extend(docblock(summary))
@@ -1237,6 +1276,8 @@ def emit_class(name: str, secrets: set[str], replacement: bool) -> str:
                 wire_expr = encode_expr(f, False)
                 log_expr = encode_expr(f, True)
                 expr = wire_expr if wire_expr == log_expr else f"($log ? {log_expr} : {wire_expr})"
+            if (name, f["wire"]) in MAP_REQUEST_MEMBERS:
+                expr = f"{expr} === [] ? new \\stdClass() : {expr}"
             if f["required"]:
                 lines.append(f"        $out['{f['wire']}'] = {expr};")
             elif f["explicit_null"]:
@@ -1859,7 +1900,9 @@ def operation_doc(op: dict[str, Any], name: str, canonical: str = "") -> str:
     elif kind == "none":
         lead += "\n\nReturns nothing; the server answers with an empty body."
 
-    if op["method"] == "DELETE":
+    if op["path"] in IDEMPOTENT_NOTES and op["method"] == "DELETE":
+        lead += "\n\n" + IDEMPOTENT_NOTES[op["path"]]
+    elif op["method"] == "DELETE":
         lead += (
             "\n\nNOT idempotent (§27.4 rule 6): deleting something already deleted raises "
             "{@see \\Axiam\\Sdk\\Management\\NotFoundError} rather than succeeding quietly."
@@ -2049,7 +2092,13 @@ def emit_api() -> str:
     )
     manifest_block.append("    public function manifest(): \\Axiam\\Sdk\\Management\\Manifest\\ManifestApi")
     manifest_block.append("    {")
-    manifest_block.append("        return new \\Axiam\\Sdk\\Management\\Manifest\\ManifestApi($this);")
+    manifest_block.append("        return new \\Axiam\\Sdk\\Management\\Manifest\\ManifestApi(")
+    manifest_block.append("            $this,")
+    manifest_block.append("            // One plan or apply: nothing is sent once the session has changed (§9 rule 10).")
+    manifest_block.append(
+        "            fn (): self => new self($this->transport->pinnedToSession(), $this->orgId, $this->tenantId),"
+    )
+    manifest_block.append("        );")
     manifest_block.append("    }")
     accessors = ["\n".join(manifest_block)]
     for namespace, nsdef in REGISTRY["namespaces"].items():

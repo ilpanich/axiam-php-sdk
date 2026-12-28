@@ -56,7 +56,7 @@ final class LaravelAuthMiddlewareTest extends TestCase
     /** @param list<Response> $queue */
     private function clientWith(array $queue): AxiamClient
     {
-        return new AxiamClient(self::BASE_URL, self::FIXTURE_TENANT, transportHandler: new MockHandler($queue));
+        return new AxiamClient(self::BASE_URL, self::FIXTURE_TENANT, transportHandler: new MockHandler($queue), acceptAnyTenantAudience: true);
     }
 
     private function jwksQueue(): array

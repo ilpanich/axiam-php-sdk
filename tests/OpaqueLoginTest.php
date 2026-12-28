@@ -151,7 +151,8 @@ final class OpaqueLoginTest extends TestCase
     private static function loginOk(): Response
     {
         return self::json(200, '{"user":{"id":"11111111-1111-1111-1111-111111111111"},'
-            . '"session_id":"55555555-5555-5555-5555-555555555555","expires_in":900}');
+            . '"session_id":"55555555-5555-5555-5555-555555555555","expires_in":900}')
+            ->withHeader('Set-Cookie', 'axiam_access=server-token; Path=/');
     }
 
     /** @return array<string, mixed> */

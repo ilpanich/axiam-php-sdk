@@ -186,7 +186,7 @@ try {
 
     // What the device can do from here is whatever its service account was granted —
     // checked the same way any other subject's access is checked.
-    $allowed = $device->can('telemetry:publish', env('AXIAM_RESOURCE_ID', $deviceSerial));
+    $allowed = $device->can('telemetry:publish', env('AXIAM_RESOURCE_ID', '00000000-0000-0000-0000-000000000000'));
     printf("device may publish telemetry: %s\n", $allowed ? 'yes' : 'no');
 } catch (AxiamException $e) {
     fprintf(STDERR, "device authentication failed: %s\n", $e->getMessage());

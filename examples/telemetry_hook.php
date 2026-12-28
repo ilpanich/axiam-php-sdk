@@ -102,7 +102,7 @@ $client = new AxiamClient(
 );
 
 try {
-    $allowed = $client->checkAccess('documents:read', envOr('AXIAM_RESOURCE_ID', 'doc-1'));
+    $allowed = $client->checkAccess('documents:read', envOr('AXIAM_RESOURCE_ID', '7d1f0c3a-9b2e-4f61-8a45-2c9d6e0b1a77'));
     printf("allowed=%s\n", $allowed ? 'true' : 'false');
 } catch (AxiamException $e) {
     // Expected without a reachable server. The point of this example is the telemetry

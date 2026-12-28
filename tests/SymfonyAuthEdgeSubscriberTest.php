@@ -58,7 +58,7 @@ final class SymfonyAuthEdgeSubscriberTest extends TestCase
     /** @param list<Response> $queue */
     private function clientWith(array $queue): AxiamClient
     {
-        return new AxiamClient(self::BASE_URL, self::FIXTURE_TENANT, transportHandler: new MockHandler($queue));
+        return new AxiamClient(self::BASE_URL, self::FIXTURE_TENANT, transportHandler: new MockHandler($queue), acceptAnyTenantAudience: true);
     }
 
     /** @return list<Response> */
@@ -87,7 +87,7 @@ final class SymfonyAuthEdgeSubscriberTest extends TestCase
         $events = AxiamAuthSubscriber::getSubscribedEvents();
 
         self::assertArrayHasKey(KernelEvents::REQUEST, $events);
-        self::assertSame('onKernelRequest', $events[KernelEvents::REQUEST]);
+        self::assertSame([['identify', 9], ['onKernelRequest', 0]], $events[KernelEvents::REQUEST]);
     }
 
     public function testNonBearerAuthorizationHeaderShortCircuitsWith401(): void

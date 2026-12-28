@@ -65,7 +65,7 @@ final class JwksUnknownKidCooldownTest extends TestCase
 
         // The 7th argument is the (internal) clock; positional on purpose so the same test also
         // runs, unchanged, against code that predates it.
-        return new JwksVerifier(new Client(['handler' => $handler]), self::BASE_URL, 300, null, null, null, fn (): int => $this->now);
+        return new JwksVerifier(new Client(['handler' => $handler]), self::BASE_URL, 300, null, null, null, fn (): int => $this->now, acceptAnyTenantAudience: true);
     }
 
     private function requestCount(string $path): int

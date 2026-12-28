@@ -90,7 +90,7 @@ final class JwtVerifyTest extends TestCase
     public function testHappyPathReturnsClaims(): void
     {
         $client = $this->clientWithQueue([$this->discoveryResponse(), $this->jwksResponse()]);
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         $claims = $verifier->verify($this->jwt(), self::FIXTURE_TENANT);
 
@@ -107,7 +107,7 @@ final class JwtVerifyTest extends TestCase
         // would throw "Mock queue is empty" instead of the verifier returning null --
         // proving the rejection happens strictly before any HTTP call.
         $client = $this->clientWithQueue([]);
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         $tampered = $this->withTamperedHeader($this->jwt(), ['alg' => 'none']);
 
@@ -117,7 +117,7 @@ final class JwtVerifyTest extends TestCase
     public function testAlgPinRejectsRs256WithoutAnyKeyLookup(): void
     {
         $client = $this->clientWithQueue([]);
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         $tampered = $this->withTamperedHeader($this->jwt(), ['alg' => 'RS256']);
 
@@ -129,7 +129,7 @@ final class JwtVerifyTest extends TestCase
     public function testTenantMismatchOnOriginalFixtureReturnsNull(): void
     {
         $client = $this->clientWithQueue([$this->discoveryResponse(), $this->jwksResponse()]);
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         self::assertNull($verifier->verify($this->jwt(), 'some-other-tenant'));
     }
@@ -150,7 +150,7 @@ final class JwtVerifyTest extends TestCase
         );
 
         $client = $this->clientWithQueue([$this->discoveryResponse(), $this->jwksResponse()]);
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         self::assertNull($verifier->verify($wrongTenantJwt, self::FIXTURE_TENANT));
     }
@@ -164,7 +164,7 @@ final class JwtVerifyTest extends TestCase
         // a second refetch, Guzzle's MockHandler would throw "Mock queue is empty"
         // instead of returning null -- proving at most one refetch occurs.
         $client = $this->clientWithQueue([$this->discoveryResponse(), $this->jwksResponse()], $history);
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         $tampered = $this->withTamperedHeader($this->jwt(), ['kid' => 'totally-unknown-kid']);
 
@@ -186,7 +186,7 @@ final class JwtVerifyTest extends TestCase
             [$this->discoveryWith('https://api.test/oauth2/jwks'), $this->jwksResponse()],
             $history,
         );
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         $claims = $verifier->verify($this->jwt(), self::FIXTURE_TENANT);
 
@@ -201,7 +201,7 @@ final class JwtVerifyTest extends TestCase
             [$this->discoveryWith('https://evil.example/oauth2/jwks'), $this->jwksResponse()],
             $history,
         );
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         // Still resolves (the fallback URL is served from the queue), but the
         // attacker-controlled off-host URL must NEVER be the one fetched.
@@ -216,7 +216,7 @@ final class JwtVerifyTest extends TestCase
             [$this->discoveryWith('http://api.test/oauth2/jwks'), $this->jwksResponse()],
             $history,
         );
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         self::assertIsArray($verifier->verify($this->jwt(), self::FIXTURE_TENANT));
         self::assertSame('https://api.test/oauth2/jwks', (string) $history[1]['request']->getUri());
@@ -229,7 +229,7 @@ final class JwtVerifyTest extends TestCase
             [$this->discoveryWith('https://api.test:9443/oauth2/jwks'), $this->jwksResponse()],
             $history,
         );
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         self::assertIsArray($verifier->verify($this->jwt(), self::FIXTURE_TENANT));
         self::assertSame('https://api.test/oauth2/jwks', (string) $history[1]['request']->getUri());
@@ -240,7 +240,7 @@ final class JwtVerifyTest extends TestCase
     public function testMalformedTokenInputReturnsNullNeverThrows(): void
     {
         $client = $this->clientWithQueue([]);
-        $verifier = new JwksVerifier($client, 'https://api.test');
+        $verifier = new JwksVerifier($client, 'https://api.test', acceptAnyTenantAudience: true);
 
         self::assertNull($verifier->verify('not-a-jwt', self::FIXTURE_TENANT));
         self::assertNull($verifier->verify('', self::FIXTURE_TENANT));

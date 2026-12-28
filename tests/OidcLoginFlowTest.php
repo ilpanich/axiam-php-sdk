@@ -11,7 +11,7 @@ use Axiam\Sdk\Oidc\OidcLoginFlow;
 use Axiam\Sdk\Oidc\OidcLoginOutcome;
 use Axiam\Sdk\Oidc\OidcStateEntry;
 use Axiam\Sdk\Oidc\OidcTokenSet;
-use Axiam\Sdk\Tests\Fixtures\OidcJwtFixtureTrait;
+use Axiam\Sdk\Tests\Fixtures\ConformingTokenServerTrait;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class OidcLoginFlowTest extends TestCase
 {
-    use OidcJwtFixtureTrait;
+    use ConformingTokenServerTrait;
 
     private const BASE_URL = 'https://api.test';
     private const CLIENT_ID = 'my-app';
@@ -58,7 +58,7 @@ final class OidcLoginFlowTest extends TestCase
             'acme-tenant',
             oidcClientId: self::CLIENT_ID,
             oidcTenantId: '55555555-5555-5555-5555-555555555555',
-            transportHandler: new MockHandler($queue),
+            transportHandler: $this->conforming(new MockHandler($queue), self::BASE_URL, self::CLIENT_ID),
         );
     }
 
@@ -104,7 +104,7 @@ final class OidcLoginFlowTest extends TestCase
 
     public function testBeginRedirectsAndParksStateInTheStore(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $flow = new OidcLoginFlow($this->client([$this->discoveryResponse()]), $store, 'https://app.test/callback');
 
         $outcome = $flow->begin('/return/here');
@@ -119,7 +119,7 @@ final class OidcLoginFlowTest extends TestCase
     {
         // Empty MockHandler queue: oidcDiscover() throws -> begin() must fail closed,
         // never redirect the browser somewhere half-built.
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $flow = new OidcLoginFlow($this->client([]), $store, 'https://app.test/callback');
 
         $outcome = $flow->begin();
@@ -136,7 +136,7 @@ final class OidcLoginFlowTest extends TestCase
 
     public function testCompleteIdpErrorMapsTo401AuthenticationFailed(): void
     {
-        $flow = new OidcLoginFlow($this->client([]), new MemoryOidcStateStore(), 'https://app.test/callback');
+        $flow = new OidcLoginFlow($this->client([]), $this->stateStore(), 'https://app.test/callback');
 
         $outcome = $flow->complete(state: null, code: null, error: 'access_denied', errorDescription: 'user cancelled');
 
@@ -148,7 +148,7 @@ final class OidcLoginFlowTest extends TestCase
 
     public function testCompleteMissingStateOrCodeMapsTo400InvalidRequest(): void
     {
-        $flow = new OidcLoginFlow($this->client([]), new MemoryOidcStateStore(), 'https://app.test/callback');
+        $flow = new OidcLoginFlow($this->client([]), $this->stateStore(), 'https://app.test/callback');
 
         $outcome = $flow->complete(state: null, code: 'a-code');
 
@@ -158,7 +158,7 @@ final class OidcLoginFlowTest extends TestCase
 
     public function testCompleteUnknownStateMapsTo401AuthenticationFailed(): void
     {
-        $flow = new OidcLoginFlow($this->client([]), new MemoryOidcStateStore(), 'https://app.test/callback');
+        $flow = new OidcLoginFlow($this->client([]), $this->stateStore(), 'https://app.test/callback');
 
         $outcome = $flow->complete(state: 'never-issued-state', code: 'a-code');
 
@@ -168,7 +168,7 @@ final class OidcLoginFlowTest extends TestCase
 
     public function testCompleteConsumesStateSingleUse(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $store->save($this->boundEntry('state-1', 'nonce-1', 'verifier-1'));
         $flow = new OidcLoginFlow($this->client([
             $this->discoveryResponse(),
@@ -182,7 +182,7 @@ final class OidcLoginFlowTest extends TestCase
 
     public function testCompleteNetworkErrorMapsTo503(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $store->save($this->boundEntry('state-1', 'nonce-1', 'verifier-1'));
         // A raw connection-refused-shaped failure (no HTTP response at all).
         $flow = new OidcLoginFlow($this->client([
@@ -197,7 +197,7 @@ final class OidcLoginFlowTest extends TestCase
 
     public function testCompleteOAuthProtocolErrorMapsTo401(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $store->save($this->boundEntry('state-1', 'nonce-1', 'verifier-1'));
         $flow = new OidcLoginFlow($this->client([
             $this->discoveryResponse(),
@@ -213,7 +213,7 @@ final class OidcLoginFlowTest extends TestCase
 
     public function testCompleteSuccessRunsOnSuccessAndRedirectsToConfiguredSuccessRedirect(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $store->save($this->boundEntry('state-1', 'the-nonce', 'the-verifier', '/return/here'));
         $flow = new OidcLoginFlow($this->client([
             $this->discoveryResponse(),
@@ -241,7 +241,7 @@ final class OidcLoginFlowTest extends TestCase
 
     public function testCompleteSuccessFallsBackToStoredReturnToWhenNoExplicitRedirect(): void
     {
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $store->save($this->boundEntry('state-1', 'nonce', 'verifier', '/from-the-store'));
         $flow = new OidcLoginFlow($this->client([
             $this->discoveryResponse(),
@@ -261,7 +261,7 @@ final class OidcLoginFlowTest extends TestCase
             'iss' => self::BASE_URL, 'sub' => 'user-77', 'aud' => self::CLIENT_ID,
             'exp' => time() + 900, 'iat' => time(), 'nonce' => $nonce,
         ]);
-        $store = new MemoryOidcStateStore();
+        $store = $this->stateStore();
         $store->save($this->boundEntry('state-1', $nonce, 'verifier'));
         $flow = new OidcLoginFlow($this->client([
             $this->discoveryResponse(),

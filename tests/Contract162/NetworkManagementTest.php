@@ -133,7 +133,7 @@ final class NetworkManagementTest extends ManagementRouteTestCase
             $paths[] = $operation['method'] . ' ' . $operation['path'];
         }
         self::assertCount(12, $paths);
-        self::assertSame(206, $registry['operation_count']);
+        self::assertSame(207, $registry['operation_count']);
         self::assertSame(29, $registry['namespace_count']);
         self::assertNotContains('POST /api/v1/network/decide', $paths);
         self::assertArrayHasKey('POST /api/v1/network/decide', $registry['excluded_operations']);
@@ -361,7 +361,7 @@ final class NetworkManagementTest extends ManagementRouteTestCase
         ), false);
         self::assertCount(2, $all);
         $queries = $this->queries('GET', self::SEGMENTS);
-        self::assertCount(3, $queries, 'two pages and the empty one that ends the walk');
+        self::assertCount(2, $queries, 'two pages: the walk ends at total');
         foreach ($queries as $query) {
             parse_str($query, $parsed);
             self::assertSame('staff', $parsed['search'] ?? null, 'search is on every request of the walk');

@@ -57,4 +57,71 @@ class AuthzError extends AxiamException
     {
         return $this->resourceId;
     }
+
+    /** The `error` member of the refused answer's body. */
+    protected ?string $errorCode = null;
+
+    /** The `reason_code` member of the refused answer's body. */
+    protected ?string $bodyReasonCode = null;
+
+    /** The `message` member of the refused answer's body. */
+    protected ?string $bodyMessage = null;
+
+    /** The link offer of a refused sign-in through a provider. */
+    protected ?Sensitive $linkOffer = null;
+
+    /**
+     * Keeps the body's `error`, `reason_code` and `message`. None goes into `getMessage()`.
+     *
+     * @internal Called by the SDK's error mappers.
+     *
+     * @param mixed $decoded The decoded response body.
+     */
+    public function attachErrorBody(mixed $decoded): static
+    {
+        if (\is_array($decoded)) {
+            $this->errorCode = \is_string($decoded['error'] ?? null) ? $decoded['error'] : null;
+            $this->bodyReasonCode = \is_string($decoded['reason_code'] ?? null) ? $decoded['reason_code'] : null;
+            $this->bodyMessage = \is_string($decoded['message'] ?? null) ? $decoded['message'] : null;
+        }
+
+        return $this;
+    }
+
+    /** The `error` member of a refused REST call's body (contract 1.75), or `null`. */
+    public function getErrorCode(): ?string
+    {
+        return $this->errorCode;
+    }
+
+    /** The `reason_code` member (contract 1.75), or `null`. Branch on this, never on a message. */
+    public function getReasonCode(): ?string
+    {
+        return $this->bodyReasonCode;
+    }
+
+    /** The server's own `message` (contract 1.75), for a person to read, or `null`. */
+    public function getServerMessage(): ?string
+    {
+        return $this->bodyMessage;
+    }
+
+    /**
+     * @internal Called by the SDK's error mappers.
+     */
+    public function attachLinkOffer(Sensitive $offer): static
+    {
+        $this->linkOffer = $offer;
+
+        return $this;
+    }
+
+    /**
+     * The link offer of a `409` from a sign-in through a provider (CONTRACT.md §38.3), for
+     * {@see \Axiam\Sdk\AxiamClient::getProviderLinkOffer()}. `null` everywhere else.
+     */
+    public function getLinkOffer(): ?Sensitive
+    {
+        return $this->linkOffer;
+    }
 }

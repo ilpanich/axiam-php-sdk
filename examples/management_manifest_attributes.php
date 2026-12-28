@@ -65,8 +65,9 @@ try {
         printf("  %-12s %s\n", $entity->kind->value, $entity->key);
     }
 
-    echo "\nThis manifest is identical to the one in examples/management_manifest.php;\n";
-    echo "hand it to \$client->management()->manifest()->plan() the same way.\n";
+    // Attributes take plain role keys (tenant-wide). Scoped bindings, and one role on
+    // several scopes, need the builder: see examples/management_manifest.php.
+    echo "\nHand it to \$client->management()->manifest()->plan() the same way.\n";
 } catch (ManifestException $e) {
     // The reader validates exactly like the builder does — a group naming a role nobody
     // declares is refused here, not discovered halfway through an apply.

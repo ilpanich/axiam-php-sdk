@@ -7,6 +7,426 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a tenant given as a UUID is sent as `tenant_id` (CONTRACT §5.1)
+
+- A client built with a tenant UUID sent it as `tenant_slug`, so the password sign-in failed. The
+  password and OPAQUE sign-in, OPAQUE registration, passkey sign-in and password reset now send
+  `tenant_id` for a UUID. A slug is sent as before.
+- `Opaque\OpaqueEnrollment` could not be passed to `CreateUserRequest::$opaque` (`TypeError`);
+  the new `toManagementModel()` converts it.
+
+### Fixed: an empty tenant scope is refused, not dropped (CONTRACT §5.2.3 rule 1)
+
+- A role manifest no longer carries an empty `tenant_scope` the server holds as an absent one, which
+  would reach every tenant: the plan is refused before any write.
+
+### Fixed: a sign-in sends nothing of the previous session (CONTRACT §9 rule 10)
+
+- A sign-in request, the start of an OPAQUE login included, no longer carries the previous session's
+  access or refresh cookie, CSRF cookie or header, or an adopted bearer. The federation binding
+  cookie is still sent.
+
+### Fixed: `loginOpaque` surfaces the pending MFA setup (§23.2)
+
+- **Upgrade note:** a `403 mfa_setup_required` from the OPAQUE login is now the same
+  `mfaSetupRequired` result `login` returns, not an `AuthzError`. Check that field before treating
+  a result as signed in, as for `login`.
+
+### Fixed: an empty tenant scope is refused, not dropped (CONTRACT §5.2.3)
+
+- **Upgrade note:** `roles()->assignToUser`, `assignToGroup` and `assignToServiceAccount` with
+  `tenantScope: []` now throw `ValidationError` and send nothing. Before, the field was left out,
+  which assigns the role for every tenant it reaches. Pass `null` for that.
+
+### Fixed
+
+- The auto-paging walk stops once the rows received reach the list's `total`; it no longer asks
+  for one more, empty, page.
+- An empty `scopeMap` of a token exchange trust is sent as `{}`. It went out as `[]`, which the
+  server refuses with `400`.
+- The docblock of `oauth2Clients()->revokeRegistrationToken()` said a second revocation throws;
+  it succeeds.
+
+**Upgrade note:** some response models gained required constructor members in this release:
+`FederationConfigResponse::$managesAccounts`, and `TokenExchangeTrustResponse::$allowedClientIds`
+and `$singleUse`. Code that only reads responses is unaffected; code that builds a response model by hand, in a test
+double for example, has to pass them.
+
+### Added: the rest of contract 1.75
+
+- `tokenExchange(..., clientIp: null)`: the end user's address as your backend saw it, sent as
+  `axiam_client_ip` (§15.2 rule 11). It is a statement, not evidence.
+- `oauth2Clients()->revokeRegistrationToken()` ends an initial access token that was not used
+  (`ConflictError` for a used one), and `RegistrationTokenResponse::$revokedAt`.
+- `AccountLockReport::$previousStatus`. After an unlock, do not assume the account is `Active`.
+- `managesAccounts` on federation configurations and `allowedClientIds` and `singleUse` in the token
+  exchange block; a server up to 1.7.1 does not send them and they read as `false`, `[]`, `false`.
+- Vendored `CONTRACT.md`, `openapi.json` and `management-registry.json` are the final 1.75
+  (207 operations).
+
+### Added: `MyProviderLinks::$managed` (CONTRACT §38 rule 19, contract 1.75)
+
+- `true` when a provider manages the account's links; `false` when the server does not send it.
+- A `404` from a management or linking call now keeps the server's `message` and `reason_code`.
+
+### Changed: the webhook signature header is read as the contract says (CONTRACT §13.3, contract 1.75)
+
+- An element without `=` is a key with an empty value, so a bare `t` or `v2` counts; only spaces and
+  tabs are removed around keys and values. The 40 shared vectors pass.
+- The README deduplication example answers `503` for a delivery still in progress and `2xx` for a
+  done one.
+
+### Changed: only a confirmed logout is success (CONTRACT §9 rule 9, contract 1.75)
+
+- **Upgrade note:** `logout()` now throws when the refresh it needs is refused with `401` (before:
+  it returned), and for any answer of the logout other than `204`. The client is cleared either way.
+  After an exception, do not tell the person that they are signed out.
+- A refresh already running that fails, a `401` included, no longer ends the call: the logout is
+  sent once with the access token held.
+
+### Added: provider step-up, proof choice and link offers (contract 1.75, §38)
+
+Released operations are unchanged.
+
+- `startProviderLinkStepUp()`, `completeProviderLinkStepUp()` (`ProviderLinkStepUp`).
+- `LinkProof::password()` / `LinkProof::stepUpToken()`, with `startProviderLinkWithProof()` and
+  `unlinkProviderWithProof()`.
+- `getProviderLinkOffer()` (`ProviderLinkOffer`), `declineProviderLinkOffer()`,
+  `acceptProviderLinkOffer()`.
+- `AuthzError::getLinkOffer()` on a `409` of `ssoComplete()`, `ssoCompleteOauth2()` and
+  `ssoCompleteHandoff()`.
+- `AuthError` and `AuthzError` have `getErrorCode()`, `getReasonCode()` and `getServerMessage()`
+  for a refused REST call.
+- `MyProviderLinks::$stepUp` and `$firstPassword`, `LinkedProvider::$canStepUp`; all optional.
+
+### Fixed: a sign-in dropped the federation binding cookie
+
+- A sign-in replaced the whole cookie jar, the server's `axiam_fed_bind` cookie included. It is now
+  kept across a sign-in (`logout()` still drops it).
+
+### Fixed: only AXIAM's own `404` counts as removed in a manifest `apply`
+
+- `manifest()->apply()` took any `404` on an unassign for "already gone", a proxy's or an ingress's
+  error page included, and reported the removal as done while the assignment was still in place.
+  Only a JSON body whose `error` is `not_found` counts now; any other `404` fails the step.
+  `NotFoundError::getErrorCode()` returns that body member (`null` without one).
+- When an `Update`'s unassign found nothing and the assign then fails, the failure's message now
+  says that the previous assignment was already gone and the subject holds no such binding.
+- **Webhooks, after a `v1` result:** AXIAM's user-event bodies have no `event` member, so
+  `eventType` is `null` for them. Do not read `X-Axiam-Event` instead; upgrade the server first.
+  The README's deduplication example now claims the key atomically, and its manifest binding key is
+  `(subject, role, resource)`.
+
+### Fixed: a manifest `apply` treats a `404` on an unassign as removed
+
+- AXIAM 1.8.0 or later answers `404` when a role is unassigned on a scope the subject does not hold it on.
+  `manifest()->apply()` counts that as removed, for a `Remove` and for the first half of an
+  `Update`, and goes on; other errors are reported as before. A direct `roles()->unassignFrom*()`
+  call still throws `NotFoundError`.
+
+### Security: webhook signature v2 (CONTRACT §13, contract 1.75)
+
+- `AxiamWebhooks::verify()` takes `deliveryId` and `eventType` (the `X-Axiam-Delivery` and
+  `X-Axiam-Event` headers) and checks the `v2` signature, which covers both. With a `v2` present
+  and both given, a wrong `v2` is refused whatever `v1` says.
+- New parameter `requireV2` (off by default) and new `WebhookEvent::$signatureVersion`. A header
+  with only `v2` is accepted.
+- **Behaviour changes:** `deliveryId` is no longer the body's `id`; it is the signed header value
+  after `v2` and `null` after `v1`. After `v2`, `eventType` is the signed value. `t` must be digits
+  only, and a stale delivery is refused as stale before its signature is checked.
+- Deduplicate on webhook plus `deliveryId` from a `v2` result only, keep it at least 24 hours, mark
+  it done after the work succeeded.
+- Upgrade order: the server, then the SDK, pass the two headers, then switch `requireV2` on.
+
+### Fixed: the reactor's dispatch budget is measured in milliseconds
+
+- A reply made within `timeout_ms` could be dropped as `deadline_passed` when a new wall-clock
+  second started while the handler ran, and a late one sent when none did. The budget now runs from
+  receipt on a monotonic clock. An injected `clock` still drives freshness and timestamps, no
+  longer the budget.
+- `ReactorEvent::deadline` keeps its meaning, receipt plus `timeoutMs`; with the system clock it now
+  counts from the fraction of the second too.
+
+### Security: a password or a single-use proof is sent once
+
+- A request with `current_password` (and the federation callback) is no longer refreshed and sent
+  again after a `401`. A wrong current password was counted twice toward the lockout.
+
+### Security: writes are not redirected or re-sent
+
+- A request other than `GET` or `HEAD` follows no redirect. A `307`/`308` used to send a sign-in or
+  a write again, with its body, to whatever host it named.
+- On cURL such a request uses its own connection, so libcurl cannot re-send it when a reused
+  connection drops.
+- **Upgrade note:** a `3xx` answer to a write is now an error; `baseUrl` must name the server
+  itself. Writes open a new connection each (authorization checks still reuse).
+
+### Security: a sign-in that sets no session fails
+
+- A `200` sign-in without a usable `axiam_access` cookie raises `AuthError` and keeps the previous
+  session. It used to clear it and report success.
+- **Upgrade note:** a test double that answers a sign-in must set the `axiam_access` cookie.
+
+### Changed: `logout` sends only a session of this client's own
+
+- **Upgrade note:** for a device-certificate, client-credentials or device-grant token `logout`
+  now sends nothing and succeeds; it used to send the token. An application that relied on that
+  call ends the grant with `revoke()`.
+
+### Fixed: account reads are refreshed once
+
+- `mfaEnroll`, `resendOwnVerification`, `webauthnRegisterStart` and `listMyProviderLinks` refresh
+  and replay once on a `401`.
+
+### Fixed: a poll drops tokens that arrive after a session change
+
+- Also when the poll would not adopt them, and also for a tenant switch there and back.
+
+### Fixed: a public client can revoke a token
+
+- `revoke` no longer raises `AuthError` without an `oidcClientSecret`: it sends `client_id` alone,
+  which the server accepts for a public client. With a secret nothing changes. `introspect` still
+  requires one.
+
+### Security: a code exchange without an `id_token` is refused
+
+- `oidcExchange` raises `AuthError` with reason `id_token_missing` when the answer has no
+  `id_token`, and hands out none of its tokens. Before, it was accepted with nothing checked.
+
+### Changed: a gRPC call without an access token fails locally
+
+- The gRPC clients raise `AuthError` and send nothing when there is no access token, a client
+  certificate or not. The server refused such calls anyway.
+
+### Changed: a device or CIBA poll is abandoned on any session change
+
+- A login, adoption, logout, close or acting-tenant switch on the client abandons a waiting device
+  grant or CIBA poll with `AuthError`, also when the poll would not adopt its token. A sign-in that
+  fails does not.
+- **Upgrade note:** run a poll that must outlive sign-ins on its own `AxiamClient`.
+
+### Fixed: logout tries the held access token when the running refresh fails
+
+- If the refresh that `logout` waits for fails with a `5xx` or no answer, the logout is still sent
+  once with the access token held. It succeeds if the server accepts it; otherwise the refresh
+  failure is reported as before.
+
+### Fixed: a late 401 no longer refreshes a second time
+
+- A `401` (or gRPC `UNAUTHENTICATED`) for a token that has since been replaced is replayed once
+  without another refresh.
+
+### Fixed: a sign-in that fails no longer disturbs the session
+
+- A refresh in flight when a sign-in starts is still committed if that sign-in fails or is answered
+  with a challenge. Before, the rotated refresh token was thrown away and the next refresh ended the
+  session. A call that needs a refresh while a sign-in runs is no longer refused.
+
+### Security: adopting a bearer credential ends the previous session on this client
+
+- **`adoptAsCredential: true`** (client credentials, device grant, native sign-in) now drops the
+  previous session's cookies, CSRF token and remembered identifiers. Before, the cookies were
+  sent beside the adopted token and the server used them, so calls ran as the earlier user (#112).
+- **Upgrade note:** after adopting, the client is only the adopted identity. To keep a user
+  session and use a second credential, use a second `AxiamClient`.
+
+### Fixed: auto-paging skipped rows with a limit above 200
+
+- **`ManagementTransport::walk` and `Page::nextRequest()`** continue after the rows received.
+  They stepped by the requested `limit`, but the server puts at most 200 rows on a page.
+  `PageRequest::next()` only sees the request and is unchanged: use it with limits up to 200.
+- A walk over a list that ignores the offset (`organizations.list`) now ends.
+
+### Fixed: a manifest plan read only the first 200 of each kind
+
+- **`plan` and `apply` read every page** of every list they look up, however small the pages the
+  server sends, so an object beyond the first is no longer planned as a create and an ambiguity
+  is seen. A failing page, or one that repeats what was read, fails the plan.
+
+### Fixed: a manifest matched resources by name alone (CONTRACT.md §27.6 rule 2)
+
+- **A resource is matched by its name AND its parent**, so an update or a role binding no longer
+  reaches a resource of the same name under another parent. The child of a parent that does not
+  exist yet is a create. `plan` and `apply` refuse when the server holds two resources of one name
+  under the declared parent, and two specs of one name under one parent are refused before any
+  request. `BindingChange` gains `resourceKey`.
+
+#### Upgrade note
+
+- A resource declared without a parent is a root. If the server holds that name only under a
+  parent, the plan now shows a create: declare the parent to match it.
+
+### Fixed: guard and token checks
+
+- **A guard with `resourceMetadataUrl` and several distinct audiences refuses to start.**
+- **A logout token or security event token with a future `nbf` is refused** (beyond the clock
+  skew, at most 60 s, and 300 s respectively).
+
+### Fixed: replay stores
+
+- **AMQP and reactor nonces and DPoP `jti`s are kept one second longer**, so none is forgotten
+  in the last second its message is still accepted. A caller's `JtiStore` is handed the later
+  time.
+
+### Fixed: sessions (CONTRACT.md §9 rules 8 and 9)
+
+- **A refresh that a login, logout or `close()` overtakes is discarded.** Its cookies and CSRF
+  token are not stored and its callers get `AuthError`. This needs a program that keeps a promise
+  pending, or a runtime that yields inside Guzzle; a plain synchronous script cannot hit it.
+- **A request is not refreshed for, or repeated, under another session** (REST 401, §16 retries
+  and gRPC), and a REST request is not repeated after the acting tenant was switched.
+- **`logout()` and `close()` empty the client's cookies, CSRF token and adopted credential**,
+  whatever the server answers; an authenticated call afterwards is `AuthError` without a
+  request.
+
+### Fixed: sessions, second pass (CONTRACT.md §9, §16, §17, §18)
+
+For a client that is shared by Fibers, coroutines, pending promises or requests of a
+long-running server. A plain synchronous script sees only the `logout()` and timeout entries.
+
+- **A late answer writes nothing.** A response's cookies and CSRF token are stored only while
+  the session it was sent under is still the current one, and an `/oauth2/*` answer stores none.
+- **A sign-in takes effect in one step**, and only with a usable answer: a refused, challenged or
+  undecodable one leaves no cookie behind. One that a `logout()`, `close()` or a later sign-in
+  overtook throws `AuthError`.
+- **`logout()` clears the client before it sends.** With an expired access token it refreshes once,
+  with credentials only that logout sees, then logs out; a refresh already on the wire is waited
+  for, not repeated. `mfaEnroll()` and `mfaConfirm()` fail without a request afterwards.
+- **One refresh is shared by Fibers too.** A second caller waited for nothing and failed at once;
+  a caller that is cancelled while sending no longer leaves the refresh slot occupied.
+- **Login, refresh and logout requests end after 30 seconds**, body included.
+- **A decision asked before a session change is not memoized**, and every successful refresh
+  clears the memo.
+- **`plan()`, `apply()` and `ManagementTransport::walk()` stop** before their next request once
+  the session or the acting tenant has changed.
+- **`deviceLogin()`, `devicePoll()`, `cibaPoll()` and `cibaAwait()` stop polling after a
+  `logout()` or `close()`**; `deviceLogin()` with `adoptAsCredential` also after another sign-in.
+
+### Added
+
+- A manifest may give one role to one group or service account on several scopes. `plan()`
+  reports each assignment (`BindingChange`); new ones are made before old ones are removed and
+  carry the `tenant_scope` the existing ones share.
+
+- Post-quantum key exchange: where libcurl runs on OpenSSL 3.5 or later, the REST transport also
+  offers `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`, after `X25519MLKEM768`, and keeps OpenSSL's
+  other default classical groups. `postQuantumKexAvailable()` still reports on `X25519MLKEM768`
+  only. There is no `preferStrongestKex` setting: the AMQP transport (PHP streams) cannot order
+  groups.
+
+### Upgrade notes
+
+- `logout()` without a usable access token now sends one `POST /api/v1/auth/refresh` before the
+  logout. A test double that counts requests sees it.
+
+
+- A manifest with two roles, groups or service accounts of one `name` under different keys,
+  or one that binds a role on two resource keys of one name, is refused before any request.
+
+- A client whose `tenant` is a UUID uses it as the `tenant_id` of `/oauth2/*` calls when no
+  `oidcTenantId` is set (the code exchange after "Login with AXIAM" failed without it).
+
+- **The gate and the voter refuse a question about another user.** `Gate::forUser($bob)`,
+  `$bob->can('axiam', ...)` and Symfony's `isGrantedForUser($bob, ...)` are refused without a
+  call; they answered with the signed-in user's decision. The application's own Laravel or
+  Symfony user still gets answers. A hand-built `AxiamVoter` in an application with its own
+  Symfony login needs `$tokens: '@security.token_storage'` (`AxiamBundle` supplies it to a
+  declared one), or every check for that login is denied.
+
+- **`AxiamGate` (`can:axiam`) and `AxiamVoter` now check the signed-in user.** They asked whether
+  the application's own account may act, so a user without the permission passed when that account
+  had it; that access is now refused, as is a request with no signed-in user. **Give the
+  application's account a role granting `authz:check_as`**, or every check fails. A gate built by
+  hand needs its identity closure, a voter the `RequestStack` (the Laravel provider and
+  `AxiamBundle` supply both).
+- **A guard must now be told which audience it accepts.** `AxiamMiddleware`, `AxiamAuthSubscriber`
+  and `verifyLocally()` / `verifyWithProofs()` / `verifyLocallyOrFallback()` refuse with a
+  `ValidationError` unless the client has `expectedAudience` (usually `'axiam:user'` for signed-in
+  users, `'axiam:m2m'` for services; a list is allowed) or `acceptAnyTenantAudience: true`, and
+  never both. With Laravel: `axiam.expected_audience` / `AXIAM_EXPECTED_AUDIENCE`, or
+  `axiam.accept_any_tenant_audience` / `AXIAM_ACCEPT_ANY_TENANT_AUDIENCE`. Under PHP-FPM a guard
+  is built per request, so a missing setting answers 500 to every guarded request; search the log
+  for `AXIAM guard configuration error`.
+- **UMA permission tokens (RPT) are refused.** A token with a `permissions` claim gets 401. A
+  resource server that takes them sets `acceptPermissionTokens: true`
+  (`axiam.accept_permission_tokens` / `AXIAM_ACCEPT_PERMISSION_TOKENS`).
+- **A security event token has a maximum age.** `verifySet()` and `poll()` refuse an `iat` older
+  than the replay window (seven days by default) or more than 300 seconds ahead, so a receiver
+  needs a synchronized clock. A `ReplayStore` is now asked to keep a `jti` for the window plus
+  600 seconds. The in-memory store forgets on restart and is not shared: use a persistent, shared
+  store if you act on `session-revoked` or `credential-change`.
+- **Empty keys are refused.** An empty AMQP signing key throws `InvalidArgumentException` from the
+  `Consumer` constructor, `Hmac` and `ReactorProtocol::sign`/`verify`; an empty webhook secret
+  makes `AxiamWebhooks::verify()` throw `WebhookVerificationException`.
+- **`apply()` now removes role assignments a manifest does not list.** For a group or service
+  account and a role its `roles` name, the listed scopes are the complete list: an assignment of
+  that role on another scope, one made by hand included, is unassigned. Run `plan()` first. A role
+  the `roles` do not name is untouched.
+- **Moving a role with a manifest needs AXIAM 1.8.0 or later**, as does a
+  second scope for one role. An older server answers `409`, `apply()` stops and the subject keeps
+  the role where it was.
+- `ChangeAction` has a new case, `Remove`: add it to any `match` without a `default`. A plan now
+  lists each role binding as its own entry (`PlannedChange::$binding`) instead of turning the
+  group or service account into an `Update` with a `roles` member.
+
+### Security
+
+- Fractional time claims (RFC 7519) are accepted on logout tokens and in a permission
+  token's entries, and rounded so that a token never lives longer (`exp` down, `nbf` and `iat`
+  up). A claim present as `null` is refused.
+
+- An ID token without a non-empty string `sub` is refused (`invalid_signature`), and the
+  token set with it. A logout token whose `sub` or `sid` is present but empty or not a string
+  is refused.
+
+- The Symfony voter now answers in `access_control` rules. `AxiamAuthSubscriber` records the
+  signed-in user before the firewall (priority 9) and still refuses after it, so the
+  application's own login and logout are not affected. It answered every such rule with a
+  denial.
+
+- The AMQP `Consumer` no longer releases a nonce when only the acknowledgement fails, so the
+  redelivery of a handled message is discarded instead of handled again.
+
+- `AxiamGate` and `AxiamVoter` authorize the request's signed-in user, not the application's own
+  account. `require_access` refuses an identity with no user id.
+
+- Guards no longer accept a token of any audience by default, nor a UMA permission token as a
+  sign-in. With the opt-in, `require_access`, `AxiamGate` and `AxiamVoter` stay within the listed
+  permissions, `require_role` and `require_scope` answer 403, and `axiam_user` carries the
+  unexpired `permissions`. A client that opts in and builds `AxiamGate` or `AxiamVoter` itself
+  passes the identity closure or the `RequestStack`.
+- A signed `exp`, `nbf` or `iat` below 0 or after the year 9999 is refused on access, ID, logout,
+  security event and DPoP proof tokens. Some such values were accepted: a huge `exp` never
+  expired, and a logout token ignored a huge `nbf`.
+- An empty AMQP key or webhook secret verified anything signed with an empty key.
+- `verifyLocally()` and `JwksVerifier::verify()` refuse a token whose `sub` is not a non-empty
+  string. Only the framework guards did.
+- A captured security event token can no longer be replayed after the replay window ended.
+- JWKS keys: the accepted algorithms are fixed by the SDK (`EdDSA`, Ed25519 only). A key whose
+  `alg` says anything else, `""` and `null` included, now verifies no security event token either.
+
+### Fixed
+
+- `can:axiam` runs for a request authenticated by `axiam.auth` alone (Laravel skipped the ability
+  for want of a Laravel user). Its values are route parameter names or quoted literals.
+
+- Examples: the UMA resource server now serves requests and its client can reach it; the REST,
+  gRPC and framework examples sign in as a service account; `par_login.php` read the ID token's
+  subject wrongly.
+
+- OPAQUE: reading the library's error message no longer raises a `TypeError`. A wrong password
+  now raises `AuthError`, so the password fallback of an `optional` tenant runs.
+- OPAQUE: a password containing a NUL byte is now refused with `NetworkError` before the native
+  library is called. It was silently truncated at the NUL.
+- AMQP consumer: when a handler error requeues a delivery, its nonce is released, so the
+  redelivery reaches the handler. It was discarded as a replay and the event was lost. A handler
+  that keeps failing is now retried until the message leaves the freshness window; throw
+  `AmqpDropMessage` to drop it at once.
+- The REST group list no longer drops P-521, X448 and the finite-field groups: a server that
+  accepts only P-521 could not be reached on OpenSSL 3.5 or later.
+- A JWKS key without an `alg` member now verifies access, ID and logout tokens when it is an
+  Ed25519 key. It was skipped.
+
 ## [1.7.1] - 2026-12-22
 
 ### Changed

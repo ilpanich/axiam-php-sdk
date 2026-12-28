@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Reactor;
 
+use Axiam\Sdk\Amqp\Hmac;
 use Axiam\Sdk\Amqp\ReplayGuard;
 
 /**
@@ -90,15 +91,18 @@ final class ReactorProtocol
      */
     public static function sign(string $signingKey, string $canonical): string
     {
+        Hmac::requireKey($signingKey);
+
         return hash_hmac('sha256', $canonical, $signingKey);
     }
 
     /**
      * Constant-time verification of a hex-encoded MAC. Never throws: a non-hex or
-     * wrong-length signature verifies as false.
+     * wrong-length signature verifies as false. An empty key is refused.
      */
     public static function verify(string $signingKey, string $canonical, string $signatureHex): bool
     {
+        Hmac::requireKey($signingKey);
         $expected = @hex2bin($signatureHex);
         if ($expected === false) {
             return false;

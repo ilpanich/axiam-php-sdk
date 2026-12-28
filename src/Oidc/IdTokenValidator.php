@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Oidc;
 
+use Axiam\Sdk\Auth\NumericDate;
 use Axiam\Sdk\Core\AuthError;
 
 /**
@@ -44,6 +45,9 @@ final class IdTokenValidator
     public const REASON_TOKEN_EXPIRED = 'token_expired';
     public const REASON_NONCE_MISMATCH = 'nonce_mismatch';
 
+    /** A code exchange that asked for `openid` was answered without an `id_token`. */
+    public const REASON_ID_TOKEN_MISSING = 'id_token_missing';
+
     private function __construct()
     {
         // Static-only utility class.
@@ -74,7 +78,7 @@ final class IdTokenValidator
     }
 
     /**
-     * §12.4 rules 3–6 — issuer, audience, time and nonce checks over an
+     * §12.4 rules 3–6 and 8 — issuer, audience, time, nonce and subject checks over an
      * already-signature-verified claim set. Returns the claims unchanged on success;
      * throws the matching {@see AuthError} reason code on the first failure.
      *
@@ -123,11 +127,16 @@ final class IdTokenValidator
         // honored when present; all within $skew seconds. `exp` is treated as REQUIRED:
         // a token with no expiry could never satisfy "exp must be in the future", so its
         // absence is an expiry failure rather than a free pass.
+        if (!NumericDate::allInRange($claims)) {
+            throw self::failure(self::REASON_TOKEN_EXPIRED, 'a time claim is outside the valid range');
+        }
+
         $exp = $claims['exp'] ?? null;
         if (!is_int($exp) && !is_float($exp)) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'exp claim is missing or not a number');
         }
-        if ($exp + $skew <= $now) {
+        // A fraction is rounded so that the token never lives longer: exp down, iat and nbf up.
+        if (floor($exp) + $skew <= $now) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'exp is in the past');
         }
 
@@ -135,12 +144,12 @@ final class IdTokenValidator
         if (!is_int($iat) && !is_float($iat)) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'iat claim is missing or not a number');
         }
-        if ($iat - $skew > $now) {
+        if (ceil($iat) - $skew > $now) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'iat is in the future');
         }
 
         $nbf = $claims['nbf'] ?? null;
-        if ((is_int($nbf) || is_float($nbf)) && $nbf - $skew > $now) {
+        if ((is_int($nbf) || is_float($nbf)) && ceil($nbf) - $skew > $now) {
             throw self::failure(self::REASON_TOKEN_EXPIRED, 'nbf is in the future');
         }
 
@@ -151,6 +160,12 @@ final class IdTokenValidator
             if (!is_string($claimedNonce) || !self::constantTimeEquals($claimedNonce, $nonce)) {
                 throw self::failure(self::REASON_NONCE_MISMATCH, 'nonce claim is absent or does not match the request nonce');
             }
+        }
+
+        // Rule 8 — the subject, or an application keyed on it would merge users.
+        $sub = $claims['sub'] ?? null;
+        if (!is_string($sub) || $sub === '') {
+            throw self::failure(self::REASON_INVALID_SIGNATURE, 'sub claim is absent or not a non-empty string');
         }
 
         return $claims;

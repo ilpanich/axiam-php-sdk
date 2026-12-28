@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Symfony;
 
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\HttpKernel\Bundle\Bundle;
+
 // D-01: guarded exactly like the Laravel `AxiamServiceProvider`'s `class_exists` wrapper
 // (defense-in-depth) — PSR-4 autoloading is already lazy, so this file is only ever
 // `require`d when a real Symfony application's own `config/bundles.php` explicitly
@@ -13,19 +16,19 @@ namespace Axiam\Sdk\Symfony;
 // scope this phase, Pitfall 5) — this bundle MUST be manually listed in
 // `config/bundles.php`, and `AxiamAuthSubscriber`/`AxiamVoter` MUST be manually tagged in
 // the consuming app's own `config/services.yaml` (see `examples/symfony_app/`).
-if (class_exists(\Symfony\Component\HttpKernel\Bundle\Bundle::class)) {
+if (class_exists(Bundle::class)) {
     /**
-     * The Symfony bundle bootstrap. This class intentionally carries no container
-     * extension of its own — `AxiamAuthSubscriber` (`kernel.event_subscriber`),
-     * `AxiamVoter` (`security.voter`), and `AxiamAccessAttributeListener`
-     * (`kernel.event_subscriber`, CONTRACT.md §11 declarative authorization helpers)
-     * are all wired via the consuming application's OWN `config/services.yaml` (manual
-     * registration, Pitfall 5), exactly like the `config/bundles.php` entry that
-     * registers this bundle itself. Registering this class is what tells Symfony's
-     * kernel the AXIAM SDK bundle is present; it performs no additional auto-wiring
-     * beyond that on its own.
+     * The Symfony bundle bootstrap. It has no container extension: the services are declared in
+     * the application's own `config/services.yaml` (Pitfall 5). The one thing it does is give a
+     * declared {@see AxiamVoter} the `request_stack`, where the voter reads the signed-in user,
+     * and `security.token_storage` when the application has SecurityBundle.
      */
-    final class AxiamBundle extends \Symfony\Component\HttpKernel\Bundle\Bundle
+    final class AxiamBundle extends Bundle
     {
+        /** Adds {@see VoterArgumentsPass}. */
+        public function build(ContainerBuilder $container): void
+        {
+            $container->addCompilerPass(new VoterArgumentsPass());
+        }
     }
 }

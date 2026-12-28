@@ -18,7 +18,8 @@ final class ImportCaCertificateRequest implements \JsonSerializable
 {
     /**
      * Constructs a ImportCaCertificateRequest.
-     * @param string $publicCertPem PEM-encoded CA certificate.
+     * @param string $publicCertPem PEM-encoded CA certificate: exactly one. A second PEM block
+     *     is refused, and AXIAM stores the certificate alone, without any text around it.
      * @param \Axiam\Sdk\Core\Sensitive|null $privateKeyPem PEM-encoded private key, if AXIAM
      *     is to take custody of it. Omit it to register the certificate as a trust anchor only.
      *     Write-only: it goes to the configured custodian on the way in and no endpoint returns

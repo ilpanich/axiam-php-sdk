@@ -55,7 +55,7 @@ final class ManagementCoreTest extends ManagementTestCase
         self::assertSame(400, $page->total);
         self::assertFalse($page->isEmpty());
         self::assertSame(['a', 'b'], iterator_to_array($page));
-        self::assertSame(50, $page->nextRequest()->offset);
+        self::assertSame(2, $page->nextRequest()->offset);
     }
 
     /** An empty page is what ends an auto-paging walk. */

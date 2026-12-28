@@ -62,10 +62,10 @@ final class CsrfCaptureAfterLoginTest extends TestCase
      */
     private function loginResponseWithCsrf(string $csrfToken, ?string $accessToken = null): Response
     {
-        $headers = ['X-CSRF-Token' => $csrfToken];
-        if ($accessToken !== null) {
-            $headers['Set-Cookie'] = 'axiam_access=' . $accessToken . '; Path=/';
-        }
+        $headers = [
+            'X-CSRF-Token' => $csrfToken,
+            'Set-Cookie' => 'axiam_access=' . ($accessToken ?? 'server-token') . '; Path=/',
+        ];
 
         return new Response(200, $headers, (string) json_encode(['user' => ['id' => 'user-1']]));
     }

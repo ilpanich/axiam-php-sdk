@@ -29,7 +29,7 @@ final class InMemoryReplayStore implements ReplayStore
         if (isset($this->seen[$jti])) {
             return false;
         }
-        $this->seen[$jti] = $now + $windowSeconds;
+        $this->seen[$jti] = $now + min($windowSeconds, PHP_INT_MAX - $now);
 
         return true;
     }

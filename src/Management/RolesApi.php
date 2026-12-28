@@ -176,6 +176,8 @@ final class RolesApi extends ManagementSupport
         string $roleId,
         AssignRoleToUserRequest $body,
     ): void {
+        ManagementChecks::tenantScopeNotEmptyForUser($body);
+
         $this->transport->send(
             'roles.assign_to_user',
             'POST',
@@ -253,6 +255,8 @@ final class RolesApi extends ManagementSupport
         string $roleId,
         AssignRoleToGroupRequest $body,
     ): void {
+        ManagementChecks::tenantScopeNotEmptyForGroup($body);
+
         $this->transport->send(
             'roles.assign_to_group',
             'POST',
@@ -405,6 +409,8 @@ final class RolesApi extends ManagementSupport
         string $roleId,
         AssignRoleToServiceAccountRequest $body,
     ): void {
+        ManagementChecks::tenantScopeNotEmptyForServiceAccount($body);
+
         $this->transport->send(
             'roles.assign_to_service_account',
             'POST',

@@ -27,7 +27,7 @@ final class OidcAuthorizeRequest implements \JsonSerializable
      * @param string|null $state Accepted for compatibility and **ignored** (U-bundle review
      *     L4): the server generates the `state`, writes it into the authorization URL and returns
      *     it in the response. A caller-chosen value would let whoever chose it plant a link
-     *     attempt another session completes. (optional)
+     *     attempt another session completes. **Deprecated**: do not send it. (optional)
      */
     public function __construct(
         public readonly string $configId,

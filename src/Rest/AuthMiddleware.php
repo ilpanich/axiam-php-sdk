@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Rest;
 
+use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Session;
+use GuzzleHttp\Promise\Create;
 use Psr\Http\Message\RequestInterface;
 
 /**
@@ -116,6 +118,16 @@ final class AuthMiddleware
             // session either (C164-24). Federation routes (`/api/v1/auth/federation/...`) match neither.
             $path = $request->getUri()->getPath();
             $isOAuth2Path = str_starts_with($path, $oauth2Prefix) || str_starts_with($path, '/oauth2/');
+
+            // §9 rule 8: after a logout an authenticated call fails without being sent.
+            if (
+                !$noSessionCredentials
+                && str_contains($path, '/api/v1/')
+                && !str_contains($path, '/api/v1/auth/')
+                && $this->session->isSignedOut()
+            ) {
+                return Create::rejectionFor(new AuthError('logged out: sign in again before this call'));
+            }
 
             $override = $options[self::CREDENTIAL_OVERRIDE_OPTION] ?? null;
             $accessToken = match (true) {

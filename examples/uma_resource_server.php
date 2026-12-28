@@ -18,18 +18,20 @@ declare(strict_types=1);
  *      minted it, so a user token cannot stand in.
  *   2. Register the resource this service guards. The returned id IS the AXIAM resource
  *      id — there is no parallel resource store to keep in sync.
- *   3. Build the {@see \Axiam\Sdk\AccessEnforcer} with a {@see \Axiam\Sdk\UmaChallenger},
- *      so a `#[RequireAccess]` denial carries `WWW-Authenticate: UMA` with a fresh
- *      ticket. Because both framework bridges delegate to that one enforcer, this covers
- *      Laravel and Symfony alike — see examples/laravel_app/routes.php and
- *      examples/symfony_app/services.yaml for how each wires the enforcer it builds.
+ *   3. Guard `GET /invoices/{id}`: the §10 guard, **opted in to permission tokens**
+ *      (`acceptPermissionTokens`, off by default), then an
+ *      {@see \Axiam\Sdk\AccessEnforcer} with a {@see \Axiam\Sdk\UmaChallenger}, so a
+ *      denial carries `WWW-Authenticate: UMA` with a fresh ticket.
  *
  * Its counterpart is examples/uma_client.php, which consumes that header.
  *
- * Run: php examples/uma_resource_server.php
- * (requires a reachable AXIAM server at AXIAM_BASE_URL and a confidential client — the
- * PAT is a client-credentials grant. A failure here is expected in a sandbox with no
- * live server: this example is illustrative, not a smoke test.)
+ * Run:  php examples/uma_resource_server.php          (registers, prints the id)
+ *       AXIAM_INVOICE_ID=<id> php -S 127.0.0.1:8081 examples/uma_resource_server.php
+ *
+ * Needs, in the environment: AXIAM_BASE_URL, AXIAM_TENANT_ID (the UUID);
+ * AXIAM_OIDC_CLIENT_ID / _SECRET, the confidential client that holds `uma_protection`;
+ * AXIAM_SA_CLIENT_ID / _SECRET, a **service account** whose role grants `authz:check_as`
+ * (the route asks for decisions about its caller, and the client's PAT cannot).
  */
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -37,8 +39,11 @@ require __DIR__ . '/../vendor/autoload.php';
 use Axiam\Sdk\AccessEnforcer;
 use Axiam\Sdk\Attributes\RequireAccess;
 use Axiam\Sdk\AxiamClient;
+use Axiam\Sdk\Laravel\AxiamMiddleware;
 use Axiam\Sdk\Oidc\OidcClient;
 use Axiam\Sdk\UmaChallenger;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 
 function envOr(string $key, string $fallback): string
 {
@@ -47,77 +52,74 @@ function envOr(string $key, string $fallback): string
     return $value === false ? $fallback : $value;
 }
 
+$baseUrl = envOr('AXIAM_BASE_URL', 'https://localhost:8443');
+// The UUID, not the slug: a guard compares it with the token's `tenant_id` claim.
+$tenantId = envOr('AXIAM_TENANT_ID', '00000000-0000-0000-0000-000000000000');
+$customCa = getenv('AXIAM_CUSTOM_CA') ?: null;
+
+// Verifies callers and speaks the Protection API. A guard states the audience it accepts
+// (`axiam:user` for people) and, here only, that it takes permission tokens.
 $client = new AxiamClient(
-    baseUrl: envOr('AXIAM_BASE_URL', 'https://localhost:8443'),
-    tenant: envOr('AXIAM_TENANT', 'acme'),
+    baseUrl: $baseUrl,
+    tenant: $tenantId,
+    customCa: $customCa,
     oidcClientId: envOr('AXIAM_OIDC_CLIENT_ID', 'invoices-resource-server'),
     oidcClientSecret: envOr('AXIAM_OIDC_CLIENT_SECRET', 'resource-server-secret'),
-    oidcTenantId: envOr('AXIAM_TENANT_ID', '00000000-0000-0000-0000-000000000000'),
+    oidcTenantId: $tenantId,
+    expectedAudience: 'axiam:user',
+    acceptPermissionTokens: true,
 );
 
-// ---- 1. The PAT ----
-//
-// §20.2 rule 1: a client-credentials token carrying `uma_protection`. Not a user token,
-// and not this client's ambient session — the SDK will not substitute either, and the
-// Protection API would refuse them anyway.
-$session = $client->loginClientCredentials(scope: OidcClient::UMA_PROTECTION_SCOPE);
-$pat = $session->accessToken;
+// §20.2 rule 1: the PAT. Not a user token.
+$pat = $client->loginClientCredentials(scope: OidcClient::UMA_PROTECTION_SCOPE)->accessToken;
 
-// ---- 2. Registration ----
-//
-// Registering the same name twice creates two resources, so a real service registers
-// once at provisioning time and stores the id, or reconciles by listing. Inline here
-// because it is the step that shows the returned id is the AXIAM resource id.
-$registered = $client->umaRegisterResource(
-    $pat,
-    'invoice-7',
-    'invoice',
-    // The declared scopes are the allow-list the permission endpoint validates a ticket
-    // request against. A resource registered with none can never appear in a ticket.
-    ['invoices:read', 'invoices:approve'],
-);
-
-// ---- 3. The challenger ----
-//
-// `asUri` names where the caller should redeem the ticket. Read it from the discovery
-// document rather than assembling it by hand — a deployment is free to move its
-// endpoints, which is why §12.3 rule 6 forbids hardcoding them.
-$configuration = $client->oidcDiscover();
-$challenger = new UmaChallenger('invoices', $configuration->issuer, $pat, $client);
-
-// The load-bearing third argument. Without it this is an ordinary §11 enforcer and a
-// denial is a bare 403; with it, the denial carries a ticket and the caller can act on
-// it. In a framework app this is the enforcer the service container hands to
-// AxiamAccessMiddleware (Laravel) or AxiamAccessAttributeListener (Symfony).
-$enforcer = new AccessEnforcer($client, null, $challenger);
-
-printf("registered invoice-7 as %s\n", (string) $registered->id);
-
-// What a guarded route does, without a framework in the way: the enforcer returns null
-// on an allow, or the response to send on a refusal — and on a resource denial that
-// response now carries the challenge.
-$identity = [
-    'user_id' => envOr('AXIAM_USER_ID', '11111111-1111-1111-1111-111111111111'),
-    'tenant_id' => envOr('AXIAM_TENANT', 'acme'),
-    'roles' => [],
-];
-$refusal = $enforcer->enforceAccess(
-    $identity,
-    new RequireAccess(action: 'invoices:read', resourceParam: 'id'),
-    ['id' => (string) $registered->id],
-);
-
-if ($refusal === null) {
-    // Reached only when the engine allowed it — including honouring any deny rule, which
-    // UMA does not bypass: the ticket minted on a refusal asks for the same action this
-    // check just evaluated, so the same grants and denies apply to whatever RPT comes
-    // back.
-    echo "allowed: the caller may read invoice-7\n";
+if (PHP_SAPI !== 'cli-server') {
+    // Registering the same name twice creates two resources, so this runs once. The
+    // declared scopes are the allow-list a ticket request is validated against.
+    $registered = $client->umaRegisterResource($pat, 'invoice-7', 'invoice', ['invoices:read', 'invoices:approve']);
+    printf("registered invoice-7 as %s\n", (string) $registered->id);
+    printf("now: AXIAM_INVOICE_ID=%s php -S 127.0.0.1:8081 %s\n", (string) $registered->id, __FILE__);
 
     return;
 }
 
-printf("refused with %d\n", $refusal->getStatusCode());
-// The header itself is NOT echoed: it carries a live ticket (§20.6), and a credential in
-// a log line is a credential in a log line, 60-second life or not.
-printf("challenge present: %s\n", $refusal->headers->has('WWW-Authenticate') ? 'yes' : 'no');
+// ---- One request (php -S) ----
+//
+// Signed in per request, so the token is never stale, and a failed sign-in ends the
+// request before anything is allowed. A long-running server signs in once and again
+// before the token expires (this grant has no refresh token).
+$decisions = new AxiamClient(
+    baseUrl: $baseUrl,
+    tenant: $tenantId,
+    customCa: $customCa,
+    oidcClientId: envOr('AXIAM_SA_CLIENT_ID', 'invoices-service-account'),
+    oidcClientSecret: envOr('AXIAM_SA_CLIENT_SECRET', 'service-account-secret'),
+    oidcTenantId: $tenantId,
+);
+$decisions->loginClientCredentials(adoptAsCredential: true);
+
+// `asUri` names where the caller redeems the ticket: read it from discovery (§12.3 rule 6).
+$challenger = new UmaChallenger('invoices', $client->oidcDiscover()->issuer, $pat, $client);
+
+// Without the third argument this is an ordinary §11 enforcer and a denial is a bare 403.
+$enforcer = new AccessEnforcer($decisions, null, $challenger);
+
+$request = Request::createFromGlobals();
+$invoiceId = envOr('AXIAM_INVOICE_ID', '');
+if ($request->getPathInfo() !== '/invoices/' . $invoiceId) {
+    (new JsonResponse(['error' => 'not_found'], 404))->send();
+
+    return;
+}
+
+// §10 then §11. For a permission token the enforcer allows only what the token lists, and
+// still asks the server, so a deny rule holds.
+$guard = new AxiamMiddleware($client, $tenantId);
+$response = $guard->handle($request, static function (Request $request) use ($enforcer, $invoiceId): mixed {
+    return $enforcer->enforceAccess(
+        $request->attributes->get('axiam_user'),
+        new RequireAccess(action: 'invoices:read', resourceParam: 'id'),
+        ['id' => $invoiceId],
+    ) ?? new JsonResponse(['id' => $invoiceId, 'total' => '42.00', 'currency' => 'EUR']);
+});
+$response->send();

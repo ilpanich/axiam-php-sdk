@@ -6,7 +6,9 @@ namespace Axiam\Sdk\Oidc;
 
 use Axiam\Sdk\Auth\JwksVerifier;
 use Axiam\Sdk\Auth\RefreshGuard;
+use Axiam\Sdk\Auth\SignIn;
 use Axiam\Sdk\Core\AuthError;
+use Axiam\Sdk\Core\AuthzError;
 use Axiam\Sdk\Core\ErrorMapper;
 use Axiam\Sdk\Core\NetworkError;
 use Axiam\Sdk\Core\OAuthProtocolError;
@@ -571,7 +573,18 @@ final class OidcClient
 
         $wire = $this->postToken($configuration, $form, $tenantId);
 
-        return $this->toTokenSet($wire, $configuration, $nonce);
+        $tokens = $this->toTokenSet($wire, $configuration, $nonce);
+
+        // This grant asked for `openid` and expects a nonce: without an `id_token` none of
+        // §12.4 can be checked, so the whole answer is refused.
+        if ($tokens->idToken === null) {
+            throw new AuthError(
+                'id_token validation failed (id_token_missing): the token response carries no id_token',
+                reason: IdTokenValidator::REASON_ID_TOKEN_MISSING,
+            );
+        }
+
+        return $tokens;
     }
 
     // -------------------------------------------------------------------------
@@ -701,13 +714,12 @@ final class OidcClient
             $form['scope'] = $scope;
         }
 
+        // §9 rule 10: a credential asked for before a logout or close is not adopted after it.
+        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
         $wire = $this->postToken($configuration, $form, $tenantId);
         // No nonce: rule 6 does not apply to this grant (§12.4 rule 6).
         $tokenSet = $this->toTokenSet($wire, $configuration, null);
-
-        if ($adoptAsCredential) {
-            $this->adoptCredential($tokenSet->accessToken);
-        }
+        $signIn?->adoptBearer($tokenSet->accessToken);
 
         return $tokenSet;
     }
@@ -822,12 +834,10 @@ final class OidcClient
 
         // One attempt. postToken() is not wrapped in any retry (§37.2 rule 10, §16.2), and no
         // error built from the response embeds the request (rule 12).
+        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
         $wire = $this->postToken($configuration, $form, $resolvedTenantId);
         $tokenSet = $this->toTokenSet($wire, $configuration, $rawNonce);
-
-        if ($adoptAsCredential) {
-            $this->adoptCredential($tokenSet->accessToken);
-        }
+        $signIn?->adoptBearer($tokenSet->accessToken, namesSession: true);
 
         return $tokenSet;
     }
@@ -1053,7 +1063,10 @@ final class OidcClient
         ?OidcConfiguration $configuration,
         ?callable $remaining,
         ?callable $retrySleep = null,
+        ?\Closure $assertWanted = null,
     ): OidcTokenSet {
+        $startedUnder = $this->session->requestGeneration();
+        $assertWanted ??= fn () => $this->session->assertSameRequestGeneration($startedUnder);
         $clientId = $this->requireClientId('devicePoll');
         $configuration ??= $this->oidcDiscover();
 
@@ -1101,7 +1114,10 @@ final class OidcClient
             'device_poll',
             $this->retryEnabled,
             $this->telemetry ?? new TelemetryDispatcher(null),
-            function (int $n) use ($url, $form, $attempt, $remaining): ResponseInterface {
+            function (int $n) use ($url, $form, $attempt, $remaining, $assertWanted): ResponseInterface {
+                if ($n > 1) {
+                    $assertWanted();
+                }
                 $previous = $attempt['last'];
                 if ($n > 1 && $previous instanceof NetworkError && $remaining !== null && $remaining() <= 0.0) {
                     // The wait ran past the deadline after all: send nothing, surface the failure.
@@ -1121,7 +1137,11 @@ final class OidcClient
         $wire = self::decodeJsonObject($response, 'token request: response body is not a JSON object');
 
         // No nonce: the device grant has no authorization request to carry one.
-        return $this->toTokenSet($wire, $configuration, null);
+        $tokenSet = $this->toTokenSet($wire, $configuration, null);
+        // §16/§18.1: tokens that arrive after a session change are dropped.
+        $assertWanted();
+
+        return $tokenSet;
     }
 
     /**
@@ -1169,6 +1189,16 @@ final class OidcClient
         ?callable $now = null,
         ?callable $retrySleep = null,
     ): OidcTokenSet {
+        // §16/§18.1: the poll belongs to the session in effect now. A login, logout, close or
+        // tenant switch abandons it, whether or not it would adopt its token.
+        $signIn = $this->session->beginSignIn();
+        $startedUnder = $this->session->requestGeneration();
+        $assertWanted = function () use ($signIn, $startedUnder, $adoptAsCredential): void {
+            $this->session->assertSameRequestGeneration($startedUnder);
+            if ($adoptAsCredential) {
+                $signIn->assertCurrent();
+            }
+        };
         $configuration ??= $this->oidcDiscover();
         $sleep ??= static function (int $seconds): void {
             sleep($seconds);
@@ -1224,6 +1254,7 @@ final class OidcClient
             $sleptSeconds += $roundSeconds;
 
             $sleep($roundSeconds);
+            $assertWanted();
 
             try {
                 $tokenSet = $this->devicePollWithin(
@@ -1232,9 +1263,12 @@ final class OidcClient
                     $configuration,
                     $remaining,
                     $inPollSleep,
+                    $assertWanted,
                 );
+                // The whole poll's mark, not only this request's.
+                $assertWanted();
                 if ($adoptAsCredential) {
-                    $this->adoptCredential($tokenSet->accessToken);
+                    $signIn->adoptBearer($tokenSet->accessToken);
                 }
 
                 return $tokenSet;
@@ -1324,6 +1358,11 @@ final class OidcClient
      *        The SDK never reads `$subjectToken` to decide it: which kind of token you hold is
      *        something only you know, AXIAM refuses refresh and ID token types by name, and
      *        the SDK will not retry a refusal as a different type.
+     * @param string|null $clientIp The end user's address as your backend saw it, one IPv4 or
+     *        IPv6 address with no port and no list (§15.2 rule 11), sent as `axiam_client_ip`;
+     *        `null` sends nothing. It is your statement, not evidence: the server records it as
+     *        `client_ip_unverified` and decides nothing from it. The SDK sends it as given,
+     *        never fills it from a request header and does not log it.
      * @throws AuthError when no `clientSecret` is configured.
      */
     public function tokenExchange(
@@ -1335,6 +1374,7 @@ final class OidcClient
         ?string $resource = null,
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
+        ?string $clientIp = null,
     ): ExchangedToken {
         // §15.1: required, and PHP will already have refused a call that omitted
         // it. A blank string is the case the signature cannot catch — the shape
@@ -1375,6 +1415,9 @@ final class OidcClient
         }
         if ($resource !== null) {
             $form['resource'] = $resource;
+        }
+        if ($clientIp !== null) {
+            $form['axiam_client_ip'] = $clientIp;
         }
 
         $url = $this->endpointUrl(
@@ -1515,8 +1558,14 @@ final class OidcClient
             );
         }
 
-        $sid = is_string($claims['sid'] ?? null) ? $claims['sid'] : null;
-        $sub = is_string($claims['sub'] ?? null) ? $claims['sub'] : null;
+        // §12.7.3 rule 5: each of the two that is present names something.
+        foreach (['sid', 'sub'] as $name) {
+            if (array_key_exists($name, $claims) && (!is_string($claims[$name]) || $claims[$name] === '')) {
+                throw new AuthError("logout token {$name} is not a non-empty string");
+            }
+        }
+        $sid = $claims['sid'] ?? null;
+        $sub = $claims['sub'] ?? null;
         if ($sid === null && $sub === null) {
             throw new AuthError('logout token names neither sid nor sub, so it identifies no session');
         }
@@ -1527,13 +1576,21 @@ final class OidcClient
         $skew = $this->clockSkewSec;
         $exp = $claims['exp'] ?? null;
         $iat = $claims['iat'] ?? null;
-        if (!is_int($exp) || $exp + $skew < $now) {
+        // Both are in range already (the verifier). A fraction is legal (RFC 7519).
+        if (!(is_int($exp) || is_float($exp)) || floor($exp) + $skew < $now) {
             throw new AuthError('logout token has expired');
         }
-        if (!is_int($iat) || $iat - $skew > $now) {
+        // The signature step leaves every time claim to this method, `nbf` included.
+        if (array_key_exists('nbf', $claims)) {
+            $nbf = $claims['nbf'];
+            if (!(is_int($nbf) || is_float($nbf)) || ceil($nbf) - $skew > $now) {
+                throw new AuthError('logout token is not yet valid');
+            }
+        }
+        if (!(is_int($iat) || is_float($iat)) || ceil($iat) - $skew > $now) {
             throw new AuthError('logout token was issued in the future');
         }
-        if ($now - $iat > self::MAX_LOGOUT_TOKEN_AGE_SECONDS + $skew) {
+        if ($now - floor($iat) > self::MAX_LOGOUT_TOKEN_AGE_SECONDS + $skew) {
             throw new AuthError('logout token is too old to be a live delivery');
         }
 
@@ -1664,7 +1721,9 @@ final class OidcClient
      * stays a {@see NetworkError} — it never becomes "success" just because RFC 7009
      * treats an unknown token as success.
      *
-     * @throws AuthError when no `clientSecret` is configured.
+     * A public client (no `clientSecret` configured) revokes too: `client_id` is sent alone.
+     *
+     * @throws AuthError when no `clientId` is configured.
      */
     public function revoke(
         Sensitive|string $token,
@@ -1678,8 +1737,8 @@ final class OidcClient
         $form = [
             'token' => self::exposeSecret($token),
             'client_id' => $clientId,
-            'client_secret' => $this->requireClientSecret('revoke'),
         ];
+        $this->appendClientSecret($form);
         if ($tokenTypeHint !== null) {
             $form['token_type_hint'] = $tokenTypeHint;
         }
@@ -1742,32 +1801,30 @@ final class OidcClient
      */
     public function ssoComplete(string $state, string $code): SsoCompleteResult
     {
-        $response = $this->postJson(self::SSO_CALLBACK_PATH, ['state' => $state, 'code' => $code], 'ssoComplete request failed');
-        $this->session->captureCsrfTokenFromResponse($response);
+        return $this->session->signIn(function (SignIn $signIn) use ($state, $code): SsoCompleteResult {
+            $response = $this->postJson(self::SSO_CALLBACK_PATH, ['state' => $state, 'code' => $code], 'ssoComplete request failed', $signIn->options());
 
-        $wire = json_decode((string) $response->getBody(), true);
-        if (
-            !is_array($wire)
-            || !is_string($wire['user_id'] ?? null)
-            || !is_string($wire['session_id'] ?? null)
-            || !is_string($wire['redirect_uri'] ?? null)
-        ) {
-            throw NetworkError::fromResponse($response, 'ssoComplete: malformed response body');
-        }
+            $wire = json_decode((string) $response->getBody(), true);
+            if (
+                !is_array($wire)
+                || !is_string($wire['user_id'] ?? null)
+                || !is_string($wire['session_id'] ?? null)
+                || !is_string($wire['redirect_uri'] ?? null)
+            ) {
+                throw NetworkError::fromResponse($response, 'ssoComplete: malformed response body');
+            }
 
-        // CONTRACT.md §5.2 rule 1: SSO completes a session without a LoginUserInfo — a
-        // stale scope from an EARLIER login on this client must not keep gating
-        // actingTenant() after this succeeds. Placed after the malformed-body check, so
-        // a failed/malformed completion leaves whatever scope this client already held
-        // untouched.
-        $this->session->resetPrincipalScope();
+            // Only a well-formed answer signs in (§9 rule 10). SSO reports no LoginUserInfo, so
+            // adoption also drops what an earlier login reported (§5.2 rule 1).
+            $signIn->adopt($response);
 
-        return new SsoCompleteResult(
-            userId: $wire['user_id'],
-            sessionId: $wire['session_id'],
-            expiresIn: (int) ($wire['expires_in'] ?? 0),
-            redirectUri: $wire['redirect_uri'],
-        );
+            return new SsoCompleteResult(
+                userId: $wire['user_id'],
+                sessionId: $wire['session_id'],
+                expiresIn: (int) ($wire['expires_in'] ?? 0),
+                redirectUri: $wire['redirect_uri'],
+            );
+        });
     }
 
     // -------------------------------------------------------------------------
@@ -2271,6 +2328,8 @@ final class OidcClient
         // own §16 retry did not (or could not) serve — a floor (§16.1) that, like any wait, the
         // deadline below caps.
         $waitSeconds = null;
+        // §16/§18.1: the poll belongs to the session in effect now.
+        $startedUnder = $this->session->requestGeneration();
 
         while (true) {
             $roundSeconds = $waitSeconds ?? $interval;
@@ -2286,6 +2345,8 @@ final class OidcClient
                 );
             }
             $clock->sleep($roundSeconds);
+            // A login, logout, close or tenant switch abandons it.
+            $this->session->assertSameRequestGeneration($startedUnder);
 
             $status = null;
             try {
@@ -2427,6 +2488,7 @@ final class OidcClient
         ?callable $remaining = null,
         ?callable $retrySleep = null,
     ): OidcTokenSet {
+        $startedUnder = $this->session->requestGeneration();
         $form = $this->cibaClientAuthentication('cibaPoll');
         $configuration ??= $this->oidcDiscover();
         $url = $this->endpointUrl(
@@ -2457,7 +2519,10 @@ final class OidcClient
             'ciba_poll',
             $this->retryEnabled,
             $this->telemetry ?? new TelemetryDispatcher(null),
-            function (int $n) use ($url, $form, &$status, $attempt, $remaining): ResponseInterface {
+            function (int $n) use ($url, $form, &$status, $attempt, $remaining, $startedUnder): ResponseInterface {
+                if ($n > 1) {
+                    $this->session->assertSameRequestGeneration($startedUnder);
+                }
                 $previous = $attempt['last'];
                 if ($n > 1 && $previous instanceof NetworkError && $remaining !== null && $remaining() <= 0.0) {
                     // The wait ran past the deadline after all: send nothing, surface the failure.
@@ -2477,7 +2542,11 @@ final class OidcClient
         // §33.7 rule 7: the 200 is consumed before anything else, and never re-requested.
         $wire = self::decodeJsonObject($response, 'ciba_poll: response body is not a JSON object');
 
-        return $this->toTokenSet($wire, $configuration, null);
+        $tokenSet = $this->toTokenSet($wire, $configuration, null);
+        // §16/§18.1: tokens that arrive after a session change are dropped.
+        $this->session->assertSameRequestGeneration($startedUnder);
+
+        return $tokenSet;
     }
 
     /**
@@ -2870,24 +2939,6 @@ final class OidcClient
         return $this->clientId;
     }
 
-    /**
-     * Adopt an access token as this session's bearer credential (§12.1, opt-in).
-     *
-     * The token lives only behind {@see Sensitive} in {@see Session} — never on a
-     * public property or the cookie jar — so it stays unreachable through any public
-     * getter (§12.3 rule 2). It is deliberately NOT sent to `/oauth2/*`: those
-     * endpoints authenticate the client through the form body (§12.1 note 3).
-     */
-    private function adoptCredential(Sensitive $accessToken): void
-    {
-        $this->session->adoptBearerCredential($accessToken);
-        // CONTRACT.md §5.2 rule 1: an adopted client-credentials/device-grant token
-        // carries no LoginUserInfo — a scope this client held from an earlier
-        // login()/verifyMfa() must not keep gating actingTenant() for a credential
-        // that is now a completely different principal (typically a service account).
-        $this->session->resetPrincipalScope();
-    }
-
     /** Read a secret that the caller may have supplied wrapped or bare (§12.3 rule 6 judgment call). */
     private static function exposeSecret(Sensitive|string $value): string
     {
@@ -2912,6 +2963,8 @@ final class OidcClient
             'form_params' => $form,
             'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
             'allow_redirects' => false,
+            // §9 rule 10: a sign-in has a total deadline that covers the body.
+            'timeout' => Session::AUTH_TIMEOUT_SECONDS,
         ];
     }
 
@@ -3192,38 +3245,39 @@ final class OidcClient
      */
     private function completeFederationSession(string $path, array $body, string $operation): SsoCompleteResult
     {
-        $response = $this->postJson($path, $body, $operation . ' request failed');
-        $this->session->captureCsrfTokenFromResponse($response);
+        return $this->session->signIn(function (SignIn $signIn) use ($path, $body, $operation): SsoCompleteResult {
+            $response = $this->postJson($path, $body, $operation . ' request failed', $signIn->options());
 
-        $wire = json_decode((string) $response->getBody(), true);
-        if (
-            !is_array($wire)
-            || !is_string($wire['user_id'] ?? null)
-            || !is_string($wire['session_id'] ?? null)
-            || !is_string($wire['redirect_uri'] ?? null)
-        ) {
-            throw NetworkError::fromResponse($response, $operation . ': malformed response body');
-        }
+            $wire = json_decode((string) $response->getBody(), true);
+            if (
+                !is_array($wire)
+                || !is_string($wire['user_id'] ?? null)
+                || !is_string($wire['session_id'] ?? null)
+                || !is_string($wire['redirect_uri'] ?? null)
+            ) {
+                throw NetworkError::fromResponse($response, $operation . ': malformed response body');
+            }
 
-        // CONTRACT.md §5.2 rule 1: see ssoComplete()'s identical comment — both
-        // federation completions establish a session without a LoginUserInfo.
-        $this->session->resetPrincipalScope();
+            // As ssoComplete().
+            $signIn->adopt($response);
 
-        return new SsoCompleteResult(
-            userId: $wire['user_id'],
-            sessionId: $wire['session_id'],
-            expiresIn: (int) ($wire['expires_in'] ?? 0),
-            redirectUri: $wire['redirect_uri'],
-        );
+            return new SsoCompleteResult(
+                userId: $wire['user_id'],
+                sessionId: $wire['session_id'],
+                expiresIn: (int) ($wire['expires_in'] ?? 0),
+                redirectUri: $wire['redirect_uri'],
+            );
+        });
     }
 
     /**
      * @param array<string, mixed> $body the request body, JSON-encoded by Guzzle
+     * @param array<string,mixed> $options
      */
-    private function postJson(string $path, array $body, string $context): ResponseInterface
+    private function postJson(string $path, array $body, string $context, array $options = []): ResponseInterface
     {
         try {
-            return $this->http->post($path, ['json' => $body]);
+            return $this->http->post($path, ['json' => $body] + $options);
         } catch (RequestException $e) {
             // Port-brief addendum item 12: the federation endpoints document no
             // response schema for their errors — never OAuthProtocolError here.
@@ -3240,7 +3294,21 @@ final class OidcClient
             return NetworkError::fromException($e, $context);
         }
 
-        return $oauth2 ? ErrorMapper::fromOAuth2Response($response, $context) : ErrorMapper::fromResponse($response, $context);
+        if ($oauth2) {
+            return ErrorMapper::fromOAuth2Response($response, $context);
+        }
+
+        $error = ErrorMapper::fromResponse($response, $context);
+        // §38.3: a sign-in through a provider refused because the account exists.
+        if ($error instanceof AuthzError && $response->getStatusCode() === 409) {
+            $decoded = json_decode((string) $response->getBody(), true);
+            $offer = \is_array($decoded) ? ($decoded['link_offer'] ?? null) : null;
+            if (\is_string($offer) && $offer !== '') {
+                $error->attachLinkOffer(new Sensitive($offer));
+            }
+        }
+
+        return $error;
     }
 
     /**

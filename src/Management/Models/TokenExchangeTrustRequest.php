@@ -25,6 +25,11 @@ final class TokenExchangeTrustRequest implements \JsonSerializable
      * @param list<string>|null $acceptedAudiences Audiences an incoming subject token may
      *     name. Required (non-empty) when `enabled`; there is deliberately no accept-all value.
      *     (optional)
+     * @param list<string>|null $allowedClientIds The OAuth2 clients (`client_id`) that may
+     *     exchange this provider's tokens. Empty means any client registered for the exchange
+     *     grant. At most 64 entries, none blank, each a client of this tenant. **Omitted on an
+     *     update, the stored list is kept**, unlike the other members; send `[]` to clear it.
+     *     (optional)
      * @param bool|null $enabled Off unless explicitly enabled. Configuring a provider for
      *     *login* is not agreement to accept its tokens as API credentials. (optional)
      * @param int|null $maxLifetimeSecs Per-provider ceiling on the issued AXIAM token's
@@ -33,15 +38,19 @@ final class TokenExchangeTrustRequest implements \JsonSerializable
      *     `exp`. (optional)
      * @param array<string,mixed>|null $scopeMap External asserted value -> AXIAM scopes.
      *     Deny-by-default: an external value with no entry contributes nothing. (optional)
+     * @param bool|null $singleUse Accept each token of this provider for one exchange only.
+     *     `false` by default. **Omitted on an update, the stored value is kept.** (optional)
      * @param string|null $subjectMapping `linked_only` (default) or `jit_provision`.
      *     (optional)
      */
     public function __construct(
         public readonly ?array $acceptedAudiences = null,
+        public readonly ?array $allowedClientIds = null,
         public readonly ?bool $enabled = null,
         public readonly ?int $maxLifetimeSecs = null,
         public readonly ?int $maxTokenAgeSecs = null,
         public readonly ?array $scopeMap = null,
+        public readonly ?bool $singleUse = null,
         public readonly ?string $subjectMapping = null,
     ) {
     }
@@ -54,10 +63,12 @@ final class TokenExchangeTrustRequest implements \JsonSerializable
     {
         return new self(
             isset($data['accepted_audiences']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['accepted_audiences'])) : null,
+            isset($data['allowed_client_ids']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['allowed_client_ids'])) : null,
             isset($data['enabled']) ? (bool) $data['enabled'] : null,
             isset($data['max_lifetime_secs']) ? (int) $data['max_lifetime_secs'] : null,
             isset($data['max_token_age_secs']) ? (int) $data['max_token_age_secs'] : null,
             isset($data['scope_map']) ? (array) $data['scope_map'] : null,
+            isset($data['single_use']) ? (bool) $data['single_use'] : null,
             isset($data['subject_mapping']) ? (string) $data['subject_mapping'] : null,
         );
     }
@@ -76,6 +87,9 @@ final class TokenExchangeTrustRequest implements \JsonSerializable
         if ($this->acceptedAudiences !== null) {
             $out['accepted_audiences'] = $this->acceptedAudiences;
         }
+        if ($this->allowedClientIds !== null) {
+            $out['allowed_client_ids'] = $this->allowedClientIds;
+        }
         if ($this->enabled !== null) {
             $out['enabled'] = $this->enabled;
         }
@@ -86,7 +100,10 @@ final class TokenExchangeTrustRequest implements \JsonSerializable
             $out['max_token_age_secs'] = $this->maxTokenAgeSecs;
         }
         if ($this->scopeMap !== null) {
-            $out['scope_map'] = $this->scopeMap;
+            $out['scope_map'] = $this->scopeMap === [] ? new \stdClass() : $this->scopeMap;
+        }
+        if ($this->singleUse !== null) {
+            $out['single_use'] = $this->singleUse;
         }
         if ($this->subjectMapping !== null) {
             $out['subject_mapping'] = $this->subjectMapping;

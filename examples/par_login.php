@@ -124,7 +124,7 @@ function completeTheCallback(
             $pushed->nonce,
             configuration: $config,
         );
-        echo 'signed in, id token subject: ' . ($tokens->idClaims?->sub ?? '(none)') . "\n";
+        echo 'signed in, id token subject: ' . ($tokens->idClaims['sub'] ?? '(none)') . "\n";
     } catch (AxiamException $e) {
         echo 'the exchange did not complete: ' . $e->getMessage() . "\n";
     }

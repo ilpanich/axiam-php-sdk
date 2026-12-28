@@ -45,7 +45,7 @@ final class Contract151Rule9AtAxiamClientTest extends TestCase
             return \GuzzleHttp\Promise\Create::promiseFor($response);
         };
 
-        return new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: $handler);
+        return new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: $handler, acceptAnyTenantAudience: true);
     }
 
     private static function signedFixture(array $overrides): string

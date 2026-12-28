@@ -16,18 +16,24 @@ final class PlannedChange
      *                                    sparse body §27.4 rule 5 asks for. Empty
      *                                    otherwise.
      * @param string|null         $id     The server id, when the entity already exists.
+     * @param BindingChange|null  $binding Set when this entry is about one role assignment of
+     *                                    the group or service account `$entity`, not about the
+     *                                    entity itself.
      */
     public function __construct(
         public readonly ManifestEntity $entity,
         public readonly ChangeAction $action,
         public readonly array $fields = [],
         public readonly ?string $id = null,
+        public readonly ?BindingChange $binding = null,
     ) {
     }
 
     /** A one-line rendering, e.g. `create role:auditor`. */
     public function describe(): string
     {
-        return sprintf('%s %s:%s', $this->action->value, $this->entity->kind->value, $this->entity->key);
+        $line = sprintf('%s %s:%s', $this->action->value, $this->entity->kind->value, $this->entity->key);
+
+        return $this->binding === null ? $line : $line . ' ' . $this->binding->describe();
     }
 }

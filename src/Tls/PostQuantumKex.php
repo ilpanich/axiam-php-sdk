@@ -16,10 +16,12 @@ namespace Axiam\Sdk\Tls;
  *
  * - **REST** (Guzzle → cURL): offered when libcurl is 7.73.0 or later and its TLS backend is
  *   OpenSSL 3.5.0 or later. The SDK then sets `CURLOPT_SSL_EC_CURVES` to
- *   {@see self::CURL_GROUPS} on its own handles: the hybrid group first, X25519, P-256 and
- *   P-384 behind it, and an X25519 key share sent beside the hybrid one so a classical-only
- *   server answers without a HelloRetryRequest. Below that floor the option is not set at
- *   all and libcurl's default groups apply.
+ *   {@see self::CURL_GROUPS} on its own handles: `X25519MLKEM768` first, then
+ *   `SecP256r1MLKEM768` and `SecP384r1MLKEM1024` for a peer limited to the NIST curves, then the
+ *   classical groups. A key share is sent for the first hybrid group and for X25519 only, so a
+ *   classical-only server answers without a HelloRetryRequest. The list replaces a `Groups`
+ *   directive of the host's `openssl.cnf` on these handles. Below that floor the option is not
+ *   set at all and libcurl's default groups apply.
  * - **AMQP** (php-amqplib → PHP OpenSSL streams): PHP's stream layer has no client-side
  *   group setting, so this transport offers exactly what the OpenSSL library linked into
  *   `ext-openssl` offers by default. OpenSSL 3.5.0 and later offer `X25519MLKEM768` first by
@@ -33,10 +35,14 @@ final class PostQuantumKex
     public const GROUP = 'X25519MLKEM768';
 
     /**
-     * The OpenSSL 3.5+ group list the REST transport hands to `CURLOPT_SSL_EC_CURVES`. A `*`
-     * marks a group a key share is sent for; order is the client's preference.
+     * The OpenSSL 3.5+ group list the REST transport hands to `CURLOPT_SSL_EC_CURVES`, in the
+     * client's order of preference (CONTRACT.md §6.2 rule 7): the three hybrid groups, then
+     * X25519, P-256 and P-384, then the classical groups OpenSSL also offers by default, which
+     * this list would otherwise drop. A `*` marks a group a key share is sent for; a `?` marks
+     * one that is skipped where the loaded OpenSSL does not have it.
      */
-    public const CURL_GROUPS = '*X25519MLKEM768:*X25519:P-256:P-384';
+    public const CURL_GROUPS = '*X25519MLKEM768:?SecP256r1MLKEM768:?SecP384r1MLKEM1024:*X25519:P-256:P-384'
+        . ':?X448:?P-521:?ffdhe2048:?ffdhe3072';
 
     /** The first OpenSSL release with ML-KEM and the hybrid group. */
     public const MIN_OPENSSL = '3.5.0';

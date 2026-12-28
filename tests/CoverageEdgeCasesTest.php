@@ -35,7 +35,7 @@ final class CoverageEdgeCasesTest extends TestCase
     /** @param array<int, Response|\Throwable> $queue */
     private function client(array $queue): AxiamClient
     {
-        return new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: new MockHandler($queue));
+        return new AxiamClient(self::BASE_URL, self::TENANT, transportHandler: new MockHandler($queue), acceptAnyTenantAudience: true);
     }
 
     private function loginSettingToken(string $token): Response
