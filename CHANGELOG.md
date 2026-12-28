@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-28
+
 ### Fixed: a tenant given as a UUID is sent as `tenant_id` (CONTRACT §5.1)
 
 - A client built with a tenant UUID sent it as `tenant_slug`, so the password sign-in failed. The
@@ -38,6 +40,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tenantScope: []` now throw `ValidationError` and send nothing. Before, the field was left out,
   which assigns the role for every tenant it reaches. Pass `null` for that.
 
+### Changed
+
+- re-vendor CONTRACT.md (1.75, §5.2.3 rule 1 clarified)
+
+- Name the server version as AXIAM 1.8.0 or later
+
+- Session behaviour after the re-check
+
+- Document the id_token_missing reason and the rebind window
+
+- Say whose identity the gate and the voter answer for
+
+- Pin that refresh works once the access cookie has expired
+
+- Use resource UUIDs and state what the gate and voter answer
+
+- Bring README and examples in line with the contract 1.75 changes
+
 ### Fixed
 
 - The auto-paging walk stops once the rows received reach the list's `total`; it no longer asks
@@ -51,6 +71,128 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 `FederationConfigResponse::$managesAccounts`, and `TokenExchangeTrustResponse::$allowedClientIds`
 and `$singleUse`. Code that only reads responses is unaffected; code that builds a response model by hand, in a test
 double for example, has to pass them.
+
+- `can:axiam` runs for a request authenticated by `axiam.auth` alone (Laravel skipped the ability
+  for want of a Laravel user). Its values are route parameter names or quoted literals.
+
+- Examples: the UMA resource server now serves requests and its client can reach it; the REST,
+  gRPC and framework examples sign in as a service account; `par_login.php` read the ID token's
+  subject wrongly.
+
+- OPAQUE: reading the library's error message no longer raises a `TypeError`. A wrong password
+  now raises `AuthError`, so the password fallback of an `optional` tenant runs.
+- OPAQUE: a password containing a NUL byte is now refused with `NetworkError` before the native
+  library is called. It was silently truncated at the NUL.
+- AMQP consumer: when a handler error requeues a delivery, its nonce is released, so the
+  redelivery reaches the handler. It was discarded as a replay and the event was lost. A handler
+  that keeps failing is now retried until the message leaves the freshness window; throw
+  `AmqpDropMessage` to drop it at once.
+- The REST group list no longer drops P-521, X448 and the finite-field groups: a server that
+  accepts only P-521 could not be reached on OpenSSL 3.5 or later.
+- A JWKS key without an `alg` member now verifies access, ID and logout tokens when it is an
+  Ed25519 key. It was skipped.
+
+- Require symfony/config for tests and harden the voter pass
+
+- Send a tenant UUID as tenant_id, and convert an enrolment for user requests
+
+- Review findings (carried empty tenant scope, test of the refusal)
+
+- A sign-in sends nothing of the previous session; refuse an empty tenant scope
+
+- Stop the walk at total; send an empty scope_map as {}
+
+- Read the signature header by the contract's rules; 40 vectors (contract 1.75)
+
+- Only a 204 is success; a refused refresh is an error (contract 1.75)
+
+- Count only AXIAM's own 404 as removed; review fixes
+
+- Treat a 404 on unassign as removed (S2-R6)
+
+- Measure the reactor's dispatch budget on a monotonic clock
+
+- Revoke works for a public client
+
+- Tokens a poll gets after a session change are dropped (R8, R9)
+
+- A sign-in that sets no session fails and keeps the one held (R4)
+
+- A request other than GET or HEAD reaches one server once (R2, R3)
+
+- Account reads and ceremony starts are refreshed and replayed once (R7)
+
+- A password or single-use proof is never sent again after a 401 (R1, R6)
+
+- Logout ends only a session this client's sign-in created (R5)
+
+- Refuse a code exchange answered without an id_token
+
+- Do not send a gRPC call without an access token
+
+- Abandon a poll on any session change
+
+- Try the held token when the awaited refresh fails at logout
+
+- Replay a late 401 without a second refresh
+
+- Change the session only when a sign-in is adopted
+
+- Drop the previous session when a bearer credential is adopted
+
+- Page after the rows received, not the limit
+
+- Read every page before planning a manifest
+
+- Match manifest resources by name and parent (§27.6 rule 2)
+
+- Keep late answers, logouts and sign-ins to their own session
+
+- Do not memoize a decision that outlived its session (row 11)
+
+- Stop a multi-request operation when its session changes (row 12)
+
+- Keep replay entries through the whole acceptance window
+
+- Do not repeat a request under another session or tenant
+
+- Refuse a future nbf in logout and security event tokens
+
+- Refuse a metadata URL with several audiences
+
+- Keep a session's refresh and requests to that session
+
+- Refuse manifest specs that share a natural name
+
+- Use a UUID tenant as the /oauth2 tenant_id
+
+- Round fractional time claims and refuse a null one
+
+- Refuse an ID token or logout token that names nobody
+
+- Let the Symfony voter answer in access_control
+
+- Keep the nonce when only the ack failed
+
+- Refuse a gate or voter question about another user
+
+- Ask about the signed-in user in the Laravel gate and the Symfony voter
+
+- Refuse empty keys and a token without a subject
+
+- Bound a security event token's age (H-116)
+
+- Fix the accepted JWK algorithms in the SDK (CA-07)
+
+- Refuse signed time claims outside 0 to year 9999
+
+- State the guard's audience and refuse permission tokens (H-059)
+
+- Do not drop a requeued event as a replay (H-058)
+
+- Refuse a NUL in an OPAQUE password (H-054)
+
+- Read the OPAQUE library error without a TypeError (H-052)
 
 ### Added: the rest of contract 1.75
 
@@ -314,11 +456,22 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   only. There is no `preferStrongestKex` setting: the AMQP transport (PHP streams) cannot order
   groups.
 
+- Vendor the final contract 1.75; client_ip and registration-token revocation
+
+- MyProviderLinks::$managed; keep the server message of a 404 (contract 1.75)
+
+- step-up, proof choice and link offers (contract 1.75)
+
+- Verify the v2 signature (H-131, CA-08)
+
+- Bind one role to one subject on several scopes (RS-1)
+
+- Offer the two NIST hybrid groups and keep P-521 (PQ-1)
+
 ### Upgrade notes
 
 - `logout()` without a usable access token now sends one `POST /api/v1/auth/refresh` before the
   logout. A test double that counts requests sees it.
-
 
 - A manifest with two roles, groups or service accounts of one `name` under different keys,
   or one that binds a role on two resource keys of one name, is refused before any request.
@@ -404,28 +557,6 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
 - A captured security event token can no longer be replayed after the replay window ended.
 - JWKS keys: the accepted algorithms are fixed by the SDK (`EdDSA`, Ed25519 only). A key whose
   `alg` says anything else, `""` and `null` included, now verifies no security event token either.
-
-### Fixed
-
-- `can:axiam` runs for a request authenticated by `axiam.auth` alone (Laravel skipped the ability
-  for want of a Laravel user). Its values are route parameter names or quoted literals.
-
-- Examples: the UMA resource server now serves requests and its client can reach it; the REST,
-  gRPC and framework examples sign in as a service account; `par_login.php` read the ID token's
-  subject wrongly.
-
-- OPAQUE: reading the library's error message no longer raises a `TypeError`. A wrong password
-  now raises `AuthError`, so the password fallback of an `optional` tenant runs.
-- OPAQUE: a password containing a NUL byte is now refused with `NetworkError` before the native
-  library is called. It was silently truncated at the NUL.
-- AMQP consumer: when a handler error requeues a delivery, its nonce is released, so the
-  redelivery reaches the handler. It was discarded as a replay and the event was lost. A handler
-  that keeps failing is now retried until the message leaves the freshness window; throw
-  `AmqpDropMessage` to drop it at once.
-- The REST group list no longer drops P-521, X448 and the finite-field groups: a server that
-  accepts only P-521 could not be reached on OpenSSL 3.5 or later.
-- A JWKS key without an `alg` member now verifies access, ID and logout tokens when it is an
-  Ed25519 key. It was skipped.
 
 ## [1.7.1] - 2026-12-22
 
