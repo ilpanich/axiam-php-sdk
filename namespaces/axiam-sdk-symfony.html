@@ -127,20 +127,13 @@ point Symfony&#039;s own `#[IsGranted]` attribute is enforced from
 on success (`roles` from the token&#039;s `roles` claim only, `null` when it has none; `scopes` from `scope`). Short-circuits the request with a standardized 401 JSON error body on any
 failure (missing token, invalid signature, expired token). Never duplicates
 JWKS-verify logic itself (D-02 prohibition) — every security-critical decision is
-made by {@see AxiamClient}.</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Symfony-AxiamBundle.html"><abbr title="\Axiam\Sdk\Symfony\AxiamBundle">AxiamBundle</abbr></a></dt><dd>The Symfony bundle bootstrap. This class intentionally carries no container
-extension of its own — `AxiamAuthSubscriber` (`kernel.event_subscriber`),
-`AxiamVoter` (`security.voter`), and `AxiamAccessAttributeListener`
-(`kernel.event_subscriber`, CONTRACT.md §11 declarative authorization helpers)
-are all wired via the consuming application&#039;s OWN `config/services.yaml` (manual
-registration, Pitfall 5), exactly like the `config/bundles.php` entry that
-registers this bundle itself. Registering this class is what tells Symfony&#039;s
-kernel the AXIAM SDK bundle is present; it performs no additional auto-wiring
-beyond that on its own.</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Symfony-AxiamVoter.html"><abbr title="\Axiam\Sdk\Symfony\AxiamVoter">AxiamVoter</abbr></a></dt><dd>Symfony authorization voter (D-02, CONTRACT.md §1/§10): a one-line delegation to
-{@see AxiamClient::can()} — the server&#039;s additive-only RBAC engine (allow-wins,
-default-deny, no explicit deny-override) is ALWAYS the authoritative
-decision-maker. This class never caches a decision beyond the token&#039;s own TTL and
-never implements a client-side deny-override (project RBAC constraint,
-CLAUDE.md).</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Symfony-OidcCallbackController.html"><abbr title="\Axiam\Sdk\Symfony\OidcCallbackController">OidcCallbackController</abbr></a></dt><dd>Step 2 of &quot;Login with AXIAM&quot; (CONTRACT.md §12.1 `oidc_exchange`): validates the
+made by {@see AxiamClient}.</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Symfony-AxiamBundle.html"><abbr title="\Axiam\Sdk\Symfony\AxiamBundle">AxiamBundle</abbr></a></dt><dd>The Symfony bundle bootstrap. It has no container extension: the services are declared in
+the application&#039;s own `config/services.yaml` (Pitfall 5). The one thing it does is give a
+declared {@see AxiamVoter} the `request_stack`, where the voter reads the signed-in user,
+and `security.token_storage` when the application has SecurityBundle.</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Symfony-AxiamVoter.html"><abbr title="\Axiam\Sdk\Symfony\AxiamVoter">AxiamVoter</abbr></a></dt><dd>Symfony authorization voter (D-02, CONTRACT.md §1/§10): asks AXIAM whether the request&#039;s
+**signed-in user** (the `axiam_user` that {@see AxiamAuthSubscriber} set) may act on a
+resource. With no user it denies without a call; it never asks about the application&#039;s
+own account. That account makes the request, so its role must grant `authz:check_as`.</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Symfony-OidcCallbackController.html"><abbr title="\Axiam\Sdk\Symfony\OidcCallbackController">OidcCallbackController</abbr></a></dt><dd>Step 2 of &quot;Login with AXIAM&quot; (CONTRACT.md §12.1 `oidc_exchange`): validates the
 IdP callback, consumes the single-use stored state, exchanges the authorization
 code, and redirects (or replies `200 JSON`) on success. See
 {@see OidcLoginFlow::complete()} for the full 400/401/503 failure mapping.</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Symfony-OidcLoginController.html"><abbr title="\Axiam\Sdk\Symfony\OidcLoginController">OidcLoginController</abbr></a></dt><dd>Step 1 of &quot;Login with AXIAM&quot; (CONTRACT.md §12.1 `oidc_begin`): builds the

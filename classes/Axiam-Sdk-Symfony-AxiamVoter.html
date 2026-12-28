@@ -127,20 +127,29 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Symfony/AxiamVoter.php"><a href="files/src-symfony-axiamvoter.html"><abbr title="src/Symfony/AxiamVoter.php">AxiamVoter.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">35</span>
+    <span class="phpdocumentor-element-found-in__line">48</span>
 
     </aside>
 
-            <p class="phpdocumentor-summary">Symfony authorization voter (D-02, CONTRACT.md §1/§10): a one-line delegation to
-{@see AxiamClient::can()} — the server&#039;s additive-only RBAC engine (allow-wins,
-default-deny, no explicit deny-override) is ALWAYS the authoritative
-decision-maker. This class never caches a decision beyond the token&#039;s own TTL and
-never implements a client-side deny-override (project RBAC constraint,
-CLAUDE.md).</p>
+            <p class="phpdocumentor-summary">Symfony authorization voter (D-02, CONTRACT.md §1/§10): asks AXIAM whether the request&#039;s
+**signed-in user** (the `axiam_user` that {@see AxiamAuthSubscriber} set) may act on a
+resource. With no user it denies without a call; it never asks about the application&#039;s
+own account. That account makes the request, so its role must grant `authz:check_as`.</p>
 
 
-    <section class="phpdocumentor-description"><p><code class="prettyprint">supports()</code> matches any <code class="prettyprint">resource:action</code>-shaped attribute (e.g.
-<code class="prettyprint">is_granted('documents:read')</code> / <code class="prettyprint">#[IsGranted('documents:read')]</code>); Symfony's own
+    <section class="phpdocumentor-description"><p>The server (default-deny, deny-override) is the authoritative decision-maker.</p>
+<p>It answers about that user only. Asked about another named user
+(<code class="prettyprint">isGrantedForUser()</code>, or a token that is not the current one and holds somebody else),
+it denies without a call. A token's user is the request's own when its identifier is the
+AXIAM user id or that of the current token's user.</p>
+<p><strong>Whose answer it is:</strong> the identity in the AXIAM token of the request, not whoever the
+application itself has signed in; the current Symfony token's user is taken to be that
+identity. An application must not combine its own login of one person with the AXIAM
+token of another: the answer would be the token holder's, given for the signed-in one.</p>
+<p><code class="prettyprint">supports()</code> matches any <code class="prettyprint">resource:action</code>-shaped attribute. The part before the <code class="prettyprint">:</code> is
+the resource's UUID, as in
+<code class="prettyprint">is_granted('7d1f0c3a-9b2e-4f61-8a45-2c9d6e0b1a77:read')</code>; a name such as
+<code class="prettyprint">documents:read</code> is never granted. Symfony's own
 <code class="prettyprint">AccessDeniedException</code> (thrown by <code class="prettyprint">denyAccessUnlessGranted()</code>/<code class="prettyprint">#[IsGranted]</code> on a
 denied vote) is what a real Symfony app turns into a 403 response via its
 <code class="prettyprint">AccessDeniedHandlerInterface</code> — this class only ever returns the boolean vote,
@@ -221,14 +230,14 @@ consuming app's own <code class="prettyprint">config/services.yaml</code> — se
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Symfony/AxiamVoter.php"><a href="files/src-symfony-axiamvoter.html"><abbr title="src/Symfony/AxiamVoter.php">AxiamVoter.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">37</span>
+    <span class="phpdocumentor-element-found-in__line">63</span>
 
     </aside>
 
     
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
-                    <span class="phpdocumentor-signature__name">__construct</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-AxiamClient.html"><abbr title="\Axiam\Sdk\AxiamClient">AxiamClient</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$client</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
+                    <span class="phpdocumentor-signature__name">__construct</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-AxiamClient.html"><abbr title="\Axiam\Sdk\AxiamClient">AxiamClient</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$client</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type"><abbr title="\Symfony\Component\HttpFoundation\RequestStack">RequestStack</abbr>|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$requests</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type"><abbr title="\Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface">TokenStorageInterface</abbr>|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$tokens</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
@@ -241,11 +250,52 @@ consuming app's own <code class="prettyprint">config/services.yaml</code> — se
                 : <span class="phpdocumentor-argument-list__argument__type"><a href="classes/Axiam-Sdk-AxiamClient.html"><abbr title="\Axiam\Sdk\AxiamClient">AxiamClient</abbr></a></span>
                             </dt>
             <dd class="phpdocumentor-argument-list__definition">
-                
+                    <section class="phpdocumentor-description"><p>The client the checks are made with.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$requests</span>
+                : <span class="phpdocumentor-argument-list__argument__type"><abbr title="\Symfony\Component\HttpFoundation\RequestStack">RequestStack</abbr>|null</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Where the
+signed-in user is read from. Required: <a href="classes/Axiam-Sdk-Symfony-AxiamBundle.html"><abbr title="\Axiam\Sdk\Symfony\AxiamBundle">AxiamBundle</abbr></a> supplies it to a
+declared voter.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$tokens</span>
+                : <span class="phpdocumentor-argument-list__argument__type"><abbr title="\Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface">TokenStorageInterface</abbr>|null</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Where the application's current token is read from, to tell the request's own
+Symfony user from another one. <a href="classes/Axiam-Sdk-Symfony-AxiamBundle.html"><abbr title="\Axiam\Sdk\Symfony\AxiamBundle">AxiamBundle</abbr></a> supplies it to a declared
+voter. Without it, only a token with no user, or with a user whose identifier
+is the AXIAM user id, is answered.</p>
+</section>
+
             </dd>
             </dl>
 
     
+    <h5 class="phpdocumentor-tag-list__heading" id="method___construct_tags">
+        Tags
+        <a href="classes/Axiam-Sdk-Symfony-AxiamVoter.html#method___construct_tags" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h5>
+    <dl class="phpdocumentor-tag-list">
+                    <dt class="phpdocumentor-tag-list__entry">
+                <span class="phpdocumentor-tag__name">throws</span>
+            </dt>
+                            <dd class="phpdocumentor-tag-list__definition">
+                                                                <span class="phpdocumentor-tag-link"><a href="classes/Axiam-Sdk-Management-ValidationError.html"><abbr title="\Axiam\Sdk\Management\ValidationError">ValidationError</abbr></a></span>
+                                                                                        <section class="phpdocumentor-description"><p>When <code class="prettyprint">$requests</code> is null.</p>
+</section>
+
+                                    </dd>
+                        </dl>
 
         
     

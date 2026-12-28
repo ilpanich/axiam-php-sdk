@@ -126,6 +126,26 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#property_createdAt"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkedProvider\u003A\u003A\u0024canStepUp",
+            "name": "canStepUp",
+            "summary": "Whether\u0020a\u0020new\u0020sign\u002Din\u0020at\u0020this\u0020provider\u0020can\u0020confirm\u0020a\u0020change\u0020\u0028contract\u00201.75\u0029.\u0020\u0060null\u0060\nfrom\u0020an\u0020older\u0020server\u0020means\u0020unknown,\u0020not\u0020\u0060false\u0060.",
+            "url": "classes/Axiam-Sdk-Account-LinkedProvider.html#property_canStepUp"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkProof",
+            "name": "LinkProof",
+            "summary": "What\u0020confirms\u0020a\u0020change\u0020to\u0020the\u0020account\u0027s\u0020provider\u0020links\u0020\u0028CONTRACT.md\u0020\u00A738,\u0020contract\u00201.75\u0029\u003A\u0020the\ncurrent\u0020password,\u0020or\u0020the\u0020step\u002Dup\u0020token\u0020of\n\u007B\u0040see\u0020\\Axiam\\Sdk\\AxiamClient\u003A\u003AcompleteProviderLinkStepUp\u0028\u0029\u007D.\u0020It\u0020holds\u0020exactly\u0020one\u0020of\u0020the\u0020two.",
+            "url": "classes/Axiam-Sdk-Account-LinkProof.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkProof\u003A\u003Apassword\u0028\u0029",
+            "name": "password",
+            "summary": "The\u0020caller\u0027s\u0020current\u0020password,\u0020sent\u0020as\u0020\u0060current_password\u0060.",
+            "url": "classes/Axiam-Sdk-Account-LinkProof.html#method_password"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\LinkProof\u003A\u003AstepUpToken\u0028\u0029",
+            "name": "stepUpToken",
+            "summary": "The\u0020token\u0020of\u0020a\u0020step\u002Dup\u0020at\u0020a\u0020provider,\u0020sent\u0020as\u0020\u0060step_up_token\u0060.\u0020It\u0020is\u0020good\u0020for\u0020one\u0020start,\nnative\u0020link,\u0020unlink\u0020or\u0020accept\u0020of\u0020this\u0020session.",
+            "url": "classes/Axiam-Sdk-Account-LinkProof.html#method_stepUpToken"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Account\\MfaEnrollment",
             "name": "MfaEnrollment",
             "summary": "A\u0020TOTP\u0020factor\u0020offered\u0020but\u0020not\u0020yet\u0020active\u0020\u0028CONTRACT.md\u0020\u00A725.1\u0029.",
@@ -170,6 +190,21 @@ Search.appendIndex(
             "name": "providers",
             "summary": "",
             "url": "classes/Axiam-Sdk-Account-MyProviderLinks.html#property_providers"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\MyProviderLinks\u003A\u003A\u0024stepUp",
+            "name": "stepUp",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-MyProviderLinks.html#property_stepUp"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\MyProviderLinks\u003A\u003A\u0024firstPassword",
+            "name": "firstPassword",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-MyProviderLinks.html#property_firstPassword"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\MyProviderLinks\u003A\u003A\u0024managed",
+            "name": "managed",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-MyProviderLinks.html#property_managed"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Account\\PasswordResetConfirmation",
             "name": "PasswordResetConfirmation",
@@ -246,6 +281,66 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Account-PasswordResetRequest.html#property_tenantSlug"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer",
+            "name": "ProviderLinkOffer",
+            "summary": "Who\u0020the\u0020link\u0020offer\u0020of\u0020a\u0020refused\u0020sign\u002Din\u0020would\u0020link,\u0020as\u0020the\u0020provider\u0020reported\u0020it\u0020\u0028CONTRACT.md\n\u00A738.3,\u0020\u0060LinkOfferResponse\u0060\u0029.",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A\u0024providerName",
+            "name": "providerName",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#property_providerName"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A\u0024providerKind",
+            "name": "providerKind",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#property_providerKind"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A\u0024federationConfigId",
+            "name": "federationConfigId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#property_federationConfigId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A\u0024externalAccount",
+            "name": "externalAccount",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#property_externalAccount"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A\u0024externalName",
+            "name": "externalName",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#property_externalName"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A\u0024email",
+            "name": "email",
+            "summary": "The\u0020address,\u0020to\u0020fill\u0020in\u0020on\u0020the\u0020sign\u002Din\u0020page.",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#property_email"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A\u0024orgSlug",
+            "name": "orgSlug",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#property_orgSlug"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A\u0024tenantSlug",
+            "name": "tenantSlug",
+            "summary": "\u0060null\u0060\u0020for\u0020the\u0020organization\u0027s\u0020own\u0020scope.",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#property_tenantSlug"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkOffer\u003A\u003A\u0024expiresInSecs",
+            "name": "expiresInSecs",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkOffer.html#property_expiresInSecs"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkResult",
             "name": "ProviderLinkResult",
             "summary": "A\u0020provider\u0020link\u0020that\u0020succeeded\u0020\u0028CONTRACT.md\u0020\u00A738,\u0020\u0060FederationLinkResultResponse\u0060\u0029.",
@@ -300,6 +395,31 @@ Search.appendIndex(
             "name": "expiresInSecs",
             "summary": "",
             "url": "classes/Axiam-Sdk-Account-ProviderLinkStart.html#property_expiresInSecs"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStepUp",
+            "name": "ProviderLinkStepUp",
+            "summary": "The\u0020answer\u0020to\u0020\u007B\u0040see\u0020\\Axiam\\Sdk\\AxiamClient\u003A\u003AcompleteProviderLinkStepUp\u0028\u0029\u007D\u003A\u0020the\u0020token\u0020that\u0020takes\nthe\u0020password\u0027s\u0020place,\u0020as\u0020\u007B\u0040see\u0020LinkProof\u003A\u003AstepUpToken\u0028\u0029\u007D.",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStepUp.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStepUp\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStepUp.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStepUp\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStepUp.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStepUp\u003A\u003A\u0024stepUpToken",
+            "name": "stepUpToken",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStepUp.html#property_stepUpToken"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Account\\ProviderLinkStepUp\u003A\u003A\u0024expiresInSecs",
+            "name": "expiresInSecs",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Account-ProviderLinkStepUp.html#property_expiresInSecs"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Amqp\\AmqpDropMessage",
             "name": "AmqpDropMessage",
@@ -941,9 +1061,19 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Auth-JwksVerifier.html#method___construct"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Auth\\JwksVerifier\u003A\u003AacceptsPermissionTokens\u0028\u0029",
+            "name": "acceptsPermissionTokens",
+            "summary": "Whether\u0020\u007B\u0040see\u0020self\u003A\u003A\u0024acceptPermissionTokens\u007D\u0020was\u0020set.",
+            "url": "classes/Axiam-Sdk-Auth-JwksVerifier.html#method_acceptsPermissionTokens"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Auth\\JwksVerifier\u003A\u003AexpectedAudiences\u0028\u0029",
+            "name": "expectedAudiences",
+            "summary": "Every\u0020audience\u0020this\u0020verifier\u0020accepts\u003B\u0020empty\u0020when\u0020none\u0020is\u0020configured.",
+            "url": "classes/Axiam-Sdk-Auth-JwksVerifier.html#method_expectedAudiences"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Auth\\JwksVerifier\u003A\u003AexpectedAudience\u0028\u0029",
             "name": "expectedAudience",
-            "summary": "The\u0020\u0060\u0024expectedAudience\u0060\u0020this\u0020verifier\u0020was\u0020constructed\u0020with\u0020\u0028CONTRACT.md\u0020\u00A710.1\nrule\u00206\u0029,\u0020or\u0020\u0060null\u0060\u0020when\u0020no\u0020audience\u0020check\u0020is\u0020configured.",
+            "summary": "The\u0020single\u0020audience\u0020this\u0020verifier\u0020was\u0020constructed\u0020with\u0020\u0028CONTRACT.md\u0020\u00A710.1\nrule\u00206\u0029,\u0020or\u0020\u0060null\u0060\u0020when\u0020none,\u0020or\u0020more\u0020than\u0020one,\u0020is\u0020configured.",
             "url": "classes/Axiam-Sdk-Auth-JwksVerifier.html#method_expectedAudience"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Auth\\JwksVerifier\u003A\u003Averify\u0028\u0029",
@@ -1661,9 +1791,19 @@ Search.appendIndex(
             "summary": "The\u0020tenant\u0020UUID\u0020\u00A727\u0020routes\u0020substitute\u0020for\u0020\u0060\u007Btenant_id\u007D\u0060,\u0020or\u0020\u0060null\u0060\u0020when\u0020the\u0020client\nwas\u0020constructed\u0020without\u0020one\u0020\u0028\u00A727.4\u0020rule\u00203\u0029.",
             "url": "classes/Axiam-Sdk-AxiamClient.html#method_resolvedTenantId"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AacceptsPermissionTokens\u0028\u0029",
+            "name": "acceptsPermissionTokens",
+            "summary": "Whether\u0020this\u0020client\u0027s\u0020guards\u0020accept\u0020UMA\u0020permission\u0020tokens\u0020\u0028\u00A710.1\u0020rule\u002014\u0029.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_acceptsPermissionTokens"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AexpectedAudiences\u0028\u0029",
+            "name": "expectedAudiences",
+            "summary": "Every\u0020audience\u0020local\u0020verification\u0020accepts\u003B\u0020empty\u0020when\u0020none\u0020is\u0020configured.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_expectedAudiences"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AexpectedAudience\u0028\u0029",
             "name": "expectedAudience",
-            "summary": "The\u0020\u0060\u0024expectedAudience\u0060\u0020this\u0020client\u0020was\u0020constructed\u0020with\u0020\u0028CONTRACT.md\u0020\u00A710.1\u0020rule\n6\u0029,\u0020or\u0020\u0060null\u0060\u0020when\u0020no\u0020audience\u0020check\u0020is\u0020configured.",
+            "summary": "The\u0020single\u0020\u0060\u0024expectedAudience\u0060\u0020this\u0020client\u0020was\u0020constructed\u0020with\u0020\u0028CONTRACT.md\u0020\u00A710.1\u0020rule\n6\u0029,\u0020or\u0020\u0060null\u0060\u0020when\u0020none,\u0020or\u0020more\u0020than\u0020one,\u0020is\u0020configured.",
             "url": "classes/Axiam-Sdk-AxiamClient.html#method_expectedAudience"
         },                {
             "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003A__destruct\u0028\u0029",
@@ -2011,6 +2151,41 @@ Search.appendIndex(
             "summary": "\u0060DELETE\u0020\/api\/v1\/users\/me\/federation\u002Dlinks\/\u007Blink_id\u007D\u0060\u0020\u0028CONTRACT.md\u0020\u00A738\u0029\u0020\u2014\u0020remove\u0020one\u0020of\u0020the\ncaller\u0027s\u0020own\u0020provider\u0020links.\u0020The\u0020body\u0020\u0060\u007B\u0022current_password\u0022\u003A\u0020\u2026\u007D\u0060\u0020rides\u0020on\u0020the\u0020\u0060DELETE\u0060.",
             "url": "classes/Axiam-Sdk-AxiamClient.html#method_unlinkProvider"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AstartProviderLinkStepUp\u0028\u0029",
+            "name": "startProviderLinkStepUp",
+            "summary": "\u0060POST\u0020\/api\/v1\/users\/me\/federation\u002Dlinks\/step\u002Dup\/start\u0060\u0020\u0028contract\u00201.75\u0029\u0020\u2014\u0020a\u0020new\u0020sign\u002Din\u0020at\u0020a\nprovider\u0020that\u0020is\u0020already\u0020linked,\u0020to\u0020confirm\u0020a\u0020change\u0020without\u0020a\u0020password.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_startProviderLinkStepUp"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AcompleteProviderLinkStepUp\u0028\u0029",
+            "name": "completeProviderLinkStepUp",
+            "summary": "\u0060POST\u0020\/api\/v1\/users\/me\/federation\u002Dlinks\/step\u002Dup\/complete\u0060\u0020\u0028contract\u00201.75\u0029.\u0020Returns\u0020the\u0020token\nto\u0020pass,\u0020as\u0020\u007B\u0040see\u0020LinkProof\u003A\u003AstepUpToken\u0028\u0029\u007D,\u0020to\u0020one\u0020start,\u0020unlink\u0020or\u0020accept.\u0020Sent\u0020once.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_completeProviderLinkStepUp"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AstartProviderLinkWithProof\u0028\u0029",
+            "name": "startProviderLinkWithProof",
+            "summary": "\u007B\u0040see\u0020self\u003A\u003AstartProviderLink\u0028\u0029\u007D\u0020with\u0020a\u0020\u007B\u0040see\u0020LinkProof\u007D\u0020in\u0020place\u0020of\u0020the\u0020password\n\u0028contract\u00201.75\u0029.\u0020Sent\u0020once.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_startProviderLinkWithProof"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AunlinkProviderWithProof\u0028\u0029",
+            "name": "unlinkProviderWithProof",
+            "summary": "\u007B\u0040see\u0020self\u003A\u003AunlinkProvider\u0028\u0029\u007D\u0020with\u0020a\u0020\u007B\u0040see\u0020LinkProof\u007D\u0020in\u0020place\u0020of\u0020the\u0020password\n\u0028contract\u00201.75\u0029.\u0020Sent\u0020once.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_unlinkProviderWithProof"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AgetProviderLinkOffer\u0028\u0029",
+            "name": "getProviderLinkOffer",
+            "summary": "\u0060POST\u0020\/api\/v1\/auth\/federation\/link\u002Doffer\u0060\u0020\u0028contract\u00201.75,\u0020\u00A738.3\u0029\u0020\u2014\u0020who\u0020the\u0020offer\u0020of\u0020a\nrefused\u0020sign\u002Din\u0020would\u0020link.\u0020No\u0020session\u0020is\u0020needed,\u0020but\u0020the\u0020offer\u0020works\u0020only\u0020on\u0020the\u0020client\n\u0028cookie\u0020jar\u0029\u0020of\u0020that\u0020sign\u002Din.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_getProviderLinkOffer"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AdeclineProviderLinkOffer\u0028\u0029",
+            "name": "declineProviderLinkOffer",
+            "summary": "\u0060POST\u0020\/api\/v1\/auth\/federation\/link\u002Doffer\/decline\u0060\u0020\u0028contract\u00201.75\u0029\u0020\u2014\u0020drop\u0020the\u0020offer.\u0020Succeeds\ntoo\u0020when\u0020it\u0020is\u0020already\u0020gone.\u0020No\u0020session\u0020is\u0020needed.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_declineProviderLinkOffer"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AacceptProviderLinkOffer\u0028\u0029",
+            "name": "acceptProviderLinkOffer",
+            "summary": "\u0060POST\u0020\/api\/v1\/users\/me\/federation\u002Dlinks\/offer\/complete\u0060\u0020\u0028contract\u00201.75\u0029\u0020\u2014\u0020link\u0020the\u0020offered\nidentity\u0020to\u0020the\u0020signed\u002Din\u0020account.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_acceptProviderLinkOffer"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AmfaSetupEnroll\u0028\u0029",
             "name": "mfaSetupEnroll",
             "summary": "\u0060POST\u0020\/api\/v1\/auth\/mfa\/setup\/enroll\u0060\u0020\u0028CONTRACT.md\u0020\u00A725.1\u0029\u0020\u2014\u0020start\u0020the\u0020enrolment\u0020a\n\u007B\u0040see\u0020self\u003A\u003Alogin\u0028\u0029\u007D\u0020demanded.",
@@ -2106,6 +2281,21 @@ Search.appendIndex(
             "summary": "A\u0020stable,\u0020machine\u002Dreadable\u0020failure\u0020code,\u0020when\u0020this\u0020\u0060AuthError\u0060\u0020was\u0020raised\u0020for\u0020one\nof\u0020the\u0020\u00A712.4\u0020ID\u002Dtoken\u0020validation\u0020rules.\u0020\u0060null\u0060\u0020for\u0020every\u0020other\u0020\u0060AuthError\u0060\u0020in\u0020this\nSDK\u0020\u0028wrong\u0020credentials,\u0020expired\u0020session,\u0020MFA\u0020failure,\u0020401\u0020on\u0020refresh,\u0020\u2026\u0029.",
             "url": "classes/Axiam-Sdk-Core-AuthError.html#method_getReason"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Core\\AuthError\u003A\u003AgetErrorCode\u0028\u0029",
+            "name": "getErrorCode",
+            "summary": "The\u0020\u0060error\u0060\u0020member\u0020of\u0020a\u0020refused\u0020REST\u0020call\u0027s\u0020body\u0020\u0028contract\u00201.75\u0029,\u0020or\u0020\u0060null\u0060.",
+            "url": "classes/Axiam-Sdk-Core-AuthError.html#method_getErrorCode"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Core\\AuthError\u003A\u003AgetReasonCode\u0028\u0029",
+            "name": "getReasonCode",
+            "summary": "The\u0020\u0060reason_code\u0060\u0020member\u0020\u0028contract\u00201.75\u0029,\u0020or\u0020\u0060null\u0060.\u0020Branch\u0020on\u0020this,\u0020never\u0020on\u0020a\u0020message.",
+            "url": "classes/Axiam-Sdk-Core-AuthError.html#method_getReasonCode"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Core\\AuthError\u003A\u003AgetServerMessage\u0028\u0029",
+            "name": "getServerMessage",
+            "summary": "The\u0020server\u0027s\u0020own\u0020\u0060message\u0060\u0020\u0028contract\u00201.75\u0029,\u0020for\u0020a\u0020person\u0020to\u0020read,\u0020or\u0020\u0060null\u0060.",
+            "url": "classes/Axiam-Sdk-Core-AuthError.html#method_getServerMessage"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Core\\AuthzError",
             "name": "AuthzError",
             "summary": "Authorization\u0020failure\u003A\u0020the\u0020caller\u0020is\u0020authenticated\u0020but\u0020lacks\u0020permission\u0020for\u0020the\nrequested\u0020operation\u0020\u0028CONTRACT.md\u0020\u00A72\u0029.\u0020Always\u0020constructed\u0020via\u0020\u007B\u0040see\u0020ErrorMapper\u007D\u0020so\nREST\u0020and\u0020gRPC\u0020transports\u0020cannot\u0020drift\u0020on\u0020the\u0020error\u0020taxonomy.",
@@ -2125,6 +2315,26 @@ Search.appendIndex(
             "name": "getResourceId",
             "summary": "Resource\u0020the\u0020denial\u0020applies\u0020to.",
             "url": "classes/Axiam-Sdk-Core-AuthzError.html#method_getResourceId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Core\\AuthzError\u003A\u003AgetErrorCode\u0028\u0029",
+            "name": "getErrorCode",
+            "summary": "The\u0020\u0060error\u0060\u0020member\u0020of\u0020a\u0020refused\u0020REST\u0020call\u0027s\u0020body\u0020\u0028contract\u00201.75\u0029,\u0020or\u0020\u0060null\u0060.",
+            "url": "classes/Axiam-Sdk-Core-AuthzError.html#method_getErrorCode"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Core\\AuthzError\u003A\u003AgetReasonCode\u0028\u0029",
+            "name": "getReasonCode",
+            "summary": "The\u0020\u0060reason_code\u0060\u0020member\u0020\u0028contract\u00201.75\u0029,\u0020or\u0020\u0060null\u0060.\u0020Branch\u0020on\u0020this,\u0020never\u0020on\u0020a\u0020message.",
+            "url": "classes/Axiam-Sdk-Core-AuthzError.html#method_getReasonCode"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Core\\AuthzError\u003A\u003AgetServerMessage\u0028\u0029",
+            "name": "getServerMessage",
+            "summary": "The\u0020server\u0027s\u0020own\u0020\u0060message\u0060\u0020\u0028contract\u00201.75\u0029,\u0020for\u0020a\u0020person\u0020to\u0020read,\u0020or\u0020\u0060null\u0060.",
+            "url": "classes/Axiam-Sdk-Core-AuthzError.html#method_getServerMessage"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Core\\AuthzError\u003A\u003AgetLinkOffer\u0028\u0029",
+            "name": "getLinkOffer",
+            "summary": "The\u0020link\u0020offer\u0020of\u0020a\u0020\u0060409\u0060\u0020from\u0020a\u0020sign\u002Din\u0020through\u0020a\u0020provider\u0020\u0028CONTRACT.md\u0020\u00A738.3\u0029,\u0020for\n\u007B\u0040see\u0020\\Axiam\\Sdk\\AxiamClient\u003A\u003AgetProviderLinkOffer\u0028\u0029\u007D.\u0020\u0060null\u0060\u0020everywhere\u0020else.",
+            "url": "classes/Axiam-Sdk-Core-AuthzError.html#method_getLinkOffer"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Core\\AxiamException",
             "name": "AxiamException",
@@ -2648,7 +2858,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Laravel\\AxiamGate",
             "name": "AxiamGate",
-            "summary": "Laravel\u0020authorization\u0020gate\u0020\u0028D\u002D02,\u0020CONTRACT.md\u0020\u00A71\/\u00A710\u0029\u003A\u0020a\u0020one\u002Dline\u0020delegation\u0020to\n\u007B\u0040see\u0020AxiamClient\u003A\u003Acan\u0028\u0029\u007D\u0020\u2014\u0020the\u0020server\u0027s\u0020additive\u002Donly\u0020RBAC\u0020engine\u0020\u0028allow\u002Dwins,\ndefault\u002Ddeny,\u0020no\u0020explicit\u0020deny\u002Doverride\u0029\u0020is\u0020ALWAYS\u0020the\u0020authoritative\u0020decision\u002Dmaker.",
+            "summary": "Laravel\u0020authorization\u0020gate\u0020\u0028D\u002D02,\u0020CONTRACT.md\u0020\u00A71\/\u00A710\u0029\u003A\u0020asks\u0020AXIAM\u0020whether\u0020the\u0020request\u0027s\n\u002A\u002Asigned\u002Din\u0020user\u002A\u002A\u0020\u0028the\u0020\u0060axiam_user\u0060\u0020that\u0020\u0060axiam.auth\u0060\u0020set\u0029\u0020may\u0020act\u0020on\u0020a\u0020resource.\u0020With\u0020no\nuser\u0020it\u0020refuses\u0020without\u0020a\u0020call\u003B\u0020it\u0020never\u0020asks\u0020about\u0020the\u0020application\u0027s\u0020own\u0020account.\u0020That\naccount\u0020makes\u0020the\u0020request,\u0020so\u0020its\u0020role\u0020must\u0020grant\u0020\u0060authz\u003Acheck_as\u0060.\u0020The\u0020server\n\u0028default\u002Ddeny,\u0020deny\u002Doverride\u0029\u0020is\u0020the\u0020authoritative\u0020decision\u002Dmaker.",
             "url": "classes/Axiam-Sdk-Laravel-AxiamGate.html"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Laravel\\AxiamGate\u003A\u003A__construct\u0028\u0029",
@@ -2656,9 +2866,14 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Laravel-AxiamGate.html#method___construct"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Laravel\\AxiamGate\u003A\u003AisRequestUser\u0028\u0029",
+            "name": "isRequestUser",
+            "summary": "Whether\u0020a\u0020question\u0020the\u0020Laravel\u0020Gate\u0020asks\u0020about\u0020\u0060\u0024asked\u0060\u0020is\u0020one\u0020about\u0020this\u0020request\u0027s\u0020own\nuser\u0020\u0028\u00A711.2\u0020rule\u002013\u0029.\u0020\u0060Gate\u003A\u003AforUser\u0028\u0024bob\u0029\u0060\u0020and\u0020\u0060\u0024bob\u002D\u003Ecan\u0028...\u0029\u0060\u0020ask\u0020about\u0020Bob,\u0020and\u0020the\nanswer\u0020for\u0020the\u0020request\u0027s\u0020user\u0020is\u0020not\u0020an\u0020answer\u0020about\u0020Bob.",
+            "url": "classes/Axiam-Sdk-Laravel-AxiamGate.html#method_isRequestUser"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Laravel\\AxiamGate\u003A\u003Aallows\u0028\u0029",
             "name": "allows",
-            "summary": "The\u0020ability\u0020callback\u0020Laravel\u0027s\u0020\u0060Gate\u003A\u003Adefine\u0028\u0027axiam\u0027,\u0020...\u0029\u0060\u0020registers\u0020\u0028D\u002D02\u0029\u003A\u0020true\non\u0020allow,\u0020false\u0020on\u0020deny.\u0020Laravel\u0027s\u0020own\u0020\u0060can\u003Aaxiam,\u003Cresource\u003E,\u003Caction\u003E\u0060\u0020middleware\n\u0028illuminate\/auth\u0027s\u0020\u0060Authorize\u0060\u0020middleware\u0029\u0020turns\u0020a\u0020\u0060false\u0060\u0020result\u0020into\u0020a\u0020403\nresponse\u0020automatically\u0020\u2014\u0020this\u0020method\u0020never\u0020builds\u0020an\u0020HTTP\u0020response\u0020itself.",
+            "summary": "The\u0020ability\u0020callback\u0020behind\u0020\u0060Gate\u003A\u003Adefine\u0028\u0027axiam\u0027,\u0020...\u0029\u0060\u003A\u0020true\u0020when\u0020the\u0020signed\u002Din\u0020user\nmay\u0020perform\u0020\u0060\u0024action\u0060\u0020on\u0020\u0060\u0024resource\u0060\u0020\u0028a\u0020resource\u0020UUID\u0029.\u0020A\u0020UMA\u0020permission\u0020token\u0020is\u0020held\nto\u0020its\u0020own\u0020list\u0020first\u0020\u0028\u00A711.2\u0020rule\u002012\u0029.",
             "url": "classes/Axiam-Sdk-Laravel-AxiamGate.html#method_allows"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Laravel\\AxiamGate\u003A\u003Aauthorize\u0028\u0029",
@@ -3083,7 +3298,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementApi",
             "name": "ManagementApi",
-            "summary": "The\u0020CONTRACT.md\u0020\u00A727\u0020management\u0020surface\u003A\u0020206\u0020operations\u0020across\u002029\u0020namespaces.",
+            "summary": "The\u0020CONTRACT.md\u0020\u00A727\u0020management\u0020surface\u003A\u0020207\u0020operations\u0020across\u002029\u0020namespaces.",
             "url": "classes/Axiam-Sdk-Management-ManagementApi.html"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementApi\u003A\u003A__construct\u0028\u0029",
@@ -3251,6 +3466,21 @@ Search.appendIndex(
             "summary": "CONTRACT.md\u0020\u00A729.2\u003A\u0020\u0060ParseSamlSpMetadata\u0060\u0020is\u0020\u002A\u002Aexactly\u0020one\u002A\u002A\u0020of\u0020\u0060metadata_xml\u0060\u0020and\n\u0060metadata_url\u0060.\u0020Both\u0020or\u0020neither\u0020is\u0020a\u0020local\u0020\u007B\u0040see\u0020ValidationError\u007D,\u0020raised\u0020before\u0020any\nrequest\u0020\u2014\u0020never\u0020a\u0020request\u0020the\u0020server\u0020refuses.",
             "url": "classes/Axiam-Sdk-Management-ManagementChecks.html#method_parseSpMetadataExactlyOne"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\ManagementChecks\u003A\u003AtenantScopeNotEmptyForUser\u0028\u0029",
+            "name": "tenantScopeNotEmptyForUser",
+            "summary": "\u00A75.2.3\u0020rule\u00201\u0020for\u0020\u0060roles.assign_to_user\u0060.",
+            "url": "classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForUser"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\ManagementChecks\u003A\u003AtenantScopeNotEmptyForGroup\u0028\u0029",
+            "name": "tenantScopeNotEmptyForGroup",
+            "summary": "\u00A75.2.3\u0020rule\u00201\u0020for\u0020\u0060roles.assign_to_group\u0060.",
+            "url": "classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForGroup"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\ManagementChecks\u003A\u003AtenantScopeNotEmptyForServiceAccount\u0028\u0029",
+            "name": "tenantScopeNotEmptyForServiceAccount",
+            "summary": "\u00A75.2.3\u0020rule\u00201\u0020for\u0020\u0060roles.assign_to_service_account\u0060.",
+            "url": "classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForServiceAccount"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementErrorMapper",
             "name": "ManagementErrorMapper",
             "summary": "The\u0020\u00A727\u0020status\u2192error\u0020mapper\u0020\u0028CONTRACT.md\u0020\u00A727.4\u0020rule\u00207\u0029.",
@@ -3290,6 +3520,11 @@ Search.appendIndex(
             "name": "__construct",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-ManagementTransport.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\ManagementTransport\u003A\u003ApinnedToSession\u0028\u0029",
+            "name": "pinnedToSession",
+            "summary": "A\u0020transport\u0020for\u0020one\u0020operation\u0020of\u0020several\u0020requests\u003A\u0020it\u0020sends\u0020none\u0020once\u0020the\u0020session\u0020or\u0020the\nacting\u0020tenant\u0020has\u0020changed\u0020\u0028CONTRACT.md\u0020\u00A79\u0020rule\u002010\u0029.",
+            "url": "classes/Axiam-Sdk-Management-ManagementTransport.html#method_pinnedToSession"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementTransport\u003A\u003Asend\u0028\u0029",
             "name": "send",
@@ -3356,6 +3591,61 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Manifest-ApplyReport.html#property_remaining"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange",
+            "name": "BindingChange",
+            "summary": "What\u0020one\u0020role\u0020binding\u0020entry\u0020of\u0020a\u0020\u007B\u0040see\u0020ManagementPlan\u007D\u0020is\u0020about\u003A\u0020one\u0020assignment\u0020of\u0020one\u0020role,\non\u0020one\u0020scope,\u0020to\u0020the\u0020entry\u0027s\u0020group\u0020or\u0020service\u0020account\u0020\u0028CONTRACT.md\u0020\u00A727.6.1,\u0020contract\u00201.75\u0029.",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003Adescribe\u0028\u0029",
+            "name": "describe",
+            "summary": "E.g.\u0020\u0060role\u0020editor\u0020at\u0020Folder\u0060,\u0020or\u0020\u0060role\u0020editor\u0020tenant\u002Dwide\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#method_describe"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003A\u0024role",
+            "name": "role",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#property_role"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003A\u0024resource",
+            "name": "resource",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#property_resource"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003A\u0024resourceId",
+            "name": "resourceId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#property_resourceId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003A\u0024inherit",
+            "name": "inherit",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#property_inherit"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003A\u0024tenantScope",
+            "name": "tenantScope",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#property_tenantScope"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003A\u0024held",
+            "name": "held",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#property_held"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003A\u0024addsScope",
+            "name": "addsScope",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#property_addsScope"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingChange\u003A\u003A\u0024resourceKey",
+            "name": "resourceKey",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-BindingChange.html#property_resourceKey"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\BindingRebindFailed",
             "name": "BindingRebindFailed",
             "summary": "A\u0020role\u0020binding\u0027s\u0020\u0060Update\u0060\u0020failed\u0020at\u0020its\u0020RE\u002DASSIGNMENT\u0020\u0028\u00A727.6.1\u0020addition\u00202,\u0020contract\u00201.51\u0029.",
@@ -3390,6 +3680,11 @@ Search.appendIndex(
             "name": "Update",
             "summary": "The\u0020entity\u0020exists\u0020but\u0020differs\u0020from\u0020the\u0020manifest,\u0020and\u0020will\u0020be\u0020updated\u0020in\u0020place.",
             "url": "classes/Axiam-Sdk-Management-Manifest-ChangeAction.html#enumcase_Update"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\ChangeAction\u003A\u003ARemove",
+            "name": "Remove",
+            "summary": "A\u0020role\u0020assignment\u0020the\u0020manifest\u0020no\u0020longer\u0020lists\u0020will\u0020be\u0020unassigned.\u0020Only\u0020for\u0020a\u0020role\nbinding\u0020\u0028contract\u00201.75\u0029\u003A\u0020no\u0020entity\u0020is\u0020ever\u0020removed.",
+            "url": "classes/Axiam-Sdk-Management-Manifest-ChangeAction.html#enumcase_Remove"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\ChangeAction\u003A\u003AUnchanged",
             "name": "Unchanged",
@@ -3736,6 +4031,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Manifest-PlannedChange.html#property_id"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\PlannedChange\u003A\u003A\u0024binding",
+            "name": "binding",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Manifest-PlannedChange.html#property_binding"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Manifest\\RoleBinding",
             "name": "RoleBinding",
             "summary": "One\u0020role\u0020bound\u0020to\u0020a\u0020subject\u0020\u2014\u0020a\u0020group\u0020or\u0020a\u0020service\u0020account\u0020\u2014\u0020in\u0020one\u0020of\u0020the\u0020two\u0020shapes\n\u00A727.6.1\u0020addition\u00202\u0020allows\u0020\u0028contract\u00201.51\u0029.",
@@ -3865,6 +4165,11 @@ Search.appendIndex(
             "name": "outcome",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_outcome"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024previousStatus",
+            "name": "previousStatus",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_previousStatus"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024resolutionNote",
             "name": "resolutionNote",
@@ -5465,6 +5770,11 @@ Search.appendIndex(
             "name": "idpSigningCertPem",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-CreateFederationConfigRequest.html#property_idpSigningCertPem"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\CreateFederationConfigRequest\u003A\u003A\u0024managesAccounts",
+            "name": "managesAccounts",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-CreateFederationConfigRequest.html#property_managesAccounts"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\CreateFederationConfigRequest\u003A\u003A\u0024metadataUrl",
             "name": "metadataUrl",
@@ -7255,6 +7565,11 @@ Search.appendIndex(
             "name": "id",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-FederationConfigResponse.html#property_id"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationConfigResponse\u003A\u003A\u0024managesAccounts",
+            "name": "managesAccounts",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-FederationConfigResponse.html#property_managesAccounts"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\FederationConfigResponse\u003A\u003A\u0024mintsClientSecret",
             "name": "mintsClientSecret",
@@ -11056,6 +11371,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-RegistrationTokenResponse.html#property_tenantId"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\RegistrationTokenResponse\u003A\u003A\u0024revokedAt",
+            "name": "revokedAt",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-RegistrationTokenResponse.html#property_revokedAt"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\RegistrationTokenResponse\u003A\u003A\u0024usedAt",
             "name": "usedAt",
             "summary": "",
@@ -14731,6 +15051,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-TokenExchangeTrustRequest.html#property_acceptedAudiences"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TokenExchangeTrustRequest\u003A\u003A\u0024allowedClientIds",
+            "name": "allowedClientIds",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-TokenExchangeTrustRequest.html#property_allowedClientIds"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TokenExchangeTrustRequest\u003A\u003A\u0024enabled",
             "name": "enabled",
             "summary": "",
@@ -14750,6 +15075,11 @@ Search.appendIndex(
             "name": "scopeMap",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-TokenExchangeTrustRequest.html#property_scopeMap"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TokenExchangeTrustRequest\u003A\u003A\u0024singleUse",
+            "name": "singleUse",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-TokenExchangeTrustRequest.html#property_singleUse"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TokenExchangeTrustRequest\u003A\u003A\u0024subjectMapping",
             "name": "subjectMapping",
@@ -14786,6 +15116,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-TokenExchangeTrustResponse.html#property_acceptedAudiences"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TokenExchangeTrustResponse\u003A\u003A\u0024allowedClientIds",
+            "name": "allowedClientIds",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-TokenExchangeTrustResponse.html#property_allowedClientIds"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TokenExchangeTrustResponse\u003A\u003A\u0024enabled",
             "name": "enabled",
             "summary": "",
@@ -14800,6 +15135,11 @@ Search.appendIndex(
             "name": "scopeMap",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-TokenExchangeTrustResponse.html#property_scopeMap"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TokenExchangeTrustResponse\u003A\u003A\u0024singleUse",
+            "name": "singleUse",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-TokenExchangeTrustResponse.html#property_singleUse"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TokenExchangeTrustResponse\u003A\u003A\u0024subjectMapping",
             "name": "subjectMapping",
@@ -15200,6 +15540,11 @@ Search.appendIndex(
             "name": "idpSigningCertPem",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-UpdateFederationConfigRequest.html#property_idpSigningCertPem"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UpdateFederationConfigRequest\u003A\u003A\u0024managesAccounts",
+            "name": "managesAccounts",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UpdateFederationConfigRequest.html#property_managesAccounts"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UpdateFederationConfigRequest\u003A\u003A\u0024metadataUrl",
             "name": "metadataUrl",
@@ -15961,6 +16306,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-UpdateWebhookRequest.html#property_secret"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UpdateWebhookRequest\u003A\u003A\u0024secretGraceSecs",
+            "name": "secretGraceSecs",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UpdateWebhookRequest.html#property_secretGraceSecs"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UpdateWebhookRequest\u003A\u003A\u0024url",
             "name": "url",
             "summary": "",
@@ -16441,6 +16791,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-WebhookResponse.html#property_url"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\WebhookResponse\u003A\u003A\u0024previousSecretExpiresAt",
+            "name": "previousSecretExpiresAt",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-WebhookResponse.html#property_previousSecretExpiresAt"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\NamespaceScope",
             "name": "NamespaceScope",
             "summary": "The\u0020\u0060\u007Borg_id\u007D\u0060\/\u0060\u007Btenant_id\u007D\u0060\u0020a\u0020namespace\u0020handle\u0020substitutes\u0020into\u0020its\u0020routes\n\u0028CONTRACT.md\u0020\u00A727.4\u0020rule\u00203\u0029.",
@@ -16616,6 +16971,11 @@ Search.appendIndex(
             "summary": "\u0060GET\u0020\/api\/v1\/oauth2\u002Dclients\/registration\u002Dtokens\u0060",
             "url": "classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_listRegistrationTokens"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Oauth2ClientsApi\u003A\u003ArevokeRegistrationToken\u0028\u0029",
+            "name": "revokeRegistrationToken",
+            "summary": "\u0060DELETE\u0020\/api\/v1\/oauth2\u002Dclients\/registration\u002Dtokens\/\u007Btoken_id\u007D\u0060",
+            "url": "classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_revokeRegistrationToken"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\OrganizationsApi",
             "name": "OrganizationsApi",
             "summary": "Organizations\u0020an\u0020SDK\u0020client\u0020may\u0020read\u0020and\u0020configure.\u0020Creation\u0020and\u0020deletion\u0020are\u0020outside\u0020the\nSDK\u0020boundary\u0020\u0028\u00A727.0\u0029.",
@@ -16663,7 +17023,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Page\u003A\u003AnextRequest\u0028\u0029",
             "name": "nextRequest",
-            "summary": "The\u0020request\u0020that\u0020would\u0020fetch\u0020the\u0020page\u0020after\u0020this\u0020one.",
+            "summary": "The\u0020request\u0020that\u0020would\u0020fetch\u0020the\u0020page\u0020after\u0020this\u0020one\u003A\u0020the\u0020same\u0020size\u0020and\u0020term,\u0020at\u0020this\npage\u0027s\u0020offset\u0020plus\u0020the\u0020number\u0020of\u0020rows\u0020RECEIVED.\u0020The\u0020server\u0020puts\u0020at\u0020most\u0020200\u0020rows\u0020on\u0020a\npage\u0020whatever\u0020\u0060limit\u0060\u0020asked\u0020for.",
             "url": "classes/Axiam-Sdk-Management-Page.html#method_nextRequest"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Page\u003A\u003A\u0024items",
@@ -16680,6 +17040,11 @@ Search.appendIndex(
             "name": "request",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Page.html#property_request"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Page\u003A\u003A\u0024session",
+            "name": "session",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Page.html#property_session"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\PageRequest",
             "name": "PageRequest",
@@ -16730,6 +17095,11 @@ Search.appendIndex(
             "name": "search",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-PageRequest.html#property_search"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\PageRequest\u003A\u003A\u0024session",
+            "name": "session",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-PageRequest.html#property_session"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\PermissionsApi",
             "name": "PermissionsApi",
@@ -18123,7 +18493,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Oidc\\IdTokenValidator\u003A\u003AcheckClaims\u0028\u0029",
             "name": "checkClaims",
-            "summary": "\u00A712.4\u0020rules\u00203\u20136\u0020\u2014\u0020issuer,\u0020audience,\u0020time\u0020and\u0020nonce\u0020checks\u0020over\u0020an\nalready\u002Dsignature\u002Dverified\u0020claim\u0020set.\u0020Returns\u0020the\u0020claims\u0020unchanged\u0020on\u0020success\u003B\nthrows\u0020the\u0020matching\u0020\u007B\u0040see\u0020AuthError\u007D\u0020reason\u0020code\u0020on\u0020the\u0020first\u0020failure.",
+            "summary": "\u00A712.4\u0020rules\u00203\u20136\u0020and\u00208\u0020\u2014\u0020issuer,\u0020audience,\u0020time,\u0020nonce\u0020and\u0020subject\u0020checks\u0020over\u0020an\nalready\u002Dsignature\u002Dverified\u0020claim\u0020set.\u0020Returns\u0020the\u0020claims\u0020unchanged\u0020on\u0020success\u003B\nthrows\u0020the\u0020matching\u0020\u007B\u0040see\u0020AuthError\u007D\u0020reason\u0020code\u0020on\u0020the\u0020first\u0020failure.",
             "url": "classes/Axiam-Sdk-Oidc-IdTokenValidator.html#method_checkClaims"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Oidc\\IdTokenValidator\u003A\u003AconstantTimeEquals\u0028\u0029",
@@ -18175,6 +18545,11 @@ Search.appendIndex(
             "name": "REASON_NONCE_MISMATCH",
             "summary": "",
             "url": "classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_NONCE_MISMATCH"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Oidc\\IdTokenValidator\u003A\u003AREASON_ID_TOKEN_MISSING",
+            "name": "REASON_ID_TOKEN_MISSING",
+            "summary": "A\u0020code\u0020exchange\u0020that\u0020asked\u0020for\u0020\u0060openid\u0060\u0020was\u0020answered\u0020without\u0020an\u0020\u0060id_token\u0060.",
+            "url": "classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_ID_TOKEN_MISSING"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Oidc\\IntrospectionResult",
             "name": "IntrospectionResult",
@@ -19551,6 +19926,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Opaque-OpaqueEnrollment.html#method___construct"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Opaque\\OpaqueEnrollment\u003A\u003AtoManagementModel\u0028\u0029",
+            "name": "toManagementModel",
+            "summary": "This\u0020enrolment\u0020as\u0020the\u0020type\u0020the\u0020management\u0020requests\u0020carry,\u0020for\u0020the\u0020\u0060opaque\u0060\u0020member\u0020of\n\u0060CreateUserRequest\u0060.",
+            "url": "classes/Axiam-Sdk-Opaque-OpaqueEnrollment.html#method_toManagementModel"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Opaque\\OpaqueEnrollment\u003A\u003AtoWire\u0028\u0029",
             "name": "toWire",
             "summary": "This\u0020enrolment\u0020as\u0020the\u0020array\u0020the\u0020password\u002Dsetting\u0020endpoints\u0020accept\u0020as\u0020their\u0020\u0060opaque\u0060\u0020member.",
@@ -20213,7 +20593,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Reactor\\ReactorProtocol\u003A\u003Averify\u0028\u0029",
             "name": "verify",
-            "summary": "Constant\u002Dtime\u0020verification\u0020of\u0020a\u0020hex\u002Dencoded\u0020MAC.\u0020Never\u0020throws\u003A\u0020a\u0020non\u002Dhex\u0020or\nwrong\u002Dlength\u0020signature\u0020verifies\u0020as\u0020false.",
+            "summary": "Constant\u002Dtime\u0020verification\u0020of\u0020a\u0020hex\u002Dencoded\u0020MAC.\u0020Never\u0020throws\u003A\u0020a\u0020non\u002Dhex\u0020or\nwrong\u002Dlength\u0020signature\u0020verifies\u0020as\u0020false.\u0020An\u0020empty\u0020key\u0020is\u0020refused.",
             "url": "classes/Axiam-Sdk-Reactor-ReactorProtocol.html#method_verify"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Reactor\\ReactorProtocol\u003A\u003AdecodeEvent\u0028\u0029",
@@ -20631,6 +21011,21 @@ Search.appendIndex(
             "summary": "Resets\u0020the\u0020principal\u0020scope\u0020to\u0020\u0022unknown\u0022\u0020\u0028\u00A75.2\u0020rule\u00201\u0029\u003A\u0020a\u0020session\u0020that\u0020just\ncompleted\u0020WITHOUT\u0020reporting\u0020a\u0020\u0060LoginUserInfo\u0060\u0020\u2014\u0020WebAuthn\u0020authentication,\u0020SSO,\u0020a\ndevice\u0020login,\u0020or\u0020an\u0020ordinary\u0020logout\u0020\u2014\u0020must\u0020not\u0020let\n\u007B\u0040see\u0020\\Axiam\\Sdk\\AxiamClient\u003A\u003AactingTenant\u0028\u0029\u007D\u0020keep\u0020gating\u0020on\u0020a\u0020PREVIOUS\nprincipal\u0027s\u0020reach.",
             "url": "classes/Axiam-Sdk-Session.html#method_resetPrincipalScope"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AprincipalTenantId\u0028\u0029",
+            "name": "principalTenantId",
+            "summary": "The\u0020tenant\u0020the\u0020signed\u002Din\u0020principal\u0027s\u0020account\u0020lives\u0020in\u0020\u0028\u00A75.2.2\u0029,\u0020when\u0020a\u0020login\u0020reported\u0020it.",
+            "url": "classes/Axiam-Sdk-Session.html#method_principalTenantId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003ArecordPrincipalTenantId\u0028\u0029",
+            "name": "recordPrincipalTenantId",
+            "summary": "Records\u0020\u007B\u0040see\u0020self\u003A\u003AprincipalTenantId\u0028\u0029\u007D.",
+            "url": "classes/Axiam-Sdk-Session.html#method_recordPrincipalTenantId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AonCredentialsChanged\u0028\u0029",
+            "name": "onCredentialsChanged",
+            "summary": "Registers\u0020what\u0020to\u0020run\u0020when\u0020the\u0020credentials\u0020change\u0020\u0028the\u0020decision\u0020memo\u0020is\u0020cleared\u0029.",
+            "url": "classes/Axiam-Sdk-Session.html#method_onCredentialsChanged"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AresetCsrf\u0028\u0029",
             "name": "resetCsrf",
             "summary": "Clears\u0020the\u0020captured\u0020CSRF\u0020token\u0020\u2014\u0020called\u0020by\u0020\u007B\u0040see\u0020\\Axiam\\Sdk\\AxiamClient\u003A\u003Alogout\u0028\u0029\u007D\u0020so\u0020a\nlogged\u002Dout\u0020session\u0020never\u0020echoes\u0020a\u0020stale\u0020\u0060X\u002DCSRF\u002DToken\u0060\u0020on\u0020a\u0020subsequent\u0020\u0028re\u002Dauthenticated\u0029\nrequest.\u0020Purely\u0020additive\u003A\u0020does\u0020not\u0020change\u0020\u007B\u0040see\u0020self\u003A\u003AcsrfToken\u0028\u0029\u007D\u0027s\u0020or\n\u007B\u0040see\u0020self\u003A\u003ArefreshIfNeeded\u0028\u0029\u007D\u0027s\u0020existing\u0020behavior\u0020in\u0020any\u0020other\u0020way.",
@@ -20646,15 +21041,100 @@ Search.appendIndex(
             "summary": "The\u0020current\u0020access\u0020token,\u0020read\u0020live\u0020from\u0020the\u0020shared\u0020cookie\u0020jar\u0027s\u0020\u0060axiam_access\u0060\nentry\u0020rather\u0020than\u0020cached\u0020separately\u0020\u2014\u0020avoids\u0020a\u0020second,\u0020potentially\u002Dstale,\u0020copy\nof\u0020the\u0020token\u0020\u0028mirrors\u0020the\u0020Java\u0020SDK\u0027s\u0020\u0060SessionState\u003A\u003AcachedAccessToken\u0028\u0029\u0060\u0020and\nthe\u0020Go\u0020SDK\u0027s\u0020\u0060cookieValue\u0028\u0029\u0060\u0020helper\u0029.",
             "url": "classes/Axiam-Sdk-Session.html#method_accessToken"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AcredentialEpoch\u0028\u0029",
+            "name": "credentialEpoch",
+            "summary": "Identifies\u0020the\u0020session\u0020this\u0020object\u0020currently\u0020holds.\u0020A\u0020request\u0020belongs\u0020to\u0020the\u0020one\u0020it\u0020was\nsent\u0020under\u003A\u0020it\u0020is\u0020not\u0020repeated\u0020under\u0020another\u0020\u0028CONTRACT.md\u0020\u00A79\u0020rule\u00208\u0029.",
+            "url": "classes/Axiam-Sdk-Session.html#method_credentialEpoch"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003ArequestGeneration\u0028\u0029",
+            "name": "requestGeneration",
+            "summary": "What\u0020a\u0020request\u0020has\u0020to\u0020match\u0020to\u0020be\u0020sent\u0020again\u003A\u0020the\u0020session\u0020and\u0020the\u0020acting\u0020tenant.",
+            "url": "classes/Axiam-Sdk-Session.html#method_requestGeneration"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AassertSameRequestGeneration\u0028\u0029",
+            "name": "assertSameRequestGeneration",
+            "summary": "Raises\u0020\u007B\u0040see\u0020AuthError\u007D\u0020if\u0020the\u0020\u007B\u0040see\u0020self\u003A\u003ArequestGeneration\u0028\u0029\u007D\u0020a\u0020request\u0020was\u0020sent\nunder\u0020is\u0020no\u0020longer\u0020the\u0020current\u0020one\u0020\u0028CONTRACT.md\u0020\u00A79\u0020rule\u00208\u0029.",
+            "url": "classes/Axiam-Sdk-Session.html#method_assertSameRequestGeneration"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AassertSameSession\u0028\u0029",
+            "name": "assertSameSession",
+            "summary": "Raises\u0020\u007B\u0040see\u0020AuthError\u007D\u0020if\u0020the\u0020session\u0020has\u0020changed\u0020since\u0020\u0060\u0024epoch\u0060.",
+            "url": "classes/Axiam-Sdk-Session.html#method_assertSameSession"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AsignIn\u0028\u0029",
+            "name": "signIn",
+            "summary": "Runs\u0020a\u0020sign\u002Din.\u0020Nothing\u0020of\u0020the\u0020current\u0020session\u0020changes\u0020until\u0020what\u0020it\u0020receives\u0020is\u0020adopted\nthrough\u0020the\u0020\u007B\u0040see\u0020SignIn\u007D\u0020it\u0020is\u0020given\u0020\u0028\u00A79\u0020rule\u002010\u0029\u003A\u0020a\u0020sign\u002Din\u0020that\u0020fails\u0020or\u0020ends\u0020in\u0020a\nchallenge\u0020is\u0020not\u0020a\u0020session\u0020change,\u0020and\u0020a\u0020refresh\u0020in\u0020flight\u0020meanwhile\u0020is\u0020still\u0020committed.",
+            "url": "classes/Axiam-Sdk-Session.html#method_signIn"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AbeginSignIn\u0028\u0029",
+            "name": "beginSignIn",
+            "summary": "A\u0020sign\u002Din\u0020that\u0020changes\u0020nothing\u0020until\u0020it\u0020is\u0020adopted\u003A\u0020for\u0020a\u0020grant\u0020that\u0020polls\u0020for\u0020a\u0020long\ntime,\u0020during\u0020which\u0020the\u0020current\u0020session\u0020stays\u0020usable.",
+            "url": "classes/Axiam-Sdk-Session.html#method_beginSignIn"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AassertCurrent\u0028\u0029",
+            "name": "assertCurrent",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Session.html#method_assertCurrent"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AendCount\u0028\u0029",
+            "name": "endCount",
+            "summary": "How\u0020many\u0020logouts\u0020and\u0020closes\u0020there\u0020have\u0020been.",
+            "url": "classes/Axiam-Sdk-Session.html#method_endCount"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AassertNotEndedSince\u0028\u0029",
+            "name": "assertNotEndedSince",
+            "summary": "Fails\u0020once\u0020a\u0020logout\u0020or\u0020close\u0020happened\u0020after\u0020\u007B\u0040see\u0020self\u003A\u003AendCount\u0028\u0029\u007D\u0020returned\u0020\u0060\u0024count\u0060\u003A\na\u0020waiting\u0020retry\u0020or\u0020poll\u0020is\u0020then\u0020abandoned\u0020\u0028\u00A716,\u0020\u00A718.1\u0029.",
+            "url": "classes/Axiam-Sdk-Session.html#method_assertNotEndedSince"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AadoptSession\u0028\u0029",
+            "name": "adoptSession",
+            "summary": "Adopts\u0020a\u0020cookie\u0020session\u0020in\u0020one\u0020step.\u0020Called\u0020by\u0020\u007B\u0040see\u0020SignIn\u003A\u003Aadopt\u0028\u0029\u007D.",
+            "url": "classes/Axiam-Sdk-Session.html#method_adoptSession"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AadoptBearer\u0028\u0029",
+            "name": "adoptBearer",
+            "summary": "Adopts\u0020a\u0020bearer\u0020credential.\u0020Called\u0020by\u0020\u007B\u0040see\u0020SignIn\u003A\u003AadoptBearer\u0028\u0029\u007D.\u0020This\u0020is\u0020a\u0020sign\u002Din\u003A\u0020the\nprevious\u0020session\u0027s\u0020cookies\u0020and\u0020CSRF\u0020token\u0020go\u0020in\u0020the\u0020same\u0020step,\u0020because\u0020the\u0020server\u0020reads\nthe\u0020access\u0020cookie\u0020before\u0020the\u0020bearer\u0020and\u0020would\u0020keep\u0020acting\u0020as\u0020the\u0020previous\u0020user.",
+            "url": "classes/Axiam-Sdk-Session.html#method_adoptBearer"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003Adetach\u0028\u0029",
+            "name": "detach",
+            "summary": "Takes\u0020the\u0020session\u0020out\u0020of\u0020the\u0020client\u0020and\u0020ends\u0020it\u0020locally,\u0020before\u0020a\u0020logout\u0020is\u0020sent\n\u0028\u00A79\u0020rule\u00209\u0029.",
+            "url": "classes/Axiam-Sdk-Session.html#method_detach"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AsignOut\u0028\u0029",
+            "name": "signOut",
+            "summary": "Ends\u0020the\u0020session\u003A\u0020drops\u0020the\u0020cookies,\u0020the\u0020CSRF\u0020token,\u0020any\u0020adopted\u0020credential\u0020and\u0020what\u0020the\nlast\u0020login\u0020reported.",
+            "url": "classes/Axiam-Sdk-Session.html#method_signOut"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AisSignedOut\u0028\u0029",
+            "name": "isSignedOut",
+            "summary": "True\u0020after\u0020a\u0020logout\u0020or\u0020close\u0020until\u0020a\u0020new\u0020session\u0020or\u0020credential\u0020is\u0020held.",
+            "url": "classes/Axiam-Sdk-Session.html#method_isSignedOut"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003ArefreshIfNeeded\u0028\u0029",
             "name": "refreshIfNeeded",
-            "summary": "Returns\u0020the\u0020SAME\u0020\u0060PromiseInterface\u0060\u0020to\u0020every\u0020caller\u0020until\u0020it\u0020resolves\u0020\u0028SC\u00232,\nD\u002D06\u0029.\u0020On\u0020success\u003A\u0020captures\u0020the\u0020\u0060X\u002DCSRF\u002DToken\u0060\u0020response\u0020header,\u0020then\u0020clears\u0020the\nstored\u0020promise.\u0020On\u0020failure\u003A\u0020clears\u0020the\u0020stored\u0020promise\u0020and\u0020rejects\u0020with\n\u0060AuthError\u0060\u0020\u2014\u0020no\u0020retry\u0020loop\u0020\u0028\u00A79.3\u0029.\u0020Clear\u002Don\u002Dboth\u002Dpaths\u0020bookkeeping\u0020and\u0020the\nfailure\u002Dto\u002D\u0060AuthError\u0060\u0020translation\u0020are\u0020factored\u0020into\u0020\u007B\u0040see\u0020RefreshGuard\u003A\u003Asettle\u0028\u0029\u007D\nso\u0020REST\u0020and\u0020\u0028later\u0029\u0020gRPC\u0020never\u0020re\u002Dimplement\u0020\u2014\u0020or\u0020drift\u0020on\u0020\u2014\u0020that\u0020one\u0020mechanism\u003B\n\u007B\u0040see\u0020RefreshGuard\u003A\u003Asettle\u0028\u0029\u007D\u0027s\u0020\u0060\u0024onClear\u0060\u0020closure\u0020below\u0020is\u0020invoked\u0020on\u0020EITHER\noutcome,\u0020never\u0020on\u0020both,\u0020never\u0020on\u0020neither.",
+            "summary": "Returns\u0020a\u0020promise\u0020of\u0020the\u0020one\u0020cookie\u002Dsession\u0020refresh\u0020in\u0020flight,\u0020creating\u0020it\u0020if\u0020there\u0020is\nnone.\u0020Nothing\u0020is\u0020sent\u0020until\u0020a\u0020caller\u0020waits.\u0020Every\u0020caller\u0020of\u0020a\u0020refresh\u0020whose\u0020session\u0020is\ngone\u0020gets\u0020an\u0020\u007B\u0040see\u0020AuthError\u007D.",
             "url": "classes/Axiam-Sdk-Session.html#method_refreshIfNeeded"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003ArefreshRunning\u0028\u0029",
+            "name": "refreshRunning",
+            "summary": "Whether\u0020a\u0020refresh\u0020request\u0020is\u0020being\u0020sent\u0020or\u0020is\u0020on\u0020the\u0020wire.",
+            "url": "classes/Axiam-Sdk-Session.html#method_refreshRunning"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003ArefreshNow\u0028\u0029",
+            "name": "refreshNow",
+            "summary": "The\u0020blocking\u0020form\u003A\u0020sends\u0020the\u0020refresh,\u0020or\u0020waits\u0020for\u0020the\u0020caller\u0020that\u0020is\u0020sending\u0020it.",
+            "url": "classes/Axiam-Sdk-Session.html#method_refreshNow"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003ArefreshGuard\u0028\u0029",
             "name": "refreshGuard",
             "summary": "The\u0020generic\u0020single\u002Dflight\u0020primitive\u0020behind\u0020\u007B\u0040see\u0020self\u003A\u003ArefreshIfNeeded\u0028\u0029\u007D\n\u0028CONTRACT.md\u0020\u00A79\u0029\u0020\u2014\u0020and,\u0020additively,\u0020behind\u0020\u0060oidc_refresh\u0060\u0027s\u0020own\u0020single\u002Dflight\nrequirement\u0020\u0028\u00A712.1\u003A\u0020\u0022\u0060oidc_refresh\u0060\u0020MUST\u0020be\u0020governed\u0020by\u0020a\u0020\u00A79\u002Dconformant\nsingle\u002Dflight\u0020guard\u0022\u0029.",
             "url": "classes/Axiam-Sdk-Session.html#method_refreshGuard"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003ArefreshBody\u0028\u0029",
+            "name": "refreshBody",
+            "summary": "The\u0020\u0060\/api\/v1\/auth\/refresh\u0060\u0020body\u0020per\u0020\u0060openapi.json\u0060\u0027s\u0020\u0060RefreshRequest\u0060\u003A\u0020\u0060tenant_id\u0060\u0020and\n\u0060org_id\u0060,\u0020both\u0020read\u0020from\u0020the\u0020access\u0020token\u0027s\u0020unverified\u0020claims\u0020\u0028the\u0020token\u0020was\u0020trusted\u0020when\nit\u0020was\u0020received,\u0020and\u0020this\u0020only\u0020builds\u0020the\u0020request\u0029.",
+            "url": "classes/Axiam-Sdk-Session.html#method_refreshBody"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AREFRESH_KIND_SESSION",
             "name": "REFRESH_KIND_SESSION",
@@ -20665,6 +21145,11 @@ Search.appendIndex(
             "name": "REFRESH_KIND_OIDC",
             "summary": "Guard\u002Dslot\u0020kind\u0020for\u0020the\u0020\u00A712\u0020\u0060oidc_refresh\u0060\u0020OAuth2\u0020token\u002Dendpoint\u0020path\n\u0028CONTRACT.md\u0020\u00A79\u0020rule\u00205\u0020\/\u0020F\u002D06\u0029.\u0020Used\u0020by\u0020\u007B\u0040see\u0020\\Axiam\\Sdk\\Oidc\\OidcClient\u003A\u003AoidcRefresh\u0028\u0029\u007D\ntogether\u0020with\u0020a\u0020per\u002Drefresh\u002Dtoken\u0020key,\u0020so\u0020a\u0020second\u0020concurrent\u0020caller\u0020presenting\u0020the\nSAME\u0020token\u0020shares\u0020the\u0020one\u0020wire\u0020call\u0027s\u0020outcome\u0020instead\u0020of\u0020replaying\u0020an\u0020already\u002Dconsumed\n\u0028single\u002Duse,\u0020rotating\u0029\u0020token,\u0020while\u0020a\u0020caller\u0020with\u0020a\u0020different\u0020token\u0020has\u0020its\u0020own\u0020flight.",
             "url": "classes/Axiam-Sdk-Session.html#constant_REFRESH_KIND_OIDC"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AAUTH_TIMEOUT_SECONDS",
+            "name": "AUTH_TIMEOUT_SECONDS",
+            "summary": "Total\u0020deadline\u0020of\u0020a\u0020login,\u0020refresh\u0020or\u0020logout\u0020request,\u0020reading\u0020the\u0020body\u0020included.",
+            "url": "classes/Axiam-Sdk-Session.html#constant_AUTH_TIMEOUT_SECONDS"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Ssf\\InMemoryReplayStore",
             "name": "InMemoryReplayStore",
@@ -20678,7 +21163,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Ssf\\InMemoryReplayStore\u003A\u003AcheckAndRecord\u0028\u0029",
             "name": "checkAndRecord",
-            "summary": "Record\u0020\u0060\u0024jti\u0060\u0020for\u0020\u0060\u0024windowSeconds\u0060\u0020and\u0020return\u0020\u0060true\u0060,\u0020or\u0020return\u0020\u0060false\u0060\u0020without\u0020recording\nwhen\u0020it\u0020is\u0020already\u0020held.\u0020MUST\u0020be\u0020atomic\u003A\u0020two\u0020concurrent\u0020calls\u0020with\u0020one\u0020\u0060jti\u0060\u0020must\u0020not\u0020both\nsee\u0020\u0060true\u0060\u0020\u0028a\u0020shared\u0020store\u0020implements\u0020this\u0020with\u0020an\u0020atomic\u0020add,\u0020e.g.\u0020Redis\u0020\u0060SET\u0020NX\u0020EX\u0060\u0029.",
+            "summary": "Record\u0020\u0060\u0024jti\u0060\u0020for\u0020\u0060\u0024windowSeconds\u0060\u0020\u0028the\u0020receiver\u0027s\u0020replay\u0020window\u0020plus\u0020600\u0020seconds\u003B\u0020keep\u0020it\nat\u0020least\u0020that\u0020long\u0029\u0020and\u0020return\u0020\u0060true\u0060,\u0020or\u0020return\u0020\u0060false\u0060\u0020without\u0020recording\nwhen\u0020it\u0020is\u0020already\u0020held.\u0020MUST\u0020be\u0020atomic\u003A\u0020two\u0020concurrent\u0020calls\u0020with\u0020one\u0020\u0060jti\u0060\u0020must\u0020not\u0020both\nsee\u0020\u0060true\u0060\u0020\u0028a\u0020shared\u0020store\u0020implements\u0020this\u0020with\u0020an\u0020atomic\u0020add,\u0020e.g.\u0020Redis\u0020\u0060SET\u0020NX\u0020EX\u0060\u0029.",
             "url": "classes/Axiam-Sdk-Ssf-InMemoryReplayStore.html#method_checkAndRecord"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Ssf\\RefusedSet",
@@ -20708,7 +21193,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Ssf\\ReplayStore\u003A\u003AcheckAndRecord\u0028\u0029",
             "name": "checkAndRecord",
-            "summary": "Record\u0020\u0060\u0024jti\u0060\u0020for\u0020\u0060\u0024windowSeconds\u0060\u0020and\u0020return\u0020\u0060true\u0060,\u0020or\u0020return\u0020\u0060false\u0060\u0020without\u0020recording\nwhen\u0020it\u0020is\u0020already\u0020held.\u0020MUST\u0020be\u0020atomic\u003A\u0020two\u0020concurrent\u0020calls\u0020with\u0020one\u0020\u0060jti\u0060\u0020must\u0020not\u0020both\nsee\u0020\u0060true\u0060\u0020\u0028a\u0020shared\u0020store\u0020implements\u0020this\u0020with\u0020an\u0020atomic\u0020add,\u0020e.g.\u0020Redis\u0020\u0060SET\u0020NX\u0020EX\u0060\u0029.",
+            "summary": "Record\u0020\u0060\u0024jti\u0060\u0020for\u0020\u0060\u0024windowSeconds\u0060\u0020\u0028the\u0020receiver\u0027s\u0020replay\u0020window\u0020plus\u0020600\u0020seconds\u003B\u0020keep\u0020it\nat\u0020least\u0020that\u0020long\u0029\u0020and\u0020return\u0020\u0060true\u0060,\u0020or\u0020return\u0020\u0060false\u0060\u0020without\u0020recording\nwhen\u0020it\u0020is\u0020already\u0020held.\u0020MUST\u0020be\u0020atomic\u003A\u0020two\u0020concurrent\u0020calls\u0020with\u0020one\u0020\u0060jti\u0060\u0020must\u0020not\u0020both\nsee\u0020\u0060true\u0060\u0020\u0028a\u0020shared\u0020store\u0020implements\u0020this\u0020with\u0020an\u0020atomic\u0020add,\u0020e.g.\u0020Redis\u0020\u0060SET\u0020NX\u0020EX\u0060\u0029.",
             "url": "classes/Axiam-Sdk-Ssf-ReplayStore.html#method_checkAndRecord"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Ssf\\SecurityEvent",
@@ -21066,6 +21551,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Symfony-AxiamAuthSubscriber.html#method_getSubscribedEvents"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Symfony\\AxiamAuthSubscriber\u003A\u003Aidentify\u0028\u0029",
+            "name": "identify",
+            "summary": "Runs\u0020before\u0020the\u0020firewall\u003A\u0020sets\u0020\u0060axiam_user\u0060\u0020for\u0020a\u0020request\u0020whose\u0020credential\u0020passes\nevery\u0020check,\u0020and\u0020nothing\u0020otherwise.\u0020The\u0020refusal\u0020is\u0020left\u0020to\n\u007B\u0040see\u0020self\u003A\u003AonKernelRequest\u0028\u0029\u007D.",
+            "url": "classes/Axiam-Sdk-Symfony-AxiamAuthSubscriber.html#method_identify"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Symfony\\AxiamAuthSubscriber\u003A\u003AonKernelRequest\u0028\u0029",
             "name": "onKernelRequest",
             "summary": "Authenticates\u0020the\u0020inbound\u0020request\u0020and,\u0020for\u0020cookie\u002Dauthenticated\u0020writes,\u0020enforces\u0020CSRF.",
@@ -21073,12 +21563,17 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Symfony\\AxiamBundle",
             "name": "AxiamBundle",
-            "summary": "The\u0020Symfony\u0020bundle\u0020bootstrap.\u0020This\u0020class\u0020intentionally\u0020carries\u0020no\u0020container\nextension\u0020of\u0020its\u0020own\u0020\u2014\u0020\u0060AxiamAuthSubscriber\u0060\u0020\u0028\u0060kernel.event_subscriber\u0060\u0029,\n\u0060AxiamVoter\u0060\u0020\u0028\u0060security.voter\u0060\u0029,\u0020and\u0020\u0060AxiamAccessAttributeListener\u0060\n\u0028\u0060kernel.event_subscriber\u0060,\u0020CONTRACT.md\u0020\u00A711\u0020declarative\u0020authorization\u0020helpers\u0029\nare\u0020all\u0020wired\u0020via\u0020the\u0020consuming\u0020application\u0027s\u0020OWN\u0020\u0060config\/services.yaml\u0060\u0020\u0028manual\nregistration,\u0020Pitfall\u00205\u0029,\u0020exactly\u0020like\u0020the\u0020\u0060config\/bundles.php\u0060\u0020entry\u0020that\nregisters\u0020this\u0020bundle\u0020itself.\u0020Registering\u0020this\u0020class\u0020is\u0020what\u0020tells\u0020Symfony\u0027s\nkernel\u0020the\u0020AXIAM\u0020SDK\u0020bundle\u0020is\u0020present\u003B\u0020it\u0020performs\u0020no\u0020additional\u0020auto\u002Dwiring\nbeyond\u0020that\u0020on\u0020its\u0020own.",
+            "summary": "The\u0020Symfony\u0020bundle\u0020bootstrap.\u0020It\u0020has\u0020no\u0020container\u0020extension\u003A\u0020the\u0020services\u0020are\u0020declared\u0020in\nthe\u0020application\u0027s\u0020own\u0020\u0060config\/services.yaml\u0060\u0020\u0028Pitfall\u00205\u0029.\u0020The\u0020one\u0020thing\u0020it\u0020does\u0020is\u0020give\u0020a\ndeclared\u0020\u007B\u0040see\u0020AxiamVoter\u007D\u0020the\u0020\u0060request_stack\u0060,\u0020where\u0020the\u0020voter\u0020reads\u0020the\u0020signed\u002Din\u0020user,\nand\u0020\u0060security.token_storage\u0060\u0020when\u0020the\u0020application\u0020has\u0020SecurityBundle.",
             "url": "classes/Axiam-Sdk-Symfony-AxiamBundle.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Symfony\\AxiamBundle\u003A\u003Abuild\u0028\u0029",
+            "name": "build",
+            "summary": "Adds\u0020\u007B\u0040see\u0020VoterArgumentsPass\u007D.",
+            "url": "classes/Axiam-Sdk-Symfony-AxiamBundle.html#method_build"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Symfony\\AxiamVoter",
             "name": "AxiamVoter",
-            "summary": "Symfony\u0020authorization\u0020voter\u0020\u0028D\u002D02,\u0020CONTRACT.md\u0020\u00A71\/\u00A710\u0029\u003A\u0020a\u0020one\u002Dline\u0020delegation\u0020to\n\u007B\u0040see\u0020AxiamClient\u003A\u003Acan\u0028\u0029\u007D\u0020\u2014\u0020the\u0020server\u0027s\u0020additive\u002Donly\u0020RBAC\u0020engine\u0020\u0028allow\u002Dwins,\ndefault\u002Ddeny,\u0020no\u0020explicit\u0020deny\u002Doverride\u0029\u0020is\u0020ALWAYS\u0020the\u0020authoritative\ndecision\u002Dmaker.\u0020This\u0020class\u0020never\u0020caches\u0020a\u0020decision\u0020beyond\u0020the\u0020token\u0027s\u0020own\u0020TTL\u0020and\nnever\u0020implements\u0020a\u0020client\u002Dside\u0020deny\u002Doverride\u0020\u0028project\u0020RBAC\u0020constraint,\nCLAUDE.md\u0029.",
+            "summary": "Symfony\u0020authorization\u0020voter\u0020\u0028D\u002D02,\u0020CONTRACT.md\u0020\u00A71\/\u00A710\u0029\u003A\u0020asks\u0020AXIAM\u0020whether\u0020the\u0020request\u0027s\n\u002A\u002Asigned\u002Din\u0020user\u002A\u002A\u0020\u0028the\u0020\u0060axiam_user\u0060\u0020that\u0020\u007B\u0040see\u0020AxiamAuthSubscriber\u007D\u0020set\u0029\u0020may\u0020act\u0020on\u0020a\nresource.\u0020With\u0020no\u0020user\u0020it\u0020denies\u0020without\u0020a\u0020call\u003B\u0020it\u0020never\u0020asks\u0020about\u0020the\u0020application\u0027s\nown\u0020account.\u0020That\u0020account\u0020makes\u0020the\u0020request,\u0020so\u0020its\u0020role\u0020must\u0020grant\u0020\u0060authz\u003Acheck_as\u0060.",
             "url": "classes/Axiam-Sdk-Symfony-AxiamVoter.html"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Symfony\\AxiamVoter\u003A\u003A__construct\u0028\u0029",
@@ -21168,7 +21663,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003ACURL_GROUPS",
             "name": "CURL_GROUPS",
-            "summary": "The\u0020OpenSSL\u00203.5\u002B\u0020group\u0020list\u0020the\u0020REST\u0020transport\u0020hands\u0020to\u0020\u0060CURLOPT_SSL_EC_CURVES\u0060.\u0020A\u0020\u0060\u002A\u0060\nmarks\u0020a\u0020group\u0020a\u0020key\u0020share\u0020is\u0020sent\u0020for\u003B\u0020order\u0020is\u0020the\u0020client\u0027s\u0020preference.",
+            "summary": "The\u0020OpenSSL\u00203.5\u002B\u0020group\u0020list\u0020the\u0020REST\u0020transport\u0020hands\u0020to\u0020\u0060CURLOPT_SSL_EC_CURVES\u0060,\u0020in\u0020the\nclient\u0027s\u0020order\u0020of\u0020preference\u0020\u0028CONTRACT.md\u0020\u00A76.2\u0020rule\u00207\u0029\u003A\u0020the\u0020three\u0020hybrid\u0020groups,\u0020then\nX25519,\u0020P\u002D256\u0020and\u0020P\u002D384,\u0020then\u0020the\u0020classical\u0020groups\u0020OpenSSL\u0020also\u0020offers\u0020by\u0020default,\u0020which\nthis\u0020list\u0020would\u0020otherwise\u0020drop.\u0020A\u0020\u0060\u002A\u0060\u0020marks\u0020a\u0020group\u0020a\u0020key\u0020share\u0020is\u0020sent\u0020for\u003B\u0020a\u0020\u0060\u003F\u0060\u0020marks\none\u0020that\u0020is\u0020skipped\u0020where\u0020the\u0020loaded\u0020OpenSSL\u0020does\u0020not\u0020have\u0020it.",
             "url": "classes/Axiam-Sdk-Tls-PostQuantumKex.html#constant_CURL_GROUPS"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Tls\\PostQuantumKex\u003A\u003AMIN_OPENSSL",
@@ -21413,7 +21908,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Webhook\\AxiamWebhooks",
             "name": "AxiamWebhooks",
-            "summary": "Verifies\u0020the\u0020\u0060X\u002DAxiam\u002DSignature\u0060\u0020HMAC\u002DSHA256\u0020header\u0020AXIAM\u0020attaches\u0020to\u0020every\u0020webhook\ndelivery\u0020\u0028CONTRACT.md\u0020\u00A713,\u0020T\u002D145\u0029.\u0020Mirrors\u0020the\u0020server\u0027s\u0020signer\n\u0028\u0060crates\/axiam\u002Dapi\u002Drest\/src\/webhook.rs\u0060\u0027s\u0020\u0060compute_signature_v2\u0060\u0029\u003A\u0020the\u0020MAC\u0020covers\u0020the\nASCII\u0020string\u0020\u0060\u003Ct\u003E.\u003Craw_body\u003E\u0060,\u0020keyed\u0020with\u0020the\u0020webhook\u0020secret\u0027s\u0020raw\u0020UTF\u002D8\u0020bytes.",
+            "summary": "Verifies\u0020the\u0020\u0060X\u002DAxiam\u002DSignature\u0060\u0020header\u0020AXIAM\u0020attaches\u0020to\u0020every\u0020webhook\u0020delivery\n\u0028CONTRACT.md\u0020\u00A713,\u0020T\u002D145\u003B\u0020\u0060v2\u0060\u0020since\u0020contract\u00201.75\u0029\u003A\n\u0060t\u003D\u003Cunix_seconds\u003E,v1\u003D\u003Chex\u003E\u005B,v1\u003D\u003Chex\u003E\u005D,v2\u003D\u003Chex\u003E\u005B,v2\u003D\u003Chex\u003E\u005D\u0060,\u0020where",
             "url": "classes/Axiam-Sdk-Webhook-AxiamWebhooks.html"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Webhook\\AxiamWebhooks\u003A\u003Averify\u0028\u0029",
@@ -21428,7 +21923,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Webhook\\WebhookEvent",
             "name": "WebhookEvent",
-            "summary": "A\u0020webhook\u0020delivery\u0020whose\u0020\u0060X\u002DAxiam\u002DSignature\u0060\u0020has\u0020already\u0020been\u0020verified\u0020by\n\u007B\u0040see\u0020AxiamWebhooks\u003A\u003Averify\u0028\u0029\u007D\u0020\u0028CONTRACT.md\u0020\u00A713\u0029.\u0020\u007B\u0040see\u0020self\u003A\u003A\u0024eventType\u007D\u0020and\n\u007B\u0040see\u0020self\u003A\u003A\u0024deliveryId\u007D\u0020are\u0020a\u0020best\u002Deffort\u0020parse\u0020of\u0020the\u0020verified\u0020body\u0027s\u0020\u0060event\u0060\/\u0060id\u0060\nJSON\u0020fields\u0020\u2014\u0020a\u0020non\u002DJSON\u0020or\u0020differently\u002Dshaped\u0020body\u0020still\u0020verifies\u0020successfully\u0020\u0028the\nMAC\u0020only\u0020covers\u0020the\u0020raw\u0020bytes,\u0020not\u0020their\u0020JSON\u0020shape\u0029,\u0020it\u0020simply\u0020leaves\u0020those\u0020two\nproperties\u0020\u0060null\u0060.\u0020Callers\u0020that\u0020need\u0020the\u0020delivery\u0020id\u0020for\u0020at\u002Dleast\u002Donce\u0020dedup\u0020\u0028\u00A713.3\nrule\u00207\u0029\u0020should\u0020prefer\u0020the\u0020\u0060X\u002DAxiam\u002DDelivery\u0060\u0020header\u0020over\u0020relying\u0020solely\u0020on\u0020this\u0020parse.",
+            "summary": "A\u0020webhook\u0020delivery\u0020whose\u0020\u0060X\u002DAxiam\u002DSignature\u0060\u0020has\u0020already\u0020been\u0020verified\u0020by\n\u007B\u0040see\u0020AxiamWebhooks\u003A\u003Averify\u0028\u0029\u007D\u0020\u0028CONTRACT.md\u0020\u00A713\u0029.\u0020Only\u0020signed\u0020data\u0020is\u0020carried\u003A\u0020after\u0020\u0060v2\u0060,\n\u007B\u0040see\u0020self\u003A\u003A\u0024eventType\u007D\u0020and\u0020\u007B\u0040see\u0020self\u003A\u003A\u0024deliveryId\u007D\u0020are\u0020the\u0020signed\u0020header\u0020values\u003B\u0020after\n\u0060v1\u0060,\u0020the\u0020delivery\u0020id\u0020is\u0020\u0060null\u0060\u0020and\u0020the\u0020event\u0020type\u0020is\u0020the\u0020body\u0027s\u0020\u0060event\u0060\u0020member\u0020or\u0020\u0060null\u0060.",
             "url": "classes/Axiam-Sdk-Webhook-WebhookEvent.html"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Webhook\\WebhookEvent\u003A\u003A__construct\u0028\u0029",
@@ -21455,6 +21950,11 @@ Search.appendIndex(
             "name": "deliveryId",
             "summary": "",
             "url": "classes/Axiam-Sdk-Webhook-WebhookEvent.html#property_deliveryId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Webhook\\WebhookEvent\u003A\u003A\u0024signatureVersion",
+            "name": "signatureVersion",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Webhook-WebhookEvent.html#property_signatureVersion"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Webhook\\WebhookVerificationException",
             "name": "WebhookVerificationException",

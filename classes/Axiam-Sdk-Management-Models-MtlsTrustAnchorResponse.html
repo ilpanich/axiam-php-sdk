@@ -263,7 +263,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/MtlsTrustAnchorResponse.php"><a href="files/src-management-models-mtlstrustanchorresponse.html"><abbr title="src/Management/Models/MtlsTrustAnchorResponse.php">MtlsTrustAnchorResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">29</span>
+    <span class="phpdocumentor-element-found-in__line">31</span>
 
     </aside>
 
@@ -300,7 +300,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/MtlsTrustAnchorResponse.php"><a href="files/src-management-models-mtlstrustanchorresponse.html"><abbr title="src/Management/Models/MtlsTrustAnchorResponse.php">MtlsTrustAnchorResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">30</span>
+    <span class="phpdocumentor-element-found-in__line">32</span>
 
     </aside>
 
@@ -337,7 +337,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/MtlsTrustAnchorResponse.php"><a href="files/src-management-models-mtlstrustanchorresponse.html"><abbr title="src/Management/Models/MtlsTrustAnchorResponse.php">MtlsTrustAnchorResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">31</span>
+    <span class="phpdocumentor-element-found-in__line">33</span>
 
     </aside>
 
@@ -374,7 +374,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/MtlsTrustAnchorResponse.php"><a href="files/src-management-models-mtlstrustanchorresponse.html"><abbr title="src/Management/Models/MtlsTrustAnchorResponse.php">MtlsTrustAnchorResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">32</span>
+    <span class="phpdocumentor-element-found-in__line">34</span>
 
     </aside>
 
@@ -411,7 +411,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/MtlsTrustAnchorResponse.php"><a href="files/src-management-models-mtlstrustanchorresponse.html"><abbr title="src/Management/Models/MtlsTrustAnchorResponse.php">MtlsTrustAnchorResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">33</span>
+    <span class="phpdocumentor-element-found-in__line">35</span>
 
     </aside>
 
@@ -453,7 +453,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/MtlsTrustAnchorResponse.php"><a href="files/src-management-models-mtlstrustanchorresponse.html"><abbr title="src/Management/Models/MtlsTrustAnchorResponse.php">MtlsTrustAnchorResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">28</span>
+    <span class="phpdocumentor-element-found-in__line">30</span>
 
     </aside>
 
@@ -502,9 +502,10 @@
                             </dt>
             <dd class="phpdocumentor-argument-list__definition">
                     <section class="phpdocumentor-description"><p>Whether the change still needs a restart to take effect.
-<code class="prettyprint">false</code> when the live listener accepted the new anchor set — the ordinary case on a TLS
-deployment. <code class="prettyprint">true</code> only when there was no listener to reload into (plaintext, or
-<code class="prettyprint">client_auth = off</code>), where the flag is stored and applies at the next start.</p>
+<code class="prettyprint">false</code> when the live listeners were reloaded — the ordinary case on a TLS deployment.
+<code class="prettyprint">true</code> when there was no listener to reload into (plaintext), where the flag is stored
+and applies at the next start, or when the reload of a listener, HTTPS or gRPC, failed,
+which the server tries again by itself.</p>
 </section>
 
             </dd>
@@ -513,8 +514,9 @@ deployment. <code class="prettyprint">true</code> only when there was no listene
                 : <span class="phpdocumentor-argument-list__argument__type">int|null</span>
                  = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
             <dd class="phpdocumentor-argument-list__definition">
-                    <section class="phpdocumentor-description"><p>How many CAs the listener now trusts for client
-authentication, when it was reloaded. <code class="prettyprint">None</code> when nothing was reloaded. (optional)</p>
+                    <section class="phpdocumentor-description"><p>How many CAs the HTTPS listener (without one, the gRPC
+listener) now trusts for client authentication, when it was reloaded: those of the
+operator's own bundle where it reads one. <code class="prettyprint">None</code> when it was not. (optional)</p>
 </section>
 
             </dd>
@@ -540,7 +542,7 @@ authentication, when it was reloaded. <code class="prettyprint">None</code> when
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/MtlsTrustAnchorResponse.php"><a href="files/src-management-models-mtlstrustanchorresponse.html"><abbr title="src/Management/Models/MtlsTrustAnchorResponse.php">MtlsTrustAnchorResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">41</span>
+    <span class="phpdocumentor-element-found-in__line">43</span>
 
     </aside>
 
@@ -591,7 +593,7 @@ authentication, when it was reloaded. <code class="prettyprint">None</code> when
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/MtlsTrustAnchorResponse.php"><a href="files/src-management-models-mtlstrustanchorresponse.html"><abbr title="src/Management/Models/MtlsTrustAnchorResponse.php">MtlsTrustAnchorResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">83</span>
+    <span class="phpdocumentor-element-found-in__line">85</span>
 
     </aside>
 
@@ -635,7 +637,7 @@ and nowhere else (§27.5).</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/MtlsTrustAnchorResponse.php"><a href="files/src-management-models-mtlstrustanchorresponse.html"><abbr title="src/Management/Models/MtlsTrustAnchorResponse.php">MtlsTrustAnchorResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">60</span>
+    <span class="phpdocumentor-element-found-in__line">62</span>
 
     </aside>
 

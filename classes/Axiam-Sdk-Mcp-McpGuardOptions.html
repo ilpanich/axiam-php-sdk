@@ -424,7 +424,7 @@ page that answers 401.</dd>
     
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
-            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">build</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$operation</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$resourceMetadataUrl</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$expectedAudience</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">self</span></code>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">build</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$operation</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$resourceMetadataUrl</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string|array&lt;int, string&gt;|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$expectedAudience</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">self</span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
@@ -454,12 +454,12 @@ URL. Setting it on a guard is what turns §28 on for that guard.</p>
             </dd>
                     <dt class="phpdocumentor-argument-list__entry">
                 <span class="phpdocumentor-argument-list__argument__name">$expectedAudience</span>
-                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|array&lt;int, string&gt;|null</span>
                             </dt>
             <dd class="phpdocumentor-argument-list__definition">
                     <section class="phpdocumentor-description"><p>The SAME §10.1 row 6 <code class="prettyprint">expectedAudience</code> the
 <a href="classes/Axiam-Sdk-AxiamClient.html"><abbr title="\Axiam\Sdk\AxiamClient">AxiamClient</abbr></a> this guard was built from was constructed
-with — read via <a href="classes/Axiam-Sdk-AxiamClient.html#method_expectedAudience"><abbr title="\Axiam\Sdk\AxiamClient::expectedAudience()">AxiamClient::expectedAudience()</abbr></a>. §28 adds
+with — read via <a href="classes/Axiam-Sdk-AxiamClient.html#method_expectedAudiences"><abbr title="\Axiam\Sdk\AxiamClient::expectedAudiences()">AxiamClient::expectedAudiences()</abbr></a>. §28 adds
 no second audience option.</p>
 </section>
 
@@ -478,7 +478,7 @@ no second audience option.</p>
             </dt>
                             <dd class="phpdocumentor-tag-list__definition">
                                                                 <span class="phpdocumentor-tag-link"><a href="classes/Axiam-Sdk-Management-ValidationError.html"><abbr title="\Axiam\Sdk\Management\ValidationError">ValidationError</abbr></a></span>
-                                                                                        <section class="phpdocumentor-description"><p>When <code class="prettyprint">$expectedAudience</code> is <code class="prettyprint">null</code>/empty (CONTRACT.md
+                                                                                        <section class="phpdocumentor-description"><p>When <code class="prettyprint">$expectedAudience</code> states none (CONTRACT.md
 §28.5 rule 2), or <code class="prettyprint">$resourceMetadataUrl</code> is outside §28.4's syntax for
 <code class="prettyprint">resource_metadata</code>.</p>
 </section>
@@ -508,7 +508,7 @@ no second audience option.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Mcp/McpGuardOptions.php"><a href="files/src-mcp-mcpguardoptions.html"><abbr title="src/Mcp/McpGuardOptions.php">McpGuardOptions.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">117</span>
+    <span class="phpdocumentor-element-found-in__line">124</span>
 
     </aside>
 
@@ -561,7 +561,7 @@ credential, and a client has to be able to tell the two apart.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Mcp/McpGuardOptions.php"><a href="files/src-mcp-mcpguardoptions.html"><abbr title="src/Mcp/McpGuardOptions.php">McpGuardOptions.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">97</span>
+    <span class="phpdocumentor-element-found-in__line">104</span>
 
     </aside>
 
@@ -624,7 +624,7 @@ never derived, never substituted — CONTRACT.md §28.5 rule 6).</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Mcp/McpGuardOptions.php"><a href="files/src-mcp-mcpguardoptions.html"><abbr title="src/Mcp/McpGuardOptions.php">McpGuardOptions.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">128</span>
+    <span class="phpdocumentor-element-found-in__line">135</span>
 
     </aside>
 

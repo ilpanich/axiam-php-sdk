@@ -230,6 +230,13 @@ for why it copies.</dd>
 <dd>`GET /api/v1/oauth2-clients/registration-tokens`</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_revokeRegistrationToken">revokeRegistrationToken()</a>
+    <span>
+                                &nbsp;: void    </span>
+</dt>
+<dd>`DELETE /api/v1/oauth2-clients/registration-tokens/{token_id}`</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_update">update()</a>
     <span>
                                 &nbsp;: <a href="classes/Axiam-Sdk-Management-Models-OAuth2ClientResponse.html"><abbr title="\Axiam\Sdk\Management\Models\OAuth2ClientResponse">OAuth2ClientResponse</abbr></a>    </span>
@@ -739,6 +746,57 @@ plain list and never a <code class="prettyprint">Page</code> (§27.4 rule 4).</p
             -public
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_revokeRegistrationToken">
+        revokeRegistrationToken()
+        <a href="classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_revokeRegistrationToken" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Oauth2ClientsApi.php"><a href="files/src-management-oauth2clientsapi.html"><abbr title="src/Management/Oauth2ClientsApi.php">Oauth2ClientsApi.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">199</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">`DELETE /api/v1/oauth2-clients/registration-tokens/{token_id}`</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">revokeRegistrationToken</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$tokenId</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+        <section class="phpdocumentor-description"><p>Returns nothing; the server answers with an empty body.</p>
+<p>Revoking a token that is already revoked, or had expired unused, succeeds (<code class="prettyprint">204</code>). An
+unknown id raises <a href="classes/Axiam-Sdk-Management-NotFoundError.html"><abbr title="\Axiam\Sdk\Management\NotFoundError">NotFoundError</abbr></a>, and a used token <a href="classes/Axiam-Sdk-Management-ConflictError.html"><abbr title="\Axiam\Sdk\Management\ConflictError">ConflictError</abbr></a>.</p>
+</section>
+
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$tokenId</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>the <code class="prettyprint">{token_id}</code> path parameter</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+    
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_update">
         update()
         <a href="classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_update" class="headerlink"><i class="fas fa-link"></i></a>
@@ -824,6 +882,7 @@ plain list and never a <code class="prettyprint">Page</code> (§27.4 rule 4).</p
                                             <li class=""><a href="classes/Axiam-Sdk-Management-ManagementSupport.html#method_inOrg">inOrg()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_listItems">listItems()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_listRegistrationTokens">listRegistrationTokens()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_revokeRegistrationToken">revokeRegistrationToken()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Management-Oauth2ClientsApi.html#method_update">update()</a></li>
                                     </ul>
             </li>

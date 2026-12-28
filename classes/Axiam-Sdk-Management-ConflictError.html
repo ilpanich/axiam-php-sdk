@@ -185,6 +185,21 @@ namespace). A caller branches on that code and never on the message, which is fo
 <dd>Action the caller was denied (e.g. `users:delete`).</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Core-AuthzError.html#method_getErrorCode">getErrorCode()</a>
+    <span>
+                                &nbsp;: string|null    </span>
+</dt>
+<dd>The `error` member of a refused REST call&#039;s body (contract 1.75), or `null`.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Core-AuthzError.html#method_getLinkOffer">getLinkOffer()</a>
+    <span>
+                                &nbsp;: <a href="classes/Axiam-Sdk-Core-Sensitive.html"><abbr title="\Axiam\Sdk\Core\Sensitive">Sensitive</abbr></a>|null    </span>
+</dt>
+<dd>The link offer of a `409` from a sign-in through a provider (CONTRACT.md §38.3), for
+{@see \Axiam\Sdk\AxiamClient::getProviderLinkOffer()}. `null` everywhere else.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Axiam-Sdk-Management-ConflictError.html#method_getReasonCode">getReasonCode()</a>
     <span>
                                 &nbsp;: string|null    </span>
@@ -197,6 +212,13 @@ namespace). A caller branches on that code and never on the message, which is fo
                                 &nbsp;: string|null    </span>
 </dt>
 <dd>Resource the denial applies to.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Core-AuthzError.html#method_getServerMessage">getServerMessage()</a>
+    <span>
+                                &nbsp;: string|null    </span>
+</dt>
+<dd>The server&#039;s own `message` (contract 1.75), for a person to read, or `null`.</dd>
 
     </dl>
 
@@ -317,6 +339,85 @@ namespace). A caller branches on that code and never on the message, which is fo
             -public
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_getErrorCode">
+        getErrorCode()
+        <a href="classes/Axiam-Sdk-Core-AuthzError.html#method_getErrorCode" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Core/AuthzError.php"><a href="files/src-core-authzerror.html"><abbr title="src/Core/AuthzError.php">AuthzError.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">92</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The `error` member of a refused REST call&#039;s body (contract 1.75), or `null`.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">getErrorCode</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string|null</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
+    <h4 class="phpdocumentor-element__name" id="method_getLinkOffer">
+        getLinkOffer()
+        <a href="classes/Axiam-Sdk-Core-AuthzError.html#method_getLinkOffer" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Core/AuthzError.php"><a href="files/src-core-authzerror.html"><abbr title="src/Core/AuthzError.php">AuthzError.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">123</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The link offer of a `409` from a sign-in through a provider (CONTRACT.md §38.3), for
+{@see \Axiam\Sdk\AxiamClient::getProviderLinkOffer()}. `null` everywhere else.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">getLinkOffer</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type"><a href="classes/Axiam-Sdk-Core-Sensitive.html"><abbr title="\Axiam\Sdk\Core\Sensitive">Sensitive</abbr></a>|null</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type"><a href="classes/Axiam-Sdk-Core-Sensitive.html"><abbr title="\Axiam\Sdk\Core\Sensitive">Sensitive</abbr></a>|null</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_getReasonCode">
         getReasonCode()
         <a href="classes/Axiam-Sdk-Management-ConflictError.html#method_getReasonCode" class="headerlink"><i class="fas fa-link"></i></a>
@@ -399,6 +500,45 @@ server did not report a resource.</p>
             </section>
 
 </article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
+    <h4 class="phpdocumentor-element__name" id="method_getServerMessage">
+        getServerMessage()
+        <a href="classes/Axiam-Sdk-Core-AuthzError.html#method_getServerMessage" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Core/AuthzError.php"><a href="files/src-core-authzerror.html"><abbr title="src/Core/AuthzError.php">AuthzError.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">104</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The server&#039;s own `message` (contract 1.75), for a person to read, or `null`.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">getServerMessage</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string|null</span>
+            </section>
+
+</article>
             </section>
 
         
@@ -423,8 +563,11 @@ server did not report a resource.</p>
                 <ul class="phpdocumentor-list -clean">
                                             <li class=""><a href="classes/Axiam-Sdk-Management-ConflictError.html#method___construct">__construct()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Core-AuthzError.html#method_getAction">getAction()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Core-AuthzError.html#method_getErrorCode">getErrorCode()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Core-AuthzError.html#method_getLinkOffer">getLinkOffer()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Management-ConflictError.html#method_getReasonCode">getReasonCode()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Core-AuthzError.html#method_getResourceId">getResourceId()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Core-AuthzError.html#method_getServerMessage">getServerMessage()</a></li>
                                     </ul>
             </li>
                     </ul>

@@ -124,7 +124,7 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/Consumer.php"><a href="files/src-amqp-consumer.html"><abbr title="src/Amqp/Consumer.php">Consumer.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">59</span>
+    <span class="phpdocumentor-element-found-in__line">60</span>
 
     </aside>
 
@@ -154,7 +154,8 @@ discarded as <code class="prettyprint">malformed</code> and the loop goes on to 
 <li>any discard (malformed, unsigned, signature, key_version, stale, replay) -&gt; nack WITHOUT
 requeue (fail closed, poison-loop risk)</li>
 <li>Handler throws AmqpDropMessage       -&gt; nack WITHOUT requeue (application-declared poison message)</li>
-<li>Handler throws any other \Throwable  -&gt; nack WITH requeue (transient failure, retry)</li>
+<li>Handler throws any other \Throwable  -&gt; nack WITH requeue (transient failure, retry); the
+nonce is released, so the redelivery is not read as a replay</li>
 <li>Handler completes successfully       -&gt; ack</li>
 </ul>
 <p>The HMAC is verified over the RECEIVED BYTES (the body with its trailing
@@ -247,7 +248,7 @@ maps the outcome to the ack/nack matrix documented on the class.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/Consumer.php"><a href="files/src-amqp-consumer.html"><abbr title="src/Amqp/Consumer.php">Consumer.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">93</span>
+    <span class="phpdocumentor-element-found-in__line">94</span>
 
     </aside>
 
@@ -344,7 +345,7 @@ guard is constructed from $skewSeconds.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/Consumer.php"><a href="files/src-amqp-consumer.html"><abbr title="src/Amqp/Consumer.php">Consumer.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">123</span>
+    <span class="phpdocumentor-element-found-in__line">126</span>
 
     </aside>
 
@@ -443,7 +444,7 @@ for poison messages that must never be requeued.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/Consumer.php"><a href="files/src-amqp-consumer.html"><abbr title="src/Amqp/Consumer.php">Consumer.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">180</span>
+    <span class="phpdocumentor-element-found-in__line">183</span>
 
     </aside>
 

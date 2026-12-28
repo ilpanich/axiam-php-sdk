@@ -173,7 +173,7 @@ what the CLIENT presents, never how the server is verified (§6.1.2). The privat
 arrives wrapped in <a href="classes/Axiam-Sdk-Core-Sensitive.html"><abbr title="\Axiam\Sdk\Core\Sensitive">Sensitive</abbr></a> and is revealed only at the
 <code class="prettyprint">createSsl()</code> call site; it is never stored in plaintext, logged, or exposed.</p>
 <p>§5: <code class="prettyprint">x-tenant-id</code> metadata is injected on EVERY RPC; <code class="prettyprint">authorization</code> metadata is
-injected whenever <code class="prettyprint">$tokenAccessor</code> returns a non-empty token.</p>
+added from <code class="prettyprint">$tokenAccessor</code>; a call without a token is not sent.</p>
 </section>
 
 

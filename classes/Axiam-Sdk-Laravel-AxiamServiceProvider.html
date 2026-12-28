@@ -142,7 +142,7 @@ mechanism without a published Flex recipe).</p>
 <code class="prettyprint">config('axiam.*')</code> (falling back to <code class="prettyprint">AXIAM_*</code> environment variables so a
 consumer never needs to publish a config file to get started). <code class="prettyprint">boot()</code>
 registers the <code class="prettyprint">axiam.auth</code> middleware alias (<a href="classes/Axiam-Sdk-Laravel-AxiamMiddleware.html"><abbr title="\Axiam\Sdk\Laravel\AxiamMiddleware">AxiamMiddleware</abbr></a>) and the
-<code class="prettyprint">axiam</code> Gate ability (<a href="classes/Axiam-Sdk-Laravel-AxiamGate.html"><abbr title="\Axiam\Sdk\Laravel\AxiamGate">AxiamGate</abbr></a>, D-02) — <code class="prettyprint">can:axiam,&lt;resource&gt;,&lt;action&gt;</code>
+<code class="prettyprint">axiam</code> Gate ability (<a href="classes/Axiam-Sdk-Laravel-AxiamGate.html"><abbr title="\Axiam\Sdk\Laravel\AxiamGate">AxiamGate</abbr></a>, D-02) — <code class="prettyprint">can:axiam,id,'read'</code>
 route middleware then works out of the box — plus the <code class="prettyprint">axiam.access</code> middleware
 alias (<a href="classes/Axiam-Sdk-Laravel-AxiamAccessMiddleware.html"><abbr title="\Axiam\Sdk\Laravel\AxiamAccessMiddleware">AxiamAccessMiddleware</abbr></a>, backed by <a href="classes/Axiam-Sdk-AccessEnforcer.html"><abbr title="\Axiam\Sdk\AccessEnforcer">AccessEnforcer</abbr></a>, CONTRACT.md
 §11) for the declarative <code class="prettyprint">#[RequireAuth]</code>/<code class="prettyprint">#[RequireAccess]</code>/<code class="prettyprint">#[RequireRole]</code>
@@ -216,7 +216,7 @@ helpers.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Laravel/AxiamServiceProvider.php"><a href="files/src-laravel-axiamserviceprovider.html"><abbr title="src/Laravel/AxiamServiceProvider.php">AxiamServiceProvider.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">169</span>
+    <span class="phpdocumentor-element-found-in__line">177</span>
 
     </aside>
 

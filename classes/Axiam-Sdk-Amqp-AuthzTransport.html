@@ -113,7 +113,7 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AuthzTransport.php"><a href="files/src-amqp-authztransport.html"><abbr title="src/Amqp/AuthzTransport.php">AuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">12</span>
+    <span class="phpdocumentor-element-found-in__line">16</span>
 
     </aside>
 
@@ -122,6 +122,10 @@ reply queue, publishes requests, and pumps deliveries. {@see AmqpLibAuthzTranspo
 `php-amqplib` implementation; tests supply a fake.</p>
 
 
+    <section class="phpdocumentor-description"><p>A transport that replies to a NAMED queue (neither a broker-named <code class="prettyprint">amq.gen-…</code> one nor direct
+reply-to) needs the operator to list that queue in the server's
+<code class="prettyprint">AXIAM__AMQP__AUTHZ_REPLY_QUEUES</code>, or every check times out (CONTRACT.md §8 rule 5).</p>
+</section>
 
 
 
@@ -210,7 +214,7 @@ delivery to `$onDelivery`. Returns the queue&#039;s name.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AuthzTransport.php"><a href="files/src-amqp-authztransport.html"><abbr title="src/Amqp/AuthzTransport.php">AuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">37</span>
+    <span class="phpdocumentor-element-found-in__line">41</span>
 
     </aside>
 
@@ -245,7 +249,7 @@ delivery to `$onDelivery`. Returns the queue&#039;s name.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AuthzTransport.php"><a href="files/src-amqp-authztransport.html"><abbr title="src/Amqp/AuthzTransport.php">AuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">21</span>
+    <span class="phpdocumentor-element-found-in__line">25</span>
 
     </aside>
 
@@ -296,7 +300,7 @@ delivery to `$onDelivery`. Returns the queue&#039;s name.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AuthzTransport.php"><a href="files/src-amqp-authztransport.html"><abbr title="src/Amqp/AuthzTransport.php">AuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">27</span>
+    <span class="phpdocumentor-element-found-in__line">31</span>
 
     </aside>
 
@@ -363,7 +367,7 @@ delivery to `$onDelivery`. Returns the queue&#039;s name.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/AuthzTransport.php"><a href="files/src-amqp-authztransport.html"><abbr title="src/Amqp/AuthzTransport.php">AuthzTransport.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">34</span>
+    <span class="phpdocumentor-element-found-in__line">38</span>
 
     </aside>
 

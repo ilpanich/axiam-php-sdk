@@ -124,7 +124,7 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">26</span>
+    <span class="phpdocumentor-element-found-in__line">27</span>
 
     </aside>
 
@@ -180,6 +180,13 @@ here, so <code class="prettyprint">access_token</code>/<code class="prettyprint"
         &nbsp;: mixed&nbsp;= 60                            </span>
 </dt>
 <dd>Maximum (and default) permitted clock skew in seconds for ID-token time claims.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -constant -public">
+    <a class="" href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_ID_TOKEN_MISSING">REASON_ID_TOKEN_MISSING</a>
+    <span>
+        &nbsp;: mixed&nbsp;= &#039;id_token_missing&#039;                            </span>
+</dt>
+<dd>A code exchange that asked for `openid` was answered without an `id_token`.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -constant -public">
     <a class="" href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_INVALID_ALG">REASON_INVALID_ALG</a>
@@ -238,7 +245,7 @@ here, so <code class="prettyprint">access_token</code>/<code class="prettyprint"
     <span>
                                 &nbsp;: array&lt;string, mixed&gt;    </span>
 </dt>
-<dd>§12.4 rules 3–6 — issuer, audience, time and nonce checks over an
+<dd>§12.4 rules 3–6 and 8 — issuer, audience, time, nonce and subject checks over an
 already-signature-verified claim set. Returns the claims unchanged on success;
 throws the matching {@see AuthError} reason code on the first failure.</dd>
 
@@ -289,7 +296,7 @@ the expected nonce.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">29</span>
+    <span class="phpdocumentor-element-found-in__line">30</span>
 
     </aside>
 
@@ -320,7 +327,7 @@ the expected nonce.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">36</span>
+    <span class="phpdocumentor-element-found-in__line">37</span>
 
     </aside>
 
@@ -345,6 +352,37 @@ bound.</p>
         
     </article>
                     <article class="phpdocumentor-element -constant -public ">
+    <h4 class="phpdocumentor-element__name" id="constant_REASON_ID_TOKEN_MISSING">
+        REASON_ID_TOKEN_MISSING
+        <a href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_ID_TOKEN_MISSING" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">49</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">A code exchange that asked for `openid` was answered without an `id_token`.</p>
+
+    
+    <code class="phpdocumentor-signature phpdocumentor-code ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+        <span class="phpdocumentor-signature__type">mixed</span>
+    <span class="phpdocumentor-signature__name">REASON_ID_TOKEN_MISSING</span>
+    = <span class="phpdocumentor-signature__default-value">&#039;id_token_missing&#039;</span>
+</code>
+
+
+    
+    
+    
+
+        
+    </article>
+                    <article class="phpdocumentor-element -constant -public ">
     <h4 class="phpdocumentor-element__name" id="constant_REASON_INVALID_ALG">
         REASON_INVALID_ALG
         <a href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_INVALID_ALG" class="headerlink"><i class="fas fa-link"></i></a>
@@ -354,7 +392,7 @@ bound.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">39</span>
+    <span class="phpdocumentor-element-found-in__line">40</span>
 
     </aside>
 
@@ -384,7 +422,7 @@ bound.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">43</span>
+    <span class="phpdocumentor-element-found-in__line">44</span>
 
     </aside>
 
@@ -414,7 +452,7 @@ bound.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">42</span>
+    <span class="phpdocumentor-element-found-in__line">43</span>
 
     </aside>
 
@@ -444,7 +482,7 @@ bound.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">41</span>
+    <span class="phpdocumentor-element-found-in__line">42</span>
 
     </aside>
 
@@ -474,7 +512,7 @@ bound.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">45</span>
+    <span class="phpdocumentor-element-found-in__line">46</span>
 
     </aside>
 
@@ -504,7 +542,7 @@ bound.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">44</span>
+    <span class="phpdocumentor-element-found-in__line">45</span>
 
     </aside>
 
@@ -534,7 +572,7 @@ bound.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">40</span>
+    <span class="phpdocumentor-element-found-in__line">41</span>
 
     </aside>
 
@@ -578,11 +616,11 @@ bound.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">90</span>
+    <span class="phpdocumentor-element-found-in__line">94</span>
 
     </aside>
 
-        <p class="phpdocumentor-summary">§12.4 rules 3–6 — issuer, audience, time and nonce checks over an
+        <p class="phpdocumentor-summary">§12.4 rules 3–6 and 8 — issuer, audience, time, nonce and subject checks over an
 already-signature-verified claim set. Returns the claims unchanged on success;
 throws the matching {@see AuthError} reason code on the first failure.</p>
 
@@ -676,7 +714,7 @@ throws the matching {@see AuthError} reason code on the first failure.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">163</span>
+    <span class="phpdocumentor-element-found-in__line">178</span>
 
     </aside>
 
@@ -733,7 +771,7 @@ requires. Mirrors {@see \Axiam\Sdk\Amqp\Hmac::verify()}&#039;s use of `hash_equa
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">58</span>
+    <span class="phpdocumentor-element-found-in__line">62</span>
 
     </aside>
 
@@ -792,7 +830,7 @@ the expected nonce.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Oidc/IdTokenValidator.php"><a href="files/src-oidc-idtokenvalidator.html"><abbr title="src/Oidc/IdTokenValidator.php">IdTokenValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">67</span>
+    <span class="phpdocumentor-element-found-in__line">71</span>
 
     </aside>
 
@@ -851,6 +889,7 @@ the expected nonce.</p>
                     <ul class="phpdocumentor-list -clean">
                                                     <li class=""><a href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_ID_TOKEN_ALG">ID_TOKEN_ALG</a></li>
                                                     <li class=""><a href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_MAX_CLOCK_SKEW_SEC">MAX_CLOCK_SKEW_SEC</a></li>
+                                                    <li class=""><a href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_ID_TOKEN_MISSING">REASON_ID_TOKEN_MISSING</a></li>
                                                     <li class=""><a href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_INVALID_ALG">REASON_INVALID_ALG</a></li>
                                                     <li class=""><a href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_INVALID_AUDIENCE">REASON_INVALID_AUDIENCE</a></li>
                                                     <li class=""><a href="classes/Axiam-Sdk-Oidc-IdTokenValidator.html#constant_REASON_INVALID_ISSUER">REASON_INVALID_ISSUER</a></li>

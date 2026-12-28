@@ -208,6 +208,13 @@ properties (CONTRACT.md §2's error-construction rule).</p>
 </dt>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Core-AuthError.html#method_getErrorCode">getErrorCode()</a>
+    <span>
+                                &nbsp;: string|null    </span>
+</dt>
+<dd>The `error` member of a refused REST call&#039;s body (contract 1.75), or `null`.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Axiam-Sdk-Core-AuthError.html#method_getReason">getReason()</a>
     <span>
                                 &nbsp;: string|null    </span>
@@ -215,6 +222,20 @@ properties (CONTRACT.md §2's error-construction rule).</p>
 <dd>A stable, machine-readable failure code, when this `AuthError` was raised for one
 of the §12.4 ID-token validation rules. `null` for every other `AuthError` in this
 SDK (wrong credentials, expired session, MFA failure, 401 on refresh, …).</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Core-AuthError.html#method_getReasonCode">getReasonCode()</a>
+    <span>
+                                &nbsp;: string|null    </span>
+</dt>
+<dd>The `reason_code` member (contract 1.75), or `null`. Branch on this, never on a message.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Core-AuthError.html#method_getServerMessage">getServerMessage()</a>
+    <span>
+                                &nbsp;: string|null    </span>
+</dt>
+<dd>The server&#039;s own `message` (contract 1.75), for a person to read, or `null`.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Axiam-Sdk-Core-OAuthProtocolError.html#method_isAccessDenied">isAccessDenied()</a>
@@ -484,6 +505,45 @@ any <code class="prettyprint">429</code> is the wait; only a <code class="pretty
             -public
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_getErrorCode">
+        getErrorCode()
+        <a href="classes/Axiam-Sdk-Core-AuthError.html#method_getErrorCode" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Core/AuthError.php"><a href="files/src-core-autherror.html"><abbr title="src/Core/AuthError.php">AuthError.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">83</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The `error` member of a refused REST call&#039;s body (contract 1.75), or `null`.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">getErrorCode</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string|null</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_getReason">
         getReason()
         <a href="classes/Axiam-Sdk-Core-AuthError.html#method_getReason" class="headerlink"><i class="fas fa-link"></i></a>
@@ -503,6 +563,84 @@ SDK (wrong credentials, expired session, MFA failure, 401 on refresh, …).</p>
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
                     <span class="phpdocumentor-signature__name">getReason</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string|null</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
+    <h4 class="phpdocumentor-element__name" id="method_getReasonCode">
+        getReasonCode()
+        <a href="classes/Axiam-Sdk-Core-AuthError.html#method_getReasonCode" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Core/AuthError.php"><a href="files/src-core-autherror.html"><abbr title="src/Core/AuthError.php">AuthError.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">89</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The `reason_code` member (contract 1.75), or `null`. Branch on this, never on a message.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">getReasonCode</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string|null</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
+    <h4 class="phpdocumentor-element__name" id="method_getServerMessage">
+        getServerMessage()
+        <a href="classes/Axiam-Sdk-Core-AuthError.html#method_getServerMessage" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Core/AuthError.php"><a href="files/src-core-autherror.html"><abbr title="src/Core/AuthError.php">AuthError.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">95</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The server&#039;s own `message` (contract 1.75), for a person to read, or `null`.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">getServerMessage</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
@@ -632,7 +770,10 @@ what `cibaAwait` raises locally at its deadline (CONTRACT.md §33.4, §33.7 rule
             <li>
                 <ul class="phpdocumentor-list -clean">
                                             <li class=""><a href="classes/Axiam-Sdk-Core-OAuthProtocolError.html#method___construct">__construct()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Core-AuthError.html#method_getErrorCode">getErrorCode()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Core-AuthError.html#method_getReason">getReason()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Core-AuthError.html#method_getReasonCode">getReasonCode()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Core-AuthError.html#method_getServerMessage">getServerMessage()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Core-OAuthProtocolError.html#method_isAccessDenied">isAccessDenied()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Core-OAuthProtocolError.html#method_isExpiredToken">isExpiredToken()</a></li>
                                     </ul>

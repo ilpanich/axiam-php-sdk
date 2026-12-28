@@ -124,7 +124,7 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/ManagementChecks.php"><a href="files/src-management-managementchecks.html"><abbr title="src/Management/ManagementChecks.php">ManagementChecks.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">16</span>
+    <span class="phpdocumentor-element-found-in__line">19</span>
 
     </aside>
 
@@ -170,6 +170,27 @@ here performs I/O.</p>
 `metadata_url`. Both or neither is a local {@see ValidationError}, raised before any
 request — never a request the server refuses.</dd>
 
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForGroup">tenantScopeNotEmptyForGroup()</a>
+    <span>
+                                &nbsp;: void    </span>
+</dt>
+<dd>§5.2.3 rule 1 for `roles.assign_to_group`.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForServiceAccount">tenantScopeNotEmptyForServiceAccount()</a>
+    <span>
+                                &nbsp;: void    </span>
+</dt>
+<dd>§5.2.3 rule 1 for `roles.assign_to_service_account`.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForUser">tenantScopeNotEmptyForUser()</a>
+    <span>
+                                &nbsp;: void    </span>
+</dt>
+<dd>§5.2.3 rule 1 for `roles.assign_to_user`.</dd>
+
     </dl>
 
 
@@ -198,7 +219,7 @@ request — never a request the server refuses.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/ManagementChecks.php"><a href="files/src-management-managementchecks.html"><abbr title="src/Management/ManagementChecks.php">ManagementChecks.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">25</span>
+    <span class="phpdocumentor-element-found-in__line">28</span>
 
     </aside>
 
@@ -247,6 +268,147 @@ request — never a request the server refuses.</p>
     
     
 </article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                    -static                    "
+>
+    <h4 class="phpdocumentor-element__name" id="method_tenantScopeNotEmptyForGroup">
+        tenantScopeNotEmptyForGroup()
+        <a href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForGroup" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Management/ManagementChecks.php"><a href="files/src-management-managementchecks.html"><abbr title="src/Management/ManagementChecks.php">ManagementChecks.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">50</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">§5.2.3 rule 1 for `roles.assign_to_group`.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">tenantScopeNotEmptyForGroup</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Management-Models-AssignRoleToGroupRequest.html"><abbr title="\Axiam\Sdk\Management\Models\AssignRoleToGroupRequest">AssignRoleToGroupRequest</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$body</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+        <section class="phpdocumentor-description"><p>@throws ValidationError</p>
+</section>
+
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$body</span>
+                : <span class="phpdocumentor-argument-list__argument__type"><a href="classes/Axiam-Sdk-Management-Models-AssignRoleToGroupRequest.html"><abbr title="\Axiam\Sdk\Management\Models\AssignRoleToGroupRequest">AssignRoleToGroupRequest</abbr></a></span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                
+            </dd>
+            </dl>
+
+    
+
+        
+    
+    
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                    -static                    "
+>
+    <h4 class="phpdocumentor-element__name" id="method_tenantScopeNotEmptyForServiceAccount">
+        tenantScopeNotEmptyForServiceAccount()
+        <a href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForServiceAccount" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Management/ManagementChecks.php"><a href="files/src-management-managementchecks.html"><abbr title="src/Management/ManagementChecks.php">ManagementChecks.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">56</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">§5.2.3 rule 1 for `roles.assign_to_service_account`.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">tenantScopeNotEmptyForServiceAccount</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Management-Models-AssignRoleToServiceAccountRequest.html"><abbr title="\Axiam\Sdk\Management\Models\AssignRoleToServiceAccountRequest">AssignRoleToServiceAccountRequest</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$body</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+        <section class="phpdocumentor-description"><p>@throws ValidationError</p>
+</section>
+
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$body</span>
+                : <span class="phpdocumentor-argument-list__argument__type"><a href="classes/Axiam-Sdk-Management-Models-AssignRoleToServiceAccountRequest.html"><abbr title="\Axiam\Sdk\Management\Models\AssignRoleToServiceAccountRequest">AssignRoleToServiceAccountRequest</abbr></a></span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                
+            </dd>
+            </dl>
+
+    
+
+        
+    
+    
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                    -static                    "
+>
+    <h4 class="phpdocumentor-element__name" id="method_tenantScopeNotEmptyForUser">
+        tenantScopeNotEmptyForUser()
+        <a href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForUser" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Management/ManagementChecks.php"><a href="files/src-management-managementchecks.html"><abbr title="src/Management/ManagementChecks.php">ManagementChecks.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">44</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">§5.2.3 rule 1 for `roles.assign_to_user`.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">tenantScopeNotEmptyForUser</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Management-Models-AssignRoleToUserRequest.html"><abbr title="\Axiam\Sdk\Management\Models\AssignRoleToUserRequest">AssignRoleToUserRequest</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$body</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+        <section class="phpdocumentor-description"><p>@throws ValidationError</p>
+</section>
+
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$body</span>
+                : <span class="phpdocumentor-argument-list__argument__type"><a href="classes/Axiam-Sdk-Management-Models-AssignRoleToUserRequest.html"><abbr title="\Axiam\Sdk\Management\Models\AssignRoleToUserRequest">AssignRoleToUserRequest</abbr></a></span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                
+            </dd>
+            </dl>
+
+    
+
+        
+    
+    
+</article>
             </section>
 
         
@@ -270,6 +432,9 @@ request — never a request the server refuses.</p>
             <li>
                 <ul class="phpdocumentor-list -clean">
                                             <li class=""><a href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_parseSpMetadataExactlyOne">parseSpMetadataExactlyOne()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForGroup">tenantScopeNotEmptyForGroup()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForServiceAccount">tenantScopeNotEmptyForServiceAccount()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Management-ManagementChecks.html#method_tenantScopeNotEmptyForUser">tenantScopeNotEmptyForUser()</a></li>
                                     </ul>
             </li>
                     </ul>

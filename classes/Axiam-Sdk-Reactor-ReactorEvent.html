@@ -274,7 +274,7 @@ the signature are not secrets and may be logged for correlation.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">55</span>
+    <span class="phpdocumentor-element-found-in__line">57</span>
 
     </aside>
 
@@ -311,7 +311,7 @@ the signature are not secrets and may be logged for correlation.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">60</span>
+    <span class="phpdocumentor-element-found-in__line">62</span>
 
     </aside>
 
@@ -348,7 +348,7 @@ the signature are not secrets and may be logged for correlation.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">54</span>
+    <span class="phpdocumentor-element-found-in__line">56</span>
 
     </aside>
 
@@ -385,7 +385,7 @@ the signature are not secrets and may be logged for correlation.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">59</span>
+    <span class="phpdocumentor-element-found-in__line">61</span>
 
     </aside>
 
@@ -422,7 +422,7 @@ the signature are not secrets and may be logged for correlation.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">58</span>
+    <span class="phpdocumentor-element-found-in__line">60</span>
 
     </aside>
 
@@ -459,7 +459,7 @@ the signature are not secrets and may be logged for correlation.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">56</span>
+    <span class="phpdocumentor-element-found-in__line">58</span>
 
     </aside>
 
@@ -496,7 +496,7 @@ the signature are not secrets and may be logged for correlation.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">53</span>
+    <span class="phpdocumentor-element-found-in__line">55</span>
 
     </aside>
 
@@ -533,7 +533,7 @@ the signature are not secrets and may be logged for correlation.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">57</span>
+    <span class="phpdocumentor-element-found-in__line">59</span>
 
     </aside>
 
@@ -575,7 +575,7 @@ the signature are not secrets and may be logged for correlation.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">52</span>
+    <span class="phpdocumentor-element-found-in__line">54</span>
 
     </aside>
 
@@ -669,7 +669,9 @@ in transit.</p>
             <dd class="phpdocumentor-argument-list__definition">
                     <section class="phpdocumentor-description"><p>When the runtime stops waiting on the handler: the
 moment this delivery was RECEIVED plus <code class="prettyprint">timeoutMs</code>,
-as a Unix timestamp with fractional seconds.</p>
+as a Unix timestamp with fractional seconds. For a
+handler to pace itself by: the runtime decides
+lateness by the same budget on a monotonic clock.</p>
 <p>Measured from receipt rather than from <code class="prettyprint">issuedAt</code>
 on purpose: the freshness window is ±300 s while a
 timeout is typically 500 ms, so a clock a couple of
@@ -701,7 +703,7 @@ nothing at all.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">86</span>
+    <span class="phpdocumentor-element-found-in__line">88</span>
 
     </aside>
 
@@ -746,7 +748,7 @@ itself, as a union with last-write-wins per key (§22.6).</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Reactor/ReactorEvent.php"><a href="files/src-reactor-reactorevent.html"><abbr title="src/Reactor/ReactorEvent.php">ReactorEvent.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">70</span>
+    <span class="phpdocumentor-element-found-in__line">72</span>
 
     </aside>
 

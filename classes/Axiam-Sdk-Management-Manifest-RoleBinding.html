@@ -125,7 +125,7 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Manifest/RoleBinding.php"><a href="files/src-management-manifest-rolebinding.html"><abbr title="src/Management/Manifest/RoleBinding.php">RoleBinding.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">34</span>
+    <span class="phpdocumentor-element-found-in__line">29</span>
 
     </aside>
 
@@ -136,21 +136,17 @@
     <section class="phpdocumentor-description"><p>A bare role key normalizes to a plain binding via <abbr title="\Axiam\Sdk\Management\Manifest\self::from()">self::from()</abbr>, so
 <code class="prettyprint">-&gt;group('eng', 'Engineering', 'desc', roleKeys: ['auditor'])</code> keeps reading exactly as
 it did before this class existed.</p>
-<h1>A subject holds a role at most once</h1>
-<p>The server keys an assignment on <code class="prettyprint">(subject, role)</code> with no resource component, and a
-second assignment of the same role to the same subject is a <code class="prettyprint">409</code> — whatever the
-resource and whatever the flag. So a subject's bindings name each role ONCE: two scoped
-bindings of one role, or a plain one and a scoped one, describe a state the server
-cannot hold, and <a href="classes/Axiam-Sdk-Management-Manifest-ManifestValidation.html"><abbr title="\Axiam\Sdk\Management\Manifest\ManifestValidation">ManifestValidation</abbr></a> refuses the manifest before any request,
-naming the subject and the role.</p>
-<h1>Changing a binding</h1>
-<p>The binding's natural key is <code class="prettyprint">(subject, role)</code>; its resource and <code class="prettyprint">inherit</code> are fields.
-When either differs from the server, the action is an Update, performed as
-<strong>unassign, then assign</strong> — there is no update endpoint — so between the two calls the
-subject does not hold the role. If the assign fails, <code class="prettyprint">apply()</code> assigns the previous
-binding again and reports both results (<a href="classes/Axiam-Sdk-Management-Manifest-BindingRebindFailed.html"><abbr title="\Axiam\Sdk\Management\Manifest\BindingRebindFailed">BindingRebindFailed</abbr></a>). The server
-binding's <code class="prettyprint">tenant_scope</code> (§5.2.3), which a manifest does not state, is carried across
-unchanged.</p>
+<h1>One role, several scopes (contract 1.75)</h1>
+<p>The server keys an assignment on <code class="prettyprint">(subject, role, resource)</code>, tenant-wide being a scope of its
+own, so one subject may be given a role at several resources. For a subject and a role the
+manifest names, the listed scopes are the <strong>complete</strong> list: <code class="prettyprint">apply()</code> removes an assignment of
+that role on a scope that is not listed, one made by hand included. Run <code class="prettyprint">plan()</code> first. A role
+the subject's bindings do not name is left alone.</p>
+<p>Creates run before updates and removes, so moving a role never leaves the subject without it.
+Changing <code class="prettyprint">inherit</code> on one scope is still <strong>unassign, then assign</strong>, with the previous binding
+put back if the assign fails (<a href="classes/Axiam-Sdk-Management-Manifest-BindingRebindFailed.html"><abbr title="\Axiam\Sdk\Management\Manifest\BindingRebindFailed">BindingRebindFailed</abbr></a>). <code class="prettyprint">tenant_scope</code> (§5.2.3) is not a
+manifest field: a new assignment carries the one the existing assignments share, and <code class="prettyprint">plan()</code>
+fails when they differ. A second scope or a move needs AXIAM 1.8.0 or later.</p>
 </section>
 
 
@@ -264,7 +260,7 @@ first when that role is in the manifest.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Manifest/RoleBinding.php"><a href="files/src-management-manifest-rolebinding.html"><abbr title="src/Management/Manifest/RoleBinding.php">RoleBinding.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">39</span>
+    <span class="phpdocumentor-element-found-in__line">34</span>
 
     </aside>
 
@@ -301,7 +297,7 @@ first when that role is in the manifest.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Manifest/RoleBinding.php"><a href="files/src-management-manifest-rolebinding.html"><abbr title="src/Management/Manifest/RoleBinding.php">RoleBinding.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">38</span>
+    <span class="phpdocumentor-element-found-in__line">33</span>
 
     </aside>
 
@@ -338,7 +334,7 @@ first when that role is in the manifest.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Manifest/RoleBinding.php"><a href="files/src-management-manifest-rolebinding.html"><abbr title="src/Management/Manifest/RoleBinding.php">RoleBinding.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">37</span>
+    <span class="phpdocumentor-element-found-in__line">32</span>
 
     </aside>
 
@@ -380,7 +376,7 @@ first when that role is in the manifest.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Manifest/RoleBinding.php"><a href="files/src-management-manifest-rolebinding.html"><abbr title="src/Management/Manifest/RoleBinding.php">RoleBinding.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">50</span>
+    <span class="phpdocumentor-element-found-in__line">45</span>
 
     </aside>
 
@@ -436,7 +432,7 @@ first when that role is in the manifest.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Manifest/RoleBinding.php"><a href="files/src-management-manifest-rolebinding.html"><abbr title="src/Management/Manifest/RoleBinding.php">RoleBinding.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">60</span>
+    <span class="phpdocumentor-element-found-in__line">55</span>
 
     </aside>
 
@@ -494,7 +490,7 @@ first when that role is in the manifest.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Manifest/RoleBinding.php"><a href="files/src-management-manifest-rolebinding.html"><abbr title="src/Management/Manifest/RoleBinding.php">RoleBinding.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">69</span>
+    <span class="phpdocumentor-element-found-in__line">64</span>
 
     </aside>
 
@@ -544,7 +540,7 @@ first when that role is in the manifest.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Manifest/RoleBinding.php"><a href="files/src-management-manifest-rolebinding.html"><abbr title="src/Management/Manifest/RoleBinding.php">RoleBinding.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">44</span>
+    <span class="phpdocumentor-element-found-in__line">39</span>
 
     </aside>
 

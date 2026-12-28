@@ -258,7 +258,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/UnlockResponse.php"><a href="files/src-management-models-unlockresponse.html"><abbr title="src/Management/Models/UnlockResponse.php">UnlockResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">36</span>
+    <span class="phpdocumentor-element-found-in__line">39</span>
 
     </aside>
 
@@ -295,7 +295,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/UnlockResponse.php"><a href="files/src-management-models-unlockresponse.html"><abbr title="src/Management/Models/UnlockResponse.php">UnlockResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">37</span>
+    <span class="phpdocumentor-element-found-in__line">40</span>
 
     </aside>
 
@@ -332,7 +332,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/UnlockResponse.php"><a href="files/src-management-models-unlockresponse.html"><abbr title="src/Management/Models/UnlockResponse.php">UnlockResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">38</span>
+    <span class="phpdocumentor-element-found-in__line">41</span>
 
     </aside>
 
@@ -374,7 +374,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/UnlockResponse.php"><a href="files/src-management-models-unlockresponse.html"><abbr title="src/Management/Models/UnlockResponse.php">UnlockResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">35</span>
+    <span class="phpdocumentor-element-found-in__line">38</span>
 
     </aside>
 
@@ -395,8 +395,10 @@
                 : <span class="phpdocumentor-argument-list__argument__type"><a href="classes/Axiam-Sdk-Management-Models-UserStatus.html"><abbr title="\Axiam\Sdk\Management\Models\UserStatus">UserStatus</abbr></a></span>
                             </dt>
             <dd class="phpdocumentor-argument-list__definition">
-                    <section class="phpdocumentor-description"><p>The account's status after the unlock (<code class="prettyprint">Active</code> unless
-it was in a state other than <code class="prettyprint">Locked</code>, which the unlock leaves alone).</p>
+                    <section class="phpdocumentor-description"><p>The account's status after the unlock: <code class="prettyprint">Active</code>, unless
+the account was <code class="prettyprint">Inactive</code> or <code class="prettyprint">Locked</code> before the report, or has been given a status
+other than <code class="prettyprint">Locked</code> since, which the unlock leaves alone. <code class="prettyprint">Inactive</code> while an erasure of
+the account is pending.</p>
 </section>
 
             </dd>
@@ -407,7 +409,8 @@ it was in a state other than <code class="prettyprint">Locked</code>, which the 
             <dd class="phpdocumentor-argument-list__definition">
                     <section class="phpdocumentor-description"><p>Whether a password-reset mail was enqueued to the address
 <code class="prettyprint">outcome</code> chose. <code class="prettyprint">false</code> for an account whose password is not AXIAM's (directory or
-federated) and when the daily reset limit refused it.</p>
+federated), for one the unlock leaves disabled (<code class="prettyprint">account_status</code> is <code class="prettyprint">Inactive</code>), and
+when the daily reset limit refused it.</p>
 </section>
 
             </dd>
@@ -442,7 +445,7 @@ federated) and when the daily reset limit refused it.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/UnlockResponse.php"><a href="files/src-management-models-unlockresponse.html"><abbr title="src/Management/Models/UnlockResponse.php">UnlockResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">46</span>
+    <span class="phpdocumentor-element-found-in__line">49</span>
 
     </aside>
 
@@ -493,7 +496,7 @@ federated) and when the daily reset limit refused it.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/UnlockResponse.php"><a href="files/src-management-models-unlockresponse.html"><abbr title="src/Management/Models/UnlockResponse.php">UnlockResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">102</span>
+    <span class="phpdocumentor-element-found-in__line">105</span>
 
     </aside>
 
@@ -540,7 +543,7 @@ P12.2).</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/UnlockResponse.php"><a href="files/src-management-models-unlockresponse.html"><abbr title="src/Management/Models/UnlockResponse.php">UnlockResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">83</span>
+    <span class="phpdocumentor-element-found-in__line">86</span>
 
     </aside>
 
@@ -583,7 +586,7 @@ omission means the first.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Models/UnlockResponse.php"><a href="files/src-management-models-unlockresponse.html"><abbr title="src/Management/Models/UnlockResponse.php">UnlockResponse.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">70</span>
+    <span class="phpdocumentor-element-found-in__line">73</span>
 
     </aside>
 

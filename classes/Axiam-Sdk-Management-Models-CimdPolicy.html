@@ -667,12 +667,12 @@ rather than sent as null (§27.4 rule 5).</p>
                  = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
             <dd class="phpdocumentor-argument-list__definition">
                     <section class="phpdocumentor-description"><p>Permit an <code class="prettyprint">http://</code> <code class="prettyprint">client_id</code> and an <code class="prettyprint">http://</code> fetch.
-<em>Development only, and it does more than its name says.</em>* AXIAM's shared SSRF guard
-couples the scheme rule to the address rule — the same seam that lets an integration
-test point a fetch at a loopback mock server — so a tenant that allows <code class="prettyprint">http</code> also
-allows the first hop to resolve to a private address. Redirect hops are validated
-strictly whatever this says, and a public deployment that sets it has removed the
-control that makes <code class="prettyprint">169.254.169.254</code> unreachable. (optional)</p>
+<em>Development only</em>*, and without effect unless the server also sets
+<code class="prettyprint">AXIAM__OAUTH2__CIMD_ALLOW_HTTP=true</code> (off by default). Where both are on it does more
+than its name says. AXIAM's shared SSRF guard couples the scheme rule to the address
+rule, so the first hop may also resolve to a private or loopback address. Cloud metadata
+endpoints (<code class="prettyprint">169.254.169.254</code> among them) stay refused, and redirect hops are validated
+strictly whatever this says. (optional)</p>
 </section>
 
             </dd>

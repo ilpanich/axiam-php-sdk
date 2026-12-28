@@ -154,7 +154,8 @@ not share memory: <a href="classes/Axiam-Sdk-Ssf-InMemoryReplayStore.html"><abbr
     <span>
                                 &nbsp;: bool    </span>
 </dt>
-<dd>Record `$jti` for `$windowSeconds` and return `true`, or return `false` without recording
+<dd>Record `$jti` for `$windowSeconds` (the receiver&#039;s replay window plus 600 seconds; keep it
+at least that long) and return `true`, or return `false` without recording
 when it is already held. MUST be atomic: two concurrent calls with one `jti` must not both
 see `true` (a shared store implements this with an atomic add, e.g. Redis `SET NX EX`).</dd>
 
@@ -187,11 +188,12 @@ see `true` (a shared store implements this with an atomic add, e.g. Redis `SET N
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Ssf/ReplayStore.php"><a href="files/src-ssf-replaystore.html"><abbr title="src/Ssf/ReplayStore.php">ReplayStore.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">29</span>
+    <span class="phpdocumentor-element-found-in__line">30</span>
 
     </aside>
 
-        <p class="phpdocumentor-summary">Record `$jti` for `$windowSeconds` and return `true`, or return `false` without recording
+        <p class="phpdocumentor-summary">Record `$jti` for `$windowSeconds` (the receiver&#039;s replay window plus 600 seconds; keep it
+at least that long) and return `true`, or return `false` without recording
 when it is already held. MUST be atomic: two concurrent calls with one `jti` must not both
 see `true` (a shared store implements this with an atomic add, e.g. Redis `SET NX EX`).</p>
 

@@ -117,16 +117,12 @@
 
     </h4>
     <dl class="phpdocumentor-table-of-contents">
-                    <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Webhook-AxiamWebhooks.html"><abbr title="\Axiam\Sdk\Webhook\AxiamWebhooks">AxiamWebhooks</abbr></a></dt><dd>Verifies the `X-Axiam-Signature` HMAC-SHA256 header AXIAM attaches to every webhook
-delivery (CONTRACT.md §13, T-145). Mirrors the server&#039;s signer
-(`crates/axiam-api-rest/src/webhook.rs`&#039;s `compute_signature_v2`): the MAC covers the
-ASCII string `&lt;t&gt;.&lt;raw_body&gt;`, keyed with the webhook secret&#039;s raw UTF-8 bytes.</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Webhook-WebhookEvent.html"><abbr title="\Axiam\Sdk\Webhook\WebhookEvent">WebhookEvent</abbr></a></dt><dd>A webhook delivery whose `X-Axiam-Signature` has already been verified by
-{@see AxiamWebhooks::verify()} (CONTRACT.md §13). {@see self::$eventType} and
-{@see self::$deliveryId} are a best-effort parse of the verified body&#039;s `event`/`id`
-JSON fields — a non-JSON or differently-shaped body still verifies successfully (the
-MAC only covers the raw bytes, not their JSON shape), it simply leaves those two
-properties `null`. Callers that need the delivery id for at-least-once dedup (§13.3
-rule 7) should prefer the `X-Axiam-Delivery` header over relying solely on this parse.</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Webhook-WebhookVerificationException.html"><abbr title="\Axiam\Sdk\Webhook\WebhookVerificationException">WebhookVerificationException</abbr></a></dt><dd>Thrown by {@see AxiamWebhooks::verify()} when a webhook delivery fails signature
+                    <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Webhook-AxiamWebhooks.html"><abbr title="\Axiam\Sdk\Webhook\AxiamWebhooks">AxiamWebhooks</abbr></a></dt><dd>Verifies the `X-Axiam-Signature` header AXIAM attaches to every webhook delivery
+(CONTRACT.md §13, T-145; `v2` since contract 1.75):
+`t=&lt;unix_seconds&gt;,v1=&lt;hex&gt;[,v1=&lt;hex&gt;],v2=&lt;hex&gt;[,v2=&lt;hex&gt;]`, where</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Webhook-WebhookEvent.html"><abbr title="\Axiam\Sdk\Webhook\WebhookEvent">WebhookEvent</abbr></a></dt><dd>A webhook delivery whose `X-Axiam-Signature` has already been verified by
+{@see AxiamWebhooks::verify()} (CONTRACT.md §13). Only signed data is carried: after `v2`,
+{@see self::$eventType} and {@see self::$deliveryId} are the signed header values; after
+`v1`, the delivery id is `null` and the event type is the body&#039;s `event` member or `null`.</dd>            <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Axiam-Sdk-Webhook-WebhookVerificationException.html"><abbr title="\Axiam\Sdk\Webhook\WebhookVerificationException">WebhookVerificationException</abbr></a></dt><dd>Thrown by {@see AxiamWebhooks::verify()} when a webhook delivery fails signature
 verification (CONTRACT.md §13.3 rule 6: &quot;fail closed and quiet&quot;).</dd>    </dl>
 
 

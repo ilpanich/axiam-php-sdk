@@ -206,6 +206,12 @@ the generated surface returns those as a plain <code class="prettyprint">list&lt
 </dt>
 
             <dt class="phpdocumentor-table-of-contents__entry -property -public">
+    <a class="" href="classes/Axiam-Sdk-Management-Page.html#property_session">$session</a>
+    <span>
+                        &nbsp;: string|null            </span>
+</dt>
+
+            <dt class="phpdocumentor-table-of-contents__entry -property -public">
     <a class="" href="classes/Axiam-Sdk-Management-Page.html#property_total">$total</a>
     <span>
                         &nbsp;: int            </span>
@@ -253,7 +259,9 @@ the auto-paging stop condition.</dd>
     <span>
                                 &nbsp;: <a href="classes/Axiam-Sdk-Management-PageRequest.html"><abbr title="\Axiam\Sdk\Management\PageRequest">PageRequest</abbr></a>    </span>
 </dt>
-<dd>The request that would fetch the page after this one.</dd>
+<dd>The request that would fetch the page after this one: the same size and term, at this
+page&#039;s offset plus the number of rows RECEIVED. The server puts at most 200 rows on a
+page whatever `limit` asked for.</dd>
 
     </dl>
 
@@ -349,6 +357,43 @@ the auto-paging stop condition.</dd>
             -public
                                                 -read-only                    "
 >
+    <h4 class="phpdocumentor-element__name" id="property_session">
+        $session
+        <a href="classes/Axiam-Sdk-Management-Page.html#property_session" class="headerlink"><i class="fas fa-link"></i></a>
+
+        <span class="phpdocumentor-element__modifiers">
+                        <small class="phpdocumentor-element__modifier">read-only</small>                    </span>
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Page.php"><a href="files/src-management-page.html"><abbr title="src/Management/Page.php">Page.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">34</span>
+
+    </aside>
+
+    
+    
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+        <span class="phpdocumentor-signature__visibility">public</span>
+            <span class="phpdocumentor-signature__type">string|null</span>
+    <span class="phpdocumentor-signature__name">$session</span>
+     = <span class="phpdocumentor-signature__default-value">null</span></code>
+
+    
+    
+    
+
+        
+        
+
+</article>
+                    <article
+        class="
+            phpdocumentor-element
+            -property
+            -public
+                                                -read-only                    "
+>
     <h4 class="phpdocumentor-element__name" id="property_total">
         $total
         <a href="classes/Axiam-Sdk-Management-Page.html#property_total" class="headerlink"><i class="fas fa-link"></i></a>
@@ -408,7 +453,7 @@ the auto-paging stop condition.</dd>
     
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
-                    <span class="phpdocumentor-signature__name">__construct</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">array&lt;int, <abbr title="\Axiam\Sdk\Management\T">T</abbr>&gt;&nbsp;</span><span class="phpdocumentor-signature__argument__name">$items</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">int&nbsp;</span><span class="phpdocumentor-signature__argument__name">$total</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Management-PageRequest.html"><abbr title="\Axiam\Sdk\Management\PageRequest">PageRequest</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$request</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
+                    <span class="phpdocumentor-signature__name">__construct</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">array&lt;int, <abbr title="\Axiam\Sdk\Management\T">T</abbr>&gt;&nbsp;</span><span class="phpdocumentor-signature__argument__name">$items</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">int&nbsp;</span><span class="phpdocumentor-signature__argument__name">$total</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Management-PageRequest.html"><abbr title="\Axiam\Sdk\Management\PageRequest">PageRequest</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$request</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$session</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
@@ -444,6 +489,13 @@ the auto-paging stop condition.</dd>
 </section>
 
             </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$session</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                
+            </dd>
             </dl>
 
     
@@ -466,7 +518,7 @@ the auto-paging stop condition.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Page.php"><a href="files/src-management-page.html"><abbr title="src/Management/Page.php">Page.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">51</span>
+    <span class="phpdocumentor-element-found-in__line">52</span>
 
     </aside>
 
@@ -506,7 +558,7 @@ agree with what iterating the page yields, or the two disagree silently.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Page.php"><a href="files/src-management-page.html"><abbr title="src/Management/Page.php">Page.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">42</span>
+    <span class="phpdocumentor-element-found-in__line">43</span>
 
     </aside>
 
@@ -545,7 +597,7 @@ agree with what iterating the page yields, or the two disagree silently.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Page.php"><a href="files/src-management-page.html"><abbr title="src/Management/Page.php">Page.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">60</span>
+    <span class="phpdocumentor-element-found-in__line">61</span>
 
     </aside>
 
@@ -585,11 +637,13 @@ the auto-paging stop condition.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/Page.php"><a href="files/src-management-page.html"><abbr title="src/Management/Page.php">Page.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">72</span>
+    <span class="phpdocumentor-element-found-in__line">77</span>
 
     </aside>
 
-        <p class="phpdocumentor-summary">The request that would fetch the page after this one.</p>
+        <p class="phpdocumentor-summary">The request that would fetch the page after this one: the same size and term, at this
+page&#039;s offset plus the number of rows RECEIVED. The server puts at most 200 rows on a
+page whatever `limit` asked for.</p>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
@@ -598,9 +652,10 @@ the auto-paging stop condition.</p>
     <div class="phpdocumentor-label-line">
         </div>
     
-        <section class="phpdocumentor-description"><p>Carries this page's <code class="prettyprint">search</code> term forward with it (§27.4 rule 4) — that is
-<a href="classes/Axiam-Sdk-Management-PageRequest.html#method_next"><abbr title="\Axiam\Sdk\Management\PageRequest::next()">PageRequest::next()</abbr></a>'s job, not this one's, so every walk built on
-<code class="prettyprint">nextRequest()</code> filters the whole walk rather than only its first request.</p>
+        <section class="phpdocumentor-description"><p>An empty page is the end of the list; its next request is itself.</p>
+<p>Carrying this page's <code class="prettyprint">search</code> term forward with it (§27.4 rule 4) is
+what keeps every walk built on <code class="prettyprint">nextRequest()</code> filtering the whole walk rather than
+only its first request.</p>
 </section>
 
     
@@ -638,6 +693,7 @@ the auto-paging stop condition.</p>
                     <ul class="phpdocumentor-list -clean">
                                                     <li class=""><a href="classes/Axiam-Sdk-Management-Page.html#property_items">$items</a></li>
                                                     <li class=""><a href="classes/Axiam-Sdk-Management-Page.html#property_request">$request</a></li>
+                                                    <li class=""><a href="classes/Axiam-Sdk-Management-Page.html#property_session">$session</a></li>
                                                     <li class=""><a href="classes/Axiam-Sdk-Management-Page.html#property_total">$total</a></li>
                                             </ul>
                 </li>

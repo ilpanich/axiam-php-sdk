@@ -429,7 +429,7 @@ tokens joined by a single space.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Mcp/Mcp.php"><a href="files/src-mcp-mcp.html"><abbr title="src/Mcp/Mcp.php">Mcp.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">346</span>
+    <span class="phpdocumentor-element-found-in__line">349</span>
 
     </aside>
 
@@ -439,7 +439,7 @@ mismatch at startup rather than publish a document the guard disagrees with.</p>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
-            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">checkGuardAgreement</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Mcp-ProtectedResourceMetadata.html"><abbr title="\Axiam\Sdk\Mcp\ProtectedResourceMetadata">ProtectedResourceMetadata</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$metadata</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Mcp-McpGuardOptions.html"><abbr title="\Axiam\Sdk\Mcp\McpGuardOptions">McpGuardOptions</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$guard</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$guardExpectedAudience</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">checkGuardAgreement</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Mcp-ProtectedResourceMetadata.html"><abbr title="\Axiam\Sdk\Mcp\ProtectedResourceMetadata">ProtectedResourceMetadata</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$metadata</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Mcp-McpGuardOptions.html"><abbr title="\Axiam\Sdk\Mcp\McpGuardOptions">McpGuardOptions</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$guard</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string|array&lt;int, string&gt;|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$guardExpectedAudience</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
@@ -474,10 +474,13 @@ its own counterpart, never against the other.</p>
             </dd>
                     <dt class="phpdocumentor-argument-list__entry">
                 <span class="phpdocumentor-argument-list__argument__name">$guardExpectedAudience</span>
-                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|array&lt;int, string&gt;|null</span>
                             </dt>
             <dd class="phpdocumentor-argument-list__definition">
-                
+                    <section class="phpdocumentor-description"><p>The guard's audience or audiences;
+exactly one of them must be the document's <code class="prettyprint">resource</code>.</p>
+</section>
+
             </dd>
             </dl>
 

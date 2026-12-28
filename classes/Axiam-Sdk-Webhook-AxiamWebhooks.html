@@ -124,16 +124,23 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Webhook/AxiamWebhooks.php"><a href="files/src-webhook-axiamwebhooks.html"><abbr title="src/Webhook/AxiamWebhooks.php">AxiamWebhooks.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">15</span>
+    <span class="phpdocumentor-element-found-in__line">21</span>
 
     </aside>
 
-            <p class="phpdocumentor-summary">Verifies the `X-Axiam-Signature` HMAC-SHA256 header AXIAM attaches to every webhook
-delivery (CONTRACT.md §13, T-145). Mirrors the server&#039;s signer
-(`crates/axiam-api-rest/src/webhook.rs`&#039;s `compute_signature_v2`): the MAC covers the
-ASCII string `&lt;t&gt;.&lt;raw_body&gt;`, keyed with the webhook secret&#039;s raw UTF-8 bytes.</p>
+            <p class="phpdocumentor-summary">Verifies the `X-Axiam-Signature` header AXIAM attaches to every webhook delivery
+(CONTRACT.md §13, T-145; `v2` since contract 1.75):
+`t=&lt;unix_seconds&gt;,v1=&lt;hex&gt;[,v1=&lt;hex&gt;],v2=&lt;hex&gt;[,v2=&lt;hex&gt;]`, where</p>
 
 
+    <section class="phpdocumentor-description"><ul>
+<li><code class="prettyprint">v1</code> is HMAC-SHA256 over <code class="prettyprint">&lt;t&gt;.&lt;raw_body&gt;</code>;</li>
+<li><code class="prettyprint">v2</code> is HMAC-SHA-512 over <code class="prettyprint">axiam-webhook-v2</code>, <code class="prettyprint">t</code>, <code class="prettyprint">X-Axiam-Delivery</code> and <code class="prettyprint">X-Axiam-Event</code>,
+each followed by one line feed, then the raw body.</li>
+</ul>
+<p>Both are keyed with the secret's raw bytes. <code class="prettyprint">v2</code> covers the delivery id and the event type;
+<code class="prettyprint">v1</code> covers neither. A version occurs twice while a rotated secret is in its grace window.</p>
+</section>
 
 
 
@@ -205,7 +212,7 @@ returns the parsed {@see WebhookEvent} on success.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Webhook/AxiamWebhooks.php"><a href="files/src-webhook-axiamwebhooks.html"><abbr title="src/Webhook/AxiamWebhooks.php">AxiamWebhooks.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">22</span>
+    <span class="phpdocumentor-element-found-in__line">28</span>
 
     </aside>
 
@@ -252,7 +259,7 @@ than this far in the past OR the future (relative to the `$now` clock — see
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Webhook/AxiamWebhooks.php"><a href="files/src-webhook-axiamwebhooks.html"><abbr title="src/Webhook/AxiamWebhooks.php">AxiamWebhooks.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">52</span>
+    <span class="phpdocumentor-element-found-in__line">72</span>
 
     </aside>
 
@@ -261,7 +268,7 @@ returns the parsed {@see WebhookEvent} on success.</p>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
-            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">verify</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Core-Sensitive.html"><abbr title="\Axiam\Sdk\Core\Sensitive">Sensitive</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$secret</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$signatureHeader</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$body</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">int&nbsp;</span><span class="phpdocumentor-signature__argument__name">$toleranceSeconds</span><span> = </span><span class="phpdocumentor-signature__argument__default-value"><abbr title="\self::DEFAULT_TOLERANCE_SECONDS">self::DEFAULT_TOLERANCE_SECONDS</abbr></span><span> ]</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">callable(): int|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$now</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type"><a href="classes/Axiam-Sdk-Webhook-WebhookEvent.html"><abbr title="\Axiam\Sdk\Webhook\WebhookEvent">WebhookEvent</abbr></a></span></code>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">verify</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Axiam-Sdk-Core-Sensitive.html"><abbr title="\Axiam\Sdk\Core\Sensitive">Sensitive</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$secret</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$signatureHeader</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$body</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">int&nbsp;</span><span class="phpdocumentor-signature__argument__name">$toleranceSeconds</span><span> = </span><span class="phpdocumentor-signature__argument__default-value"><abbr title="\self::DEFAULT_TOLERANCE_SECONDS">self::DEFAULT_TOLERANCE_SECONDS</abbr></span><span> ]</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">callable(): int|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$now</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$deliveryId</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$eventType</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">bool&nbsp;</span><span class="phpdocumentor-signature__argument__name">$requireV2</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">false</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type"><a href="classes/Axiam-Sdk-Webhook-WebhookEvent.html"><abbr title="\Axiam\Sdk\Webhook\WebhookEvent">WebhookEvent</abbr></a></span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
@@ -285,7 +292,7 @@ UTF-8 bytes are the HMAC key.</p>
                             </dt>
             <dd class="phpdocumentor-argument-list__definition">
                     <section class="phpdocumentor-description"><p>The raw, unparsed <code class="prettyprint">X-Axiam-Signature</code> header value —
-<code class="prettyprint">t=&lt;unix_seconds&gt;,v1=&lt;hex&gt;</code>, optionally with multiple <code class="prettyprint">v1</code> entries
+<code class="prettyprint">t=&lt;unix_seconds&gt;,v1=&lt;hex&gt;,v2=&lt;hex&gt;</code>, with two entries of a version
 during secret rotation.</p>
 </section>
 
@@ -326,6 +333,37 @@ Pass a fake clock to deterministically exercise the freshness check.</p>
 </section>
 
             </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$deliveryId</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>The <code class="prettyprint">X-Axiam-Delivery</code> header exactly as received. With <code class="prettyprint">$eventType</code>
+it lets <code class="prettyprint">v2</code> be checked, and then <code class="prettyprint">v2</code> alone decides.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$eventType</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>The <code class="prettyprint">X-Axiam-Event</code> header exactly as received.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$requireV2</span>
+                : <span class="phpdocumentor-argument-list__argument__type">bool</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">false</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Refuse a delivery that cannot be checked with <code class="prettyprint">v2</code>. Switch it on when
+your server is AXIAM 1.8.0 or later: without it, somebody who captured a
+delivery can strip the new signature and replay the body for up to five
+minutes under another delivery id.</p>
+</section>
+
+            </dd>
             </dl>
 
     
@@ -340,8 +378,9 @@ Pass a fake clock to deterministically exercise the freshness check.</p>
             </dt>
                             <dd class="phpdocumentor-tag-list__definition">
                                                                 <span class="phpdocumentor-tag-link"><a href="classes/Axiam-Sdk-Webhook-WebhookVerificationException.html"><abbr title="\Axiam\Sdk\Webhook\WebhookVerificationException">WebhookVerificationException</abbr></a></span>
-                                                                                        <section class="phpdocumentor-description"><p>The header is malformed (no <code class="prettyprint">v1</code>, more than one <code class="prettyprint">t</code>, non-numeric
-<code class="prettyprint">t</code>, or empty), no supplied <code class="prettyprint">v1</code> matches the recomputed MAC, or <code class="prettyprint">t</code>
+                                                                                        <section class="phpdocumentor-description"><p>The header is malformed (no <code class="prettyprint">v1</code> or <code class="prettyprint">v2</code>, more than one <code class="prettyprint">t</code>,
+non-numeric <code class="prettyprint">t</code>, or empty), no signature of the checked version
+matches the recomputed MAC, or <code class="prettyprint">t</code>
 falls outside the freshness tolerance. The exception message is
 always a fixed, generic reason string — never the expected signature
 or the secret (CONTRACT.md §13.3 rule 6).</p>
