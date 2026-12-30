@@ -134,6 +134,11 @@ final class ManagementTransport
             $retryable,
         );
 
+        // §12.1: a token of the account whose secret was just rotated is not kept.
+        if ($operation === 'service_accounts.rotate_secret') {
+            $this->session->dropAdoptedTokenOf($pathValues['sa_id'] ?? '');
+        }
+
         return self::decode($response, $operation);
     }
 
