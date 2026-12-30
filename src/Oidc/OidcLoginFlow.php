@@ -67,6 +67,13 @@ final class OidcLoginFlow
     /** `Max-Age` of the binding cookie: the state store's maximum TTL. */
     private const BINDING_COOKIE_MAX_AGE_SECONDS = MemoryOidcStateStore::TTL_SECONDS;
 
+    /** The codes of RFC 6749 §4.1.2.1 and §5.2, the only ones a failed callback repeats. */
+    private const REGISTERED_ERRORS = [
+        'invalid_request', 'unauthorized_client', 'access_denied', 'unsupported_response_type',
+        'invalid_scope', 'server_error', 'temporarily_unavailable', 'invalid_client',
+        'invalid_grant', 'unsupported_grant_type',
+    ];
+
     /**
      * @param AxiamClient $client Client configured with `oidcClientId` (and, for a
      *        confidential client, `oidcClientSecret`) — see
@@ -331,12 +338,17 @@ final class OidcLoginFlow
         mixed $request,
     ): OidcLoginOutcome {
         if ($error !== null && $error !== '') {
-            $this->logger->debug('axiam_sdk.oidc: idp returned an authorization error', ['error' => $error]);
+            // §12.8 rule 6: anybody can write this link, so only a registered code is
+            // repeated, and never the description. The log gets both, escaped.
+            $this->logger->debug('axiam_sdk.oidc: idp returned an authorization error', [
+                'error' => self::forLog($error),
+                'error_description' => self::forLog($errorDescription ?? ''),
+            ]);
 
             return OidcLoginOutcome::error(
                 401,
                 'authentication_failed',
-                $errorDescription !== null && $errorDescription !== '' ? sprintf('%s: %s', $error, $errorDescription) : $error,
+                in_array($error, self::REGISTERED_ERRORS, true) ? $error : 'the identity provider refused the sign-in',
             );
         }
 
@@ -415,6 +427,14 @@ final class OidcLoginFlow
         }
 
         return hash_equals($entry->bindingDigest, hash('sha256', $bindingCookie));
+    }
+
+    /** `$value` as a JSON string: control characters escaped, DEL included. */
+    private static function forLog(string $value): string
+    {
+        $json = json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE);
+
+        return str_replace("\x7f", '\\u007f', $json === false ? '' : $json);
     }
 
     /** The one 401 for an unknown/expired/used state and for a callback from another browser. */

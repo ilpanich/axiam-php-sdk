@@ -156,6 +156,34 @@ final class OidcLoginFlowTest extends TestCase
         self::assertSame('invalid_request', $outcome->error);
     }
 
+    /** §12.8 rule 6: only a registered code of the link is repeated, never its description. */
+    public function testCompleteRepeatsOnlyARegisteredErrorCode(): void
+    {
+        $logger = new class () extends \Psr\Log\AbstractLogger {
+            public string $lines = '';
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->lines .= $message . ' ' . implode(' ', array_map(strval(...), $context)) . ' ';
+            }
+        };
+        $flow = new OidcLoginFlow($this->client([]), $this->stateStore(), 'https://app.test/callback', logger: $logger);
+        $description = 'desc-' . bin2hex(random_bytes(8));
+        $unknown = 'code-' . bin2hex(random_bytes(8));
+
+        foreach ([$unknown => false, 'access_denied ' => false, 'ACCESS_DENIED' => false, 'access_denied' => true, 'invalid_grant' => true] as $code => $named) {
+            $outcome = $flow->complete(state: null, code: null, error: $code, errorDescription: $description . "\r\n\x7fforged");
+
+            self::assertSame(401, $outcome->status);
+            self::assertSame('authentication_failed', $outcome->error);
+            $body = (string) json_encode($outcome->errorBody());
+            self::assertStringNotContainsString($description, $body, $code);
+            self::assertStringNotContainsString('forged', $body, $code);
+            self::assertSame($named, str_contains($body, $code), $code);
+        }
+        self::assertDoesNotMatchRegularExpression('/[\r\n\x7f]/', $logger->lines);
+    }
+
     public function testCompleteUnknownStateMapsTo401AuthenticationFailed(): void
     {
         $flow = new OidcLoginFlow($this->client([]), $this->stateStore(), 'https://app.test/callback');
