@@ -51,6 +51,10 @@ Contract 1.76, the client side of AXIAM 1.9.0.
 - Re-vendored `CONTRACT.md` (1.76), `openapi.json`, `management-registry.json` and `proto/`. The
   spec also gains the browser-only `POST /oauth2/authorize/logout`, which no SDK operation calls.
 
+### Documentation
+
+- README and examples: AXIAM (1.9.0) asks the person before it signs them out without a valid `id_token_hint` for the current session.
+
 ## [1.8.0] - 2026-12-28
 
 ### Fixed: a tenant given as a UUID is sent as `tenant_id` (CONTRACT §5.1)

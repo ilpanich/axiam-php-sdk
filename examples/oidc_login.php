@@ -6,7 +6,7 @@ declare(strict_types=1);
  * examples/oidc_login.php — demonstrates CONTRACT.md §12's OIDC/SSO relying-party
  * helpers directly on `AxiamClient`: `oidcDiscover` -> `oidcBegin` -> (browser redirect,
  * IdP callback) -> `oidcExchange`, plus `loginClientCredentials`, `introspect`, and
- * `revoke`.
+ * `revoke`, and `logoutUrl` for sign-out.
  *
  * Uses ONLY the public `AxiamClient` API — no internal collaborator is touched
  * directly, exactly as `examples/login_mfa.php` does for the §1 login flow.
@@ -95,6 +95,21 @@ if ($callbackCode !== null) {
             nonce: $nonce,
         );
         printf("Exchanged code for tokens; validated ID-token subject: %s\n", $tokens->idClaims['sub'] ?? '(no id_token)');
+
+        // Sign-out (§12.7, redirect only). The URL embeds the ID token: do not print or log it.
+        //
+        // Without a valid id_token_hint for the browser's current session, AXIAM (1.9.0) asks
+        // the person 'Do you want to sign out?'. They may stay signed in, so your
+        // post_logout_redirect_uri is not certain to be called.
+        if ($tokens->idToken !== null && $configuration->end_session_endpoint !== null) {
+            $logoutUrl = $client->logoutUrl(
+                $tokens->idToken,
+                postLogoutRedirectUri: envOr('AXIAM_POST_LOGOUT_URI', 'https://app.example/goodbye'),
+                state: bin2hex(random_bytes(16)), // keep it in your session and check it on return
+                configuration: $configuration,
+            );
+            echo "On sign-out, redirect the browser to the logout URL (withheld).\n";
+        }
     } catch (AuthError $e) {
         // Covers every §12.4 ID-token failure reason code (invalid_alg, unknown_kid,
         // invalid_signature, invalid_issuer, invalid_audience, token_expired,
