@@ -316,7 +316,8 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
+This SDK conforms to **contract 1.76** (§34.20, the client side of AXIAM 1.9.0: see the list below this
+paragraph). It conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
 `204`, the webhook header rules, `clientIp` on a token exchange, `revokeRegistrationToken()` and
 managed provider links). It conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
 §15, §17, §19, §20, §21, §22, §23, §24, §25, §26, §27 (§27.6.2 included), §28, §28.12, §29, §30, §31, §32, §33,
@@ -348,6 +349,17 @@ below), the §25 account-lifecycle and MFA-enrolment operations (see below), §2
 Authorization Requests (see below), and the §28 MCP resource-server helpers — the RFC 9728
 protected-resource metadata document and the RFC 6750 bearer challenge, opt-in and off by
 default (see below).
+
+Contract 1.76 here:
+
+- **Needs AXIAM 1.9.0 or later:** `$client->emailTemplates()` (eight operations) and
+  `privacy()->getOidcConsentClient()`. The new optional members are `null` from an older server.
+- A string path value is sent as one segment, encoded once; `''`, `.` and `..` are a
+  `ValidationError` with nothing sent.
+- Rotating the secret of the service account whose token the client holds drops that token (§12.1).
+- `print_r()` and `var_dump()` of an `AccountLockReport` or `AddressChange` leave the addresses out.
+- A refused access token is a debug line, a failed key fetch a warning, on the injected PSR-3 logger.
+- `apply()` cannot be cancelled by its caller, so the cancelled rebind of §27.6.1 does not apply.
 
 §24.6b — the linked-API ceremony helper — is **deliberately absent**. PHP runs on a server,
 which has no authenticator, and §24.6b rule 2 forbids emulating one in software: a
@@ -2226,7 +2238,7 @@ Worked end to end in [`examples/par_login.php`](examples/par_login.php).
 
 ## Management API (`Axiam\Sdk\Management`, CONTRACT.md §27)
 
-The administrative surface: **207 operations across 29 namespaces**, generated from the
+The administrative surface: **216 operations across 30 namespaces** (13 of them `replace`; 19 namespaces have a `list`, 19 a `get`), generated from the
 vendored `management-registry.json` and `openapi.json` by `scripts/gen_management.py` and
 committed, so building this package needs no Python. CI re-runs the generator with
 `--check` on every PR, which is what stops the committed surface from drifting away from
@@ -2242,7 +2254,7 @@ rather than by two code paths agreeing, and the suite asserts it by comparing th
 path and query each actually puts on the wire.
 
 ```php
-// §27.2 — namespace handles, not 207 flat methods.
+// §27.2 — namespace handles, not 216 flat methods.
 $page = $client->users()->listItems(new PageRequest(0, 50));
 
 // Or reach the same handles behind one accessor.

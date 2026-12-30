@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Contract 1.76, the client side of AXIAM 1.9.0.
+
+### Added
+
+- `$client->emailTemplates()`, eight operations, and `privacy()->getOidcConsentClient()` (AXIAM 1.9.0
+  or later). The management surface is 216 operations in 30 namespaces.
+- Optional members: `ServiceAccountResponse::$tokensValidAfter`, `AccountLockReport::$addressHistory`,
+  `linkDeletionGraceDays` on the directory configuration, and `algorithm` on `MfaMethodResponse`,
+  `ComplianceReportEntry` and `WebauthnCredential`.
+  **Upgrade note:** code that passes the optional constructor arguments of a generated model by
+  position may need named arguments.
+- `JwksVerifier` takes an optional PSR-3 `logger`; a refused token is a debug line and a failed key
+  fetch a warning.
+
+### Fixed
+
+- A string path value of `''`, `.` or `..` was sent and named another route. It is now a
+  `ValidationError` (management operations, the UMA `resource_set` calls, `SsfReceiver::poll`).
+- `ReadModifyWrite::directoryConfig()` carries `linkDeletionGraceDays` (new with 1.76).
+- `service_accounts.rotate_secret` of the account whose token the client holds drops that token.
+- `AccountLockReport` and `AddressChange` no longer show addresses in `print_r()`/`var_dump()`.
+  Their JSON is unchanged.
+- The OIDC callback's `401` no longer carries the text of the exchange error; it is logged.
+
 ### Fixed: the AMQP event consumer refuses a body of another tenant (contract 1.76)
 
 - A correctly signed message whose `tenant_id` is not the consumer's `$tenantId`, compared as UUIDs, is
@@ -24,9 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Re-vendored `openapi.json` and `management-registry.json`. The spec gains the browser-only
-  `POST /oauth2/authorize/logout`, AXIAM's own sign-out confirmation, which no SDK operation calls.
-  The SDK's API and `CONTRACT.md` (1.75) are unchanged.
+- Re-vendored `CONTRACT.md` (1.76), `openapi.json`, `management-registry.json` and `proto/`. The
+  spec also gains the browser-only `POST /oauth2/authorize/logout`, which no SDK operation calls.
 
 ## [1.8.0] - 2026-12-28
 
