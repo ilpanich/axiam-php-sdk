@@ -206,4 +206,20 @@ final class AccountLockReport implements \JsonSerializable
 
         return $out;
     }
+
+    /**
+     * What `var_dump()` and `print_r()` show: the e-mail addresses are left out.
+     * @return array<string,mixed>
+     */
+    public function __debugInfo(): array
+    {
+        $out = $this->jsonSerialize();
+        foreach (['address_history', 'current_email', 'new_email', 'old_email'] as $member) {
+            if (isset($out[$member])) {
+                $out[$member] = '[SENSITIVE]';
+            }
+        }
+
+        return $out;
+    }
 }

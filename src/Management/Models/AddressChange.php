@@ -73,4 +73,20 @@ final class AddressChange implements \JsonSerializable
     {
         return $this->toArray();
     }
+
+    /**
+     * What `var_dump()` and `print_r()` show: the e-mail addresses are left out.
+     * @return array<string,mixed>
+     */
+    public function __debugInfo(): array
+    {
+        $out = $this->jsonSerialize();
+        foreach (['new_email', 'old_email'] as $member) {
+            if (isset($out[$member])) {
+                $out[$member] = '[SENSITIVE]';
+            }
+        }
+
+        return $out;
+    }
 }

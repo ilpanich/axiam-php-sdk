@@ -88,6 +88,13 @@ EXAMPLE_TIME = "2026-08-26T00:00:00Z"
 # answers 400.
 OMIT_WHEN_EMPTY = {"tenantScope"}
 
+# Members of a response model that hold a person's e-mail addresses. They are kept
+# out of `var_dump`/`print_r` output; `jsonSerialize()` still renders them.
+DEBUG_REDACTED = {
+    "AccountLockReport": ["address_history", "current_email", "new_email", "old_email"],
+    "AddressChange": ["new_email", "old_email"],
+}
+
 # Required boolean response fields a server older than the one this SDK was generated
 # against omits, and whose absence has one defined meaning: `true`.
 #
@@ -1339,6 +1346,25 @@ def emit_class(name: str, secrets: set[str], replacement: bool) -> str:
         out.append("    private function render(bool $log): array")
         out.append("    {")
         out.extend(render_body(False, True))
+        out.append("    }")
+    if name in DEBUG_REDACTED:
+        members = ", ".join(f"'{wire}'" for wire in DEBUG_REDACTED[name])
+        out.append("")
+        out.extend(docblock(
+            "What `var_dump()` and `print_r()` show: the e-mail addresses are left out.",
+            "    ",
+            ["@return array<string,mixed>"],
+        ))
+        out.append("    public function __debugInfo(): array")
+        out.append("    {")
+        out.append("        $out = $this->jsonSerialize();")
+        out.append(f"        foreach ([{members}] as $member) {{")
+        out.append("            if (isset($out[$member])) {")
+        out.append("                $out[$member] = '[SENSITIVE]';")
+        out.append("            }")
+        out.append("        }")
+        out.append("")
+        out.append("        return $out;")
         out.append("    }")
     out.append("}")
     return "\n".join(out) + "\n"
