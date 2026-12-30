@@ -362,6 +362,8 @@ Contract 1.76 here:
 - `apply()` cannot be cancelled by its caller, so the cancelled rebind of §27.6.1 does not apply.
 - After a rebind whose assign and restore both failed, run `plan()` and look before running
   `apply()` again.
+- The SDK does not make `plan()` and `apply()` wait for each other: where two processes or fibers can
+  overlap, never run them at once on the same objects (the second may widen a role's `tenant_scope`).
 
 §24.6b — the linked-API ceremony helper — is **deliberately absent**. PHP runs on a server,
 which has no authenticator, and §24.6b rule 2 forbids emulating one in software: a
