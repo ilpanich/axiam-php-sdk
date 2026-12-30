@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Management;
 
-use Axiam\Sdk\Core\AxiamException;
+use Axiam\Sdk\Core\NetworkError;
 
 /**
  * Base class for the 28 generated namespace handles (CONTRACT.md §27.2).
@@ -88,7 +88,7 @@ abstract class ManagementSupport
     {
         $value = $this->scope->orgId ?? $this->clientOrgId;
         if ($value === null || $value === '') {
-            throw new AxiamException(
+            throw NetworkError::fromMessage(
                 'this operation needs an organization id: either construct AxiamClient with '
                 . 'one, or scope the handle with ->inOrg($orgId) (CONTRACT.md §27.4 rule 3)',
             );
@@ -105,7 +105,7 @@ abstract class ManagementSupport
     {
         $value = $this->scope->tenantId ?? $this->clientTenantId;
         if ($value === null || $value === '') {
-            throw new AxiamException(
+            throw NetworkError::fromMessage(
                 'this operation needs a tenant id: either construct AxiamClient with one, '
                 . 'or scope the handle with ->forTenant($tenantId) (CONTRACT.md §27.4 rule 3)',
             );
