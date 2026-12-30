@@ -93,6 +93,8 @@ final class PrivacyApi extends ManagementSupport
      *
      * Returns nothing; the server answers with an empty body.
      *
+     * This operation needs no session.
+     *
      * The token works once and the call is never retried.
      * @param string $token the required `token` query parameter
      */
@@ -107,6 +109,7 @@ final class PrivacyApi extends ManagementSupport
             [],
             ['token' => $token],
             null,
+            public: true,
         );
     }
 

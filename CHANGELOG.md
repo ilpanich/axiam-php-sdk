@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `platform()->health()`, `platform()->ready()` and `privacy()->cancelDelete()` need no session
+  (CONTRACT §27.4 rule 1). They were refused with `AuthError`, so the owner of an account marked
+  for deletion could not cancel it.
+
 ### Upgrade note: redirects
 
 - A `GET` or `HEAD` follows a redirect only within the origin of the request (scheme, host,

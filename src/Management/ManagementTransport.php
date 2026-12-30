@@ -12,6 +12,7 @@ use Axiam\Sdk\Core\RequestStartEvent;
 use Axiam\Sdk\Core\RetryPolicy;
 use Axiam\Sdk\Core\Sensitive;
 use Axiam\Sdk\Core\TelemetryDispatcher;
+use Axiam\Sdk\Rest\AuthMiddleware;
 use Axiam\Sdk\Session;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
@@ -85,6 +86,7 @@ final class ManagementTransport
      * @param array<string,string> $pathValues  Substituted into the template, URL-encoded.
      * @param array<string,mixed> $query        Query parameters; nulls are dropped.
      * @param array<string,mixed>|null $body    Request body, or `null` for none.
+     * @param bool                $public       The registry says the operation needs no session.
      * @return array<mixed>|null The decoded body, or `null` for a `204`/empty response.
      */
     public function send(
@@ -97,8 +99,9 @@ final class ManagementTransport
         array $query = [],
         ?array $body = null,
         ?string $sessionPin = null,
+        bool $public = false,
     ): ?array {
-        $response = $this->exchange($operation, $method, $pathTemplate, $pathValues, $query, $body, $sessionPin);
+        $response = $this->exchange($operation, $method, $pathTemplate, $pathValues, $query, $body, $sessionPin, public: $public);
 
         return self::decode($response, $operation);
     }
@@ -158,12 +161,17 @@ final class ManagementTransport
         ?array $body,
         ?string $sessionPin,
         bool $raw = false,
+        bool $public = false,
     ): ResponseInterface {
         $sessionPin ??= $this->pinned;
         if ($sessionPin !== null) {
             $this->session->assertSameRequestGeneration($sessionPin);
         }
-        $this->requireSession($operation);
+        // §27.4 rule 1: without a session only a public operation is sent.
+        $anonymous = $public && $this->session->accessToken() === null;
+        if (!$anonymous) {
+            $this->requireSession($operation);
+        }
 
         $path = self::substitute($pathTemplate, $pathValues, $operation);
         $options = $this->options($operation, $query, $body);
@@ -175,6 +183,11 @@ final class ManagementTransport
             // Not a `curl` entry here: a per-request one replaces the client's, TLS
             // options included. The middleware merges instead.
             $options['axiam_once'] = true;
+        }
+        if ($anonymous) {
+            // No session credential: no bearer, no cookie, and no refresh on a 401.
+            $options[AuthMiddleware::NO_SESSION_CREDENTIALS_OPTION] = true;
+            $options['cookies'] = false;
         }
 
         // Rule 8: a GET is the only method §16 may replay. Everything else may already
@@ -194,8 +207,8 @@ final class ManagementTransport
             $operation,
             $this->retryEnabled,
             $this->telemetry,
-            function (int $attempt) use ($generation, $operation, $method, $pathTemplate, $path, $options, $raw): ResponseInterface {
-                if ($attempt > 1) {
+            function (int $attempt) use ($generation, $operation, $method, $pathTemplate, $path, $options, $raw, $anonymous): ResponseInterface {
+                if ($attempt > 1 && !$anonymous) {
                     $this->session->assertSameRequestGeneration($generation);
                 }
 

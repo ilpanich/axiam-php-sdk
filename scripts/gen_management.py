@@ -1939,6 +1939,8 @@ def operation_doc(op: dict[str, Any], name: str, canonical: str = "") -> str:
             "\n\nThe whole trail is held in memory. For a very large one, send "
             f"`{op['method']} {op['path']}` yourself and stream the answer."
         )
+    if not op.get("authenticated", True):
+        lead += "\n\nThis operation needs no session."
     if canonical == "privacy.cancel_delete":
         lead += "\n\nThe token works once and the call is never retried."
     if canonical == "privacy.download_export":
@@ -2036,6 +2038,8 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         call.append("            $currentPassword === null ? null : ['current_password' => $currentPassword],")
     else:
         call.append(f"            ${body_param['name']}->toArray()," if body_param else "            null,")
+    if not op.get("authenticated", True):
+        call.append("            public: true,")
     call.append("        );")
 
     if op["response"]["kind"] == "none":

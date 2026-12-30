@@ -54,7 +54,8 @@ final class RefreshMiddleware
 
             return $handler($request, $options)->then(
                 function (ResponseInterface $response) use ($request, $options, $handler, $generation, $sent) {
-                    if ($response->getStatusCode() !== 401) {
+                    // A request sent without the session has nothing to refresh.
+                    if ($response->getStatusCode() !== 401 || ($options[AuthMiddleware::NO_SESSION_CREDENTIALS_OPTION] ?? false) === true) {
                         return $response;
                     }
                     // A password or a single-use proof is spent by the attempt: the caller gets
