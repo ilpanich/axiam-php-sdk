@@ -91,6 +91,7 @@ final class ManagementTransport
         string $operation,
         string $method,
         string $pathTemplate,
+        #[\SensitiveParameter]
         array $pathValues = [],
         array $query = [],
         ?array $body = null,
@@ -117,6 +118,7 @@ final class ManagementTransport
         string $operation,
         string $method,
         string $pathTemplate,
+        #[\SensitiveParameter]
         array $pathValues = [],
         array $query = [],
         ?array $body = null,
@@ -147,6 +149,7 @@ final class ManagementTransport
         string $operation,
         string $method,
         string $pathTemplate,
+        #[\SensitiveParameter]
         array $pathValues,
         array $query,
         ?array $body,
@@ -165,7 +168,9 @@ final class ManagementTransport
         // reused connection, on which curl would replay the request itself.
         $once = $operation === 'privacy.download_export';
         if ($once) {
-            $options['curl'] = [\CURLOPT_FRESH_CONNECT => true];
+            // Not a `curl` entry here: a per-request one replaces the client's, TLS
+            // options included. The middleware merges instead.
+            $options['axiam_once'] = true;
         }
 
         // Rule 8: a GET is the only method §16 may replay. Everything else may already
@@ -312,7 +317,9 @@ final class ManagementTransport
         string $operation,
         string $method,
         string $pathTemplate,
+        #[\SensitiveParameter]
         string $path,
+        #[\SensitiveParameter]
         array $options,
         int $attempt,
         bool $raw,
@@ -324,6 +331,10 @@ final class ManagementTransport
 
         try {
             $response = $this->http->request($method, $path, $options);
+        } catch (AuthError $e) {
+            // Raised inside the Guzzle stack, its trace holds the request and so the URL:
+            // a raw call reports it from here instead.
+            throw $raw ? new AuthError($e->getMessage(), null, $e->getReason()) : $e;
         } catch (GuzzleException $e) {
             $this->finish($operation, $method, $pathTemplate, $attempt, null, $started, 'transport_error');
 
@@ -465,7 +476,7 @@ final class ManagementTransport
      *
      * @param array<string,string> $values
      */
-    private static function substitute(string $template, array $values, string $operation): string
+    private static function substitute(string $template, #[\SensitiveParameter] array $values, string $operation): string
     {
         $path = $template;
         foreach ($values as $name => $value) {

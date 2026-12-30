@@ -19,7 +19,7 @@ final class PathSegment
      *
      * @throws ValidationError
      */
-    public static function encode(string $value, string $operation): string
+    public static function encode(#[\SensitiveParameter] string $value, string $operation): string
     {
         if ($value === '' || $value === '.' || $value === '..') {
             throw new ValidationError(

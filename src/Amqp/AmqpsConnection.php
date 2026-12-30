@@ -39,7 +39,7 @@ final class AmqpsConnection
         try {
             return AMQPConnectionFactory::create($config);
         } catch (\Exception $e) {
-            throw self::failure($e);
+            throw self::failure($e::class);
         }
     }
 
@@ -79,15 +79,18 @@ final class AmqpsConnection
 
     /**
      * What a failed connection is reported as. The library's error names the broker and its
-     * trace holds the password, so neither it nor its message is kept.
+     * trace holds the password, so only its class name is passed here: no frame of the new
+     * error holds the exception.
      *
      * @internal
      */
-    public static function failure(\Exception $e): NetworkError
+    public static function failure(string $class): NetworkError
     {
+        $slash = strrpos($class, '\\');
+
         return NetworkError::fromMessage(sprintf(
             'axiam: failed to connect to the AMQP broker (%s)',
-            (new \ReflectionClass($e))->getShortName(),
+            $slash === false ? $class : substr($class, $slash + 1),
         ));
     }
 }

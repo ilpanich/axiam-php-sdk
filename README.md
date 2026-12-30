@@ -2528,6 +2528,24 @@ a `Device` certificate from the tenant's signing CA, binds it to a service accou
 the one-time private key at `0600`, and then authenticates as the device over §6.1 mutual
 TLS with no password anywhere.
 
+### The two exports
+
+Both return the body exactly as received, as a `string`. It is personal or audit data: store it,
+do not log it.
+
+```php
+// The link works once and the call is never retried: keep the bytes, and request a new export
+// if the answer was lost.
+$personal = $client->privacy()->downloadExport($token);
+
+// The whole trail is held in memory. For a very large one, send
+// POST /api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export yourself and stream it.
+$trail = $client->tenants()->exportAudit($tenantId);
+```
+
+The client sets no request timeout of its own for these calls; a large export takes as long as
+its transfer, within PHP's own execution limits.
+
 ## MCP resource-server helpers (`Axiam\Sdk\Mcp`, CONTRACT.md §28)
 
 The resource-server half of the Model Context Protocol authorization handshake: publish

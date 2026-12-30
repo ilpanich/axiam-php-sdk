@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A broker connection error repeats no part of the AMQP URL, and the URL parameters are
   `#[\SensitiveParameter]`.
+- No error of `downloadExport()` holds the link's token, in its message, cause or trace arguments.
+- `downloadExport()` keeps the client's cURL options (the post-quantum group list among them);
+  setting a per-request `curl` array replaced them.
 
 Contract 1.76, the client side of AXIAM 1.9.0.
 

@@ -46,7 +46,7 @@ final class AmqpLibAuthzTransport implements AuthzTransport
         try {
             return new self($connection->channel(), $connection);
         } catch (\Exception $e) {
-            throw AmqpsConnection::failure($e);
+            throw AmqpsConnection::failure($e::class);
         }
     }
 

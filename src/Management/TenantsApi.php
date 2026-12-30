@@ -131,6 +131,13 @@ final class TenantsApi extends ManagementSupport
      * `POST /api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export`
      *
      * Returns the body exactly as received. It is personal or audit data: do not log it.
+     *
+     * The client sets no request timeout of its own here; a large export takes as long as its
+     * transfer, within PHP's own execution limits.
+     *
+     * The whole trail is held in memory. For a very large one, send `POST
+     * /api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export` yourself and stream the
+     * answer.
      * @param string $tenantId the `{tenant_id}` path parameter
      * @return string
      */

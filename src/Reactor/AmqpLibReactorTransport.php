@@ -121,7 +121,7 @@ final class AmqpLibReactorTransport implements ReactorTransport
             $channel = $connection->channel();
             $channel->basic_qos(0, $prefetch, false);
         } catch (\Exception $e) {
-            throw AmqpsConnection::failure($e);
+            throw AmqpsConnection::failure($e::class);
         }
 
         return new self($connection, $channel);

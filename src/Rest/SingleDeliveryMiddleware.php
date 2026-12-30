@@ -41,7 +41,8 @@ final class SingleDeliveryMiddleware
         return function (RequestInterface $request, array $options) use ($handler) {
             // A call that turned redirects off itself already decides what a 3xx means.
             $decides = ($options['allow_redirects'] ?? null) === false;
-            if (!\in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
+            // `axiam_once` marks a read that is sent once too (the one-time export link).
+            if (!\in_array($request->getMethod(), ['GET', 'HEAD'], true) || ($options['axiam_once'] ?? false) === true) {
                 $options['allow_redirects'] = false;
                 $path = $request->getUri()->getPath();
                 $repeatable = false;

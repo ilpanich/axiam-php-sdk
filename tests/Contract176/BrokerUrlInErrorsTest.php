@@ -42,7 +42,7 @@ final class BrokerUrlInErrorsTest extends TestCase
                                 if (str_starts_with($frame['class'] ?? '', 'PHPUnit\\')) {
                                     continue;
                                 }
-                                $strings .= implode("\n", array_filter($frame['args'] ?? [], 'is_string'));
+                                $strings .= print_r($frame['args'] ?? [], true);
                             }
                             $seen = $cause->getMessage() . $strings;
                             self::assertFalse(str_contains($seen, $password), "{$name}: password in the error");

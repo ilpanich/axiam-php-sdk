@@ -45,12 +45,16 @@ final class PrivacyApi extends ManagementSupport
      *
      * Returns the body exactly as received. It is personal or audit data: do not log it.
      *
+     * The client sets no request timeout of its own here; a large export takes as long as its
+     * transfer, within PHP's own execution limits.
+     *
      * The link works once and the call is never retried: if the answer is lost, request a new
      * export.
      * @param string $token the `{token}` path parameter
      * @return string
      */
     public function downloadExport(
+        #[\SensitiveParameter]
         string $token,
     ): string {
         $decoded = $this->transport->sendRaw(
