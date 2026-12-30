@@ -33,6 +33,9 @@ final class ServiceAccountResponse implements \JsonSerializable
      * @param string $tenantId the server's `tenant_id` field
      * @param string $updatedAt the server's `updated_at` field
      * @param string|null $description the server's `description` field (optional)
+     * @param string|null $tokensValidAfter Set by a rotation of the secret: a token of this
+     *     account issued in this second or before is refused. Absent while the secret was never
+     *     rotated. (optional)
      */
     public function __construct(
         public readonly string $clientId,
@@ -43,6 +46,7 @@ final class ServiceAccountResponse implements \JsonSerializable
         public readonly string $tenantId,
         public readonly string $updatedAt,
         public readonly ?string $description = null,
+        public readonly ?string $tokensValidAfter = null,
     ) {
     }
 
@@ -61,6 +65,7 @@ final class ServiceAccountResponse implements \JsonSerializable
             (string) ModelDecode::need($data, 'tenant_id', self::class),
             (string) ModelDecode::need($data, 'updated_at', self::class),
             isset($data['description']) ? (string) $data['description'] : null,
+            isset($data['tokens_valid_after']) ? (string) $data['tokens_valid_after'] : null,
         );
         if ($model->status === UserStatus::Unknown) {
             $model->unknownEnumValues['status'] = (string) $data['status'];
@@ -134,6 +139,9 @@ final class ServiceAccountResponse implements \JsonSerializable
         $out['updated_at'] = $this->updatedAt;
         if ($this->description !== null) {
             $out['description'] = $this->description;
+        }
+        if ($this->tokensValidAfter !== null) {
+            $out['tokens_valid_after'] = $this->tokensValidAfter;
         }
 
         return $out;

@@ -968,6 +968,14 @@ final class AxiamClient
     }
 
     /**
+     * The texts of AXIAM's mails, at organization level or per tenant (AXIAM 1.9.0 or later).
+     */
+    public function emailTemplates(): \Axiam\Sdk\Management\EmailTemplatesApi
+    {
+        return $this->management()->emailTemplates();
+    }
+
+    /**
      * Transactional-mail transport, configurable at organization level and overridable per
      * tenant.
      */

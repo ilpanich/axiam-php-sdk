@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Management;
 
+use Axiam\Sdk\Management\Models\ConsentClientInfo;
 use Axiam\Sdk\Management\Models\ConsentView;
 use Axiam\Sdk\Management\Models\GrantScopeConsent;
 
@@ -124,6 +125,30 @@ final class PrivacyApi extends ManagementSupport
         }
 
         return $items;
+    }
+
+    /**
+     * `GET /api/v1/account/consents/oidc-client` — what the consent screen shows.
+     *
+     * `GET /api/v1/account/consents/oidc-client`.
+     * @param string $clientId the required `client_id` query parameter
+     * @param string|null $redirectUri the optional `redirect_uri` query parameter
+     * @return ConsentClientInfo
+     */
+    public function getOidcConsentClient(
+        string $clientId,
+        ?string $redirectUri = null,
+    ): ConsentClientInfo {
+        $decoded = $this->transport->send(
+            'privacy.get_oidc_consent_client',
+            'GET',
+            '/api/v1/account/consents/oidc-client',
+            [],
+            ['client_id' => $clientId, 'redirect_uri' => $redirectUri],
+            null,
+        );
+
+        return ConsentClientInfo::fromArray($decoded ?? []);
     }
 
     /**

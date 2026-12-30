@@ -39,9 +39,9 @@ final class ManagementClientAccessorsTest extends ManagementTestCase
                 "§27.3 puts `{$name}` on the client, not only behind management()",
             );
         }
-        // 29 namespaces (28 before contract 1.62's `network`). Pinned so a partial
-        // regeneration that dropped one fails here rather than quietly shipping 28.
-        self::assertCount(29, $onAggregate);
+        // 30 namespaces (29 before contract 1.76's `email_templates`). Pinned so a partial
+        // regeneration that dropped one fails here rather than quietly shipping 29.
+        self::assertCount(30, $onAggregate);
     }
 
     /** Both forms reach the same route with the client's own scope. */

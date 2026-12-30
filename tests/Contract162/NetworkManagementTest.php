@@ -133,8 +133,8 @@ final class NetworkManagementTest extends ManagementRouteTestCase
             $paths[] = $operation['method'] . ' ' . $operation['path'];
         }
         self::assertCount(12, $paths);
-        self::assertSame(207, $registry['operation_count']);
-        self::assertSame(29, $registry['namespace_count']);
+        self::assertSame(216, $registry['operation_count']);
+        self::assertSame(30, $registry['namespace_count']);
         self::assertNotContains('POST /api/v1/network/decide', $paths);
         self::assertArrayHasKey('POST /api/v1/network/decide', $registry['excluded_operations']);
         $methods = array_diff(get_class_methods(NetworkApi::class), get_class_methods(\Axiam\Sdk\Management\ManagementSupport::class));

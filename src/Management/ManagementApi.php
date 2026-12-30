@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Management;
 
 /**
- * The CONTRACT.md §27 management surface: 207 operations across 29 namespaces.
+ * The CONTRACT.md §27 management surface: 216 operations across 30 namespaces.
  *
  * Reached as `$client->management()`. This class holds nothing but the shared {@see
  * ManagementTransport} and the client's default scope; each accessor below hands back a
@@ -272,6 +272,20 @@ final class ManagementApi
     public function emailConfig(): EmailConfigApi
     {
         return new EmailConfigApi(
+            $this->transport,
+            new NamespaceScope(),
+            $this->orgId,
+            $this->tenantId,
+        );
+    }
+
+    /**
+     * The texts of AXIAM's mails (contract 1.76, §27.18 (f)): the effective template of each
+     * kind, and its replacement at organization level or per tenant.
+     */
+    public function emailTemplates(): EmailTemplatesApi
+    {
+        return new EmailTemplatesApi(
             $this->transport,
             new NamespaceScope(),
             $this->orgId,

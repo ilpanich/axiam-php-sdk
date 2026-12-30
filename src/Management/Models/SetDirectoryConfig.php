@@ -52,6 +52,8 @@ final class SetDirectoryConfig implements \JsonSerializable
      * @param string|null $groupMemberAttribute Defaults by `kind`. (optional)
      * @param int|null $groupNestingDepth `0..=10`, default 5. (optional)
      * @param bool|null $jitProvisioning Default false. (optional)
+     * @param int|null $linkDeletionGraceDays Days the sign-in links of an account whose entry
+     *     vanished are kept; `0` deletes them at the next full sync run. Defaults to 7. (optional)
      * @param int|null $syncIntervalSecs `300..=86400`, default 3600. (optional)
      * @param list<string>|null $trustAnchorsPem At most 16 CA certificates in PEM. Default
      *     empty (the public roots). (optional)
@@ -73,6 +75,7 @@ final class SetDirectoryConfig implements \JsonSerializable
         public readonly ?string $groupMemberAttribute = null,
         public readonly ?int $groupNestingDepth = null,
         public readonly ?bool $jitProvisioning = null,
+        public readonly ?int $linkDeletionGraceDays = null,
         public readonly ?int $syncIntervalSecs = null,
         public readonly ?array $trustAnchorsPem = null,
         public readonly ?UserAttributeMap $userAttributeMap = null,
@@ -100,6 +103,7 @@ final class SetDirectoryConfig implements \JsonSerializable
             isset($data['group_member_attribute']) ? (string) $data['group_member_attribute'] : null,
             isset($data['group_nesting_depth']) ? (int) $data['group_nesting_depth'] : null,
             isset($data['jit_provisioning']) ? (bool) $data['jit_provisioning'] : null,
+            isset($data['link_deletion_grace_days']) ? (int) $data['link_deletion_grace_days'] : null,
             isset($data['sync_interval_secs']) ? (int) $data['sync_interval_secs'] : null,
             isset($data['trust_anchors_pem']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['trust_anchors_pem'])) : null,
             isset($data['user_attribute_map']) ? UserAttributeMap::fromArray((array) $data['user_attribute_map']) : null,
@@ -194,6 +198,9 @@ final class SetDirectoryConfig implements \JsonSerializable
         }
         if ($this->jitProvisioning !== null) {
             $out['jit_provisioning'] = $this->jitProvisioning;
+        }
+        if ($this->linkDeletionGraceDays !== null) {
+            $out['link_deletion_grace_days'] = $this->linkDeletionGraceDays;
         }
         if ($this->syncIntervalSecs !== null) {
             $out['sync_interval_secs'] = $this->syncIntervalSecs;
