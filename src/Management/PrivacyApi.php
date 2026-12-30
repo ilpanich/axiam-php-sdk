@@ -43,13 +43,17 @@ final class PrivacyApi extends ManagementSupport
     /**
      * `GET /api/v1/account/export/{token}`
      *
-     * Returns nothing; the server answers with an empty body.
+     * Returns the body exactly as received. It is personal or audit data: do not log it.
+     *
+     * The link works once and the call is never retried: if the answer is lost, request a new
+     * export.
      * @param string $token the `{token}` path parameter
+     * @return string
      */
     public function downloadExport(
         string $token,
-    ): void {
-        $this->transport->send(
+    ): string {
+        $decoded = $this->transport->sendRaw(
             'privacy.download_export',
             'GET',
             '/api/v1/account/export/{token}',
@@ -57,6 +61,8 @@ final class PrivacyApi extends ManagementSupport
             [],
             null,
         );
+
+        return $decoded;
     }
 
     /**

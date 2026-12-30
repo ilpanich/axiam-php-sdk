@@ -1885,6 +1885,8 @@ def response_php(op: dict[str, Any]) -> tuple[str, str]:
     """The method's ``(declared return type, docblock return type)``."""
     kind = op["response"]["kind"]
     schema = op["response"]["schema"]
+    if kind == "bytes":
+        return ("string", "string")
     if kind == "none" or not schema:
         return ("void", "void")
     model = type_name(schema.lstrip("[]"))
@@ -1925,6 +1927,14 @@ def operation_doc(op: dict[str, Any], name: str, canonical: str = "") -> str:
         )
     elif kind == "none":
         lead += "\n\nReturns nothing; the server answers with an empty body."
+
+    if kind == "bytes":
+        lead += "\n\nReturns the body exactly as received. It is personal or audit data: do not log it."
+    if canonical == "privacy.download_export":
+        lead += (
+            "\n\nThe link works once and the call is never retried: if the answer is lost, "
+            "request a new export."
+        )
 
     if op["path"] in IDEMPOTENT_NOTES and op["method"] == "DELETE":
         lead += "\n\n" + IDEMPOTENT_NOTES[op["path"]]
@@ -2000,8 +2010,9 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         out.append("    }")
         return out
 
+    send = "sendRaw" if op["response"]["kind"] == "bytes" else "send"
     call = [
-        f"        $decoded = $this->transport->send(",
+        f"        $decoded = $this->transport->{send}(",
         f"            '{canonical}',",
         f"            '{op['method']}',",
         f"            '{op['path']}',",
@@ -2025,6 +2036,10 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
 
     out.extend(call)
     out.append("")
+    if op["response"]["kind"] == "bytes":
+        out.append("        return $decoded;")
+        out.append("    }")
+        return out
     model = pascal(op["response"]["schema"].lstrip("[]"))
     if op["response"]["kind"] == "array":
         out.append("        $items = [];")
@@ -2257,6 +2272,7 @@ def example_response(op: dict[str, Any]) -> Any:
     kind = op["response"]["kind"]
     schema = op["response"]["schema"]
     if kind == "none" or not schema:
+        # A raw ("bytes") body gets a JSON one here; its bytes have their own tests.
         return None
     body = example_for(schema.lstrip("[]"))
     if kind == "page":

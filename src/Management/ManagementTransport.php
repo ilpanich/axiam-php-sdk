@@ -96,6 +96,63 @@ final class ManagementTransport
         ?array $body = null,
         ?string $sessionPin = null,
     ): ?array {
+        $response = $this->exchange($operation, $method, $pathTemplate, $pathValues, $query, $body, $sessionPin);
+
+        return self::decode($response, $operation);
+    }
+
+    /**
+     * Issues an operation whose body is data for the caller, not a model, and returns it as
+     * received (§27.8, "Raw bodies"). A failed call maps as any other.
+     *
+     * @param string               $operation    Canonical name.
+     * @param string               $method       HTTP method, uppercase.
+     * @param string               $pathTemplate The `{placeholder}` form.
+     * @param array<string,string> $pathValues   Substituted into the template.
+     * @param array<string,mixed>  $query        Query parameters; nulls are dropped.
+     * @param array<string,mixed>|null $body     Request body, or `null` for none.
+     * @return string The body; never decoded, never put in an error.
+     */
+    public function sendRaw(
+        string $operation,
+        string $method,
+        string $pathTemplate,
+        array $pathValues = [],
+        array $query = [],
+        ?array $body = null,
+    ): string {
+        $response = $this->exchange($operation, $method, $pathTemplate, $pathValues, $query, $body, null, true);
+
+        try {
+            $raw = (string) $response->getBody();
+        } catch (\Throwable) {
+            throw NetworkError::fromMessage(sprintf('%s: could not read the response', $operation));
+        }
+        $declared = $response->getHeaderLine('Content-Length');
+        if (ctype_digit($declared) && !$response->hasHeader('Content-Encoding') && \strlen($raw) < (int) $declared) {
+            throw NetworkError::fromMessage(sprintf('%s: the response broke off', $operation));
+        }
+
+        return $raw;
+    }
+
+    /**
+     * The request path both forms share.
+     *
+     * @param array<string,string>     $pathValues
+     * @param array<string,mixed>      $query
+     * @param array<string,mixed>|null $body
+     */
+    private function exchange(
+        string $operation,
+        string $method,
+        string $pathTemplate,
+        array $pathValues,
+        array $query,
+        ?array $body,
+        ?string $sessionPin,
+        bool $raw = false,
+    ): ResponseInterface {
         $sessionPin ??= $this->pinned;
         if ($sessionPin !== null) {
             $this->session->assertSameRequestGeneration($sessionPin);
@@ -104,6 +161,12 @@ final class ManagementTransport
 
         $path = self::substitute($pathTemplate, $pathValues, $operation);
         $options = $this->options($operation, $query, $body);
+        // The export link is spent once the server has answered: no §16 replay, and no
+        // reused connection, on which curl would replay the request itself.
+        $once = $operation === 'privacy.download_export';
+        if ($once) {
+            $options['curl'] = [\CURLOPT_FRESH_CONNECT => true];
+        }
 
         // Rule 8: a GET is the only method §16 may replay. Everything else may already
         // have been applied server-side, and no client can tell from a transport failure.
@@ -114,7 +177,7 @@ final class ManagementTransport
         // server has already rejected just spends the caller's rate limit to be told the
         // same thing three times.
         $retryable = static fn (NetworkError $e): bool
-            => $method === 'GET' && !$e instanceof ValidationError;
+            => $method === 'GET' && !$once && !$e instanceof ValidationError;
 
         // §9 rule 8: a §16 retry is not sent under another session or acting tenant.
         $generation = $this->session->requestGeneration();
@@ -122,12 +185,12 @@ final class ManagementTransport
             $operation,
             $this->retryEnabled,
             $this->telemetry,
-            function (int $attempt) use ($generation, $operation, $method, $pathTemplate, $path, $options): ResponseInterface {
+            function (int $attempt) use ($generation, $operation, $method, $pathTemplate, $path, $options, $raw): ResponseInterface {
                 if ($attempt > 1) {
                     $this->session->assertSameRequestGeneration($generation);
                 }
 
-                return $this->attempt($operation, $method, $pathTemplate, $path, $options, $attempt);
+                return $this->attempt($operation, $method, $pathTemplate, $path, $options, $attempt, $raw);
             },
             null,
             null,
@@ -139,7 +202,7 @@ final class ManagementTransport
             $this->session->dropAdoptedTokenOf($pathValues['sa_id'] ?? '');
         }
 
-        return self::decode($response, $operation);
+        return $response;
     }
 
     /**
@@ -252,6 +315,7 @@ final class ManagementTransport
         string $path,
         array $options,
         int $attempt,
+        bool $raw,
     ): ResponseInterface {
         // Rule 11: the TEMPLATE, never $path — a metrics label carrying a user id is an
         // unbounded-cardinality series and, on this surface, a slow identifier leak.
@@ -263,7 +327,10 @@ final class ManagementTransport
         } catch (GuzzleException $e) {
             $this->finish($operation, $method, $pathTemplate, $attempt, null, $started, 'transport_error');
 
-            throw NetworkError::fromException($e, $operation);
+            // A broken-off transfer can carry part of the body in the exception.
+            throw $raw
+                ? NetworkError::fromMessage(sprintf('%s: the transfer failed', $operation))
+                : NetworkError::fromException($e, $operation);
         }
 
         $status = $response->getStatusCode();

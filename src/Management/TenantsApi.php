@@ -130,13 +130,14 @@ final class TenantsApi extends ManagementSupport
     /**
      * `POST /api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export`
      *
-     * Returns nothing; the server answers with an empty body.
+     * Returns the body exactly as received. It is personal or audit data: do not log it.
      * @param string $tenantId the `{tenant_id}` path parameter
+     * @return string
      */
     public function exportAudit(
         string $tenantId,
-    ): void {
-        $this->transport->send(
+    ): string {
+        $decoded = $this->transport->sendRaw(
             'tenants.export_audit',
             'POST',
             '/api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export',
@@ -144,5 +145,7 @@ final class TenantsApi extends ManagementSupport
             [],
             null,
         );
+
+        return $decoded;
     }
 }

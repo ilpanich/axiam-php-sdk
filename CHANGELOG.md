@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- `privacy()->downloadExport()` and `tenants()->exportAudit()` return the export as a `string`,
+  exactly as received (CONTRACT §27.8, "Raw bodies"). They returned nothing and threw the content
+  away. `downloadExport()` is never retried.
+- A failed broker connection (`AmqpsConnection::open()`, the reactor and authorization
+  transports, `Consumer`) throws `NetworkError`; the php-amqplib exception is not chained.
+
+### Security
+
+- A broker connection error repeats no part of the AMQP URL, and the URL parameters are
+  `#[\SensitiveParameter]`.
+
 Contract 1.76, the client side of AXIAM 1.9.0.
 
 ### Added
