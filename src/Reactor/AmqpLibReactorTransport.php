@@ -7,7 +7,6 @@ namespace Axiam\Sdk\Reactor;
 use Axiam\Sdk\Amqp\AmqpsConnection;
 use PhpAmqpLib\Channel\AMQPChannel;
 use PhpAmqpLib\Connection\AbstractConnection;
-use PhpAmqpLib\Connection\AMQPConnectionFactory;
 use PhpAmqpLib\Exception\AMQPTimeoutException;
 use PhpAmqpLib\Message\AMQPMessage;
 
@@ -65,7 +64,7 @@ final class AmqpLibReactorTransport implements ReactorTransport
      *
      * @throws \InvalidArgumentException when the URL is not `amqps://`, or is unparseable.
      */
-    public static function parseAmqpsUrl(string $url): array
+    public static function parseAmqpsUrl(#[\SensitiveParameter] string $url): array
     {
         $parts = parse_url($url);
         if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
@@ -108,6 +107,7 @@ final class AmqpLibReactorTransport implements ReactorTransport
      * @throws \InvalidArgumentException when `$url` is not `amqps://`.
      */
     public static function connect(
+        #[\SensitiveParameter]
         string $url,
         ?string $caFile = null,
         int $heartbeat = 10,
@@ -115,11 +115,14 @@ final class AmqpLibReactorTransport implements ReactorTransport
     ): self {
         // §8b: verification is always on and there is no branch that turns it off; the crypto
         // method is pinned to TLS 1.3 (client, §6.3). One builder, shared with the event consumer.
-        $config = AmqpsConnection::config($url, $caFile, $heartbeat);
+        $connection = AmqpsConnection::open($url, $caFile, $heartbeat);
 
-        $connection = AMQPConnectionFactory::create($config);
-        $channel = $connection->channel();
-        $channel->basic_qos(0, $prefetch, false);
+        try {
+            $channel = $connection->channel();
+            $channel->basic_qos(0, $prefetch, false);
+        } catch (\Exception $e) {
+            throw AmqpsConnection::failure($e);
+        }
 
         return new self($connection, $channel);
     }

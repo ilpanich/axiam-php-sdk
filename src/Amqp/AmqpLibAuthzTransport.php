@@ -39,11 +39,15 @@ final class AmqpLibAuthzTransport implements AuthzTransport
      *
      * @throws \InvalidArgumentException when `$url` is not an `amqps://` URL.
      */
-    public static function connect(string $url, ?string $caFile = null): self
+    public static function connect(#[\SensitiveParameter] string $url, ?string $caFile = null): self
     {
         $connection = AmqpsConnection::open($url, $caFile);
 
-        return new self($connection->channel(), $connection);
+        try {
+            return new self($connection->channel(), $connection);
+        } catch (\Exception $e) {
+            throw AmqpsConnection::failure($e);
+        }
     }
 
     /** Declares the private, exclusive, auto-delete, broker-named reply queue and consumes it with manual ack. */

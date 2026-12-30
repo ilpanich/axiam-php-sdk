@@ -130,6 +130,7 @@ final class Consumer
      * @throws \InvalidArgumentException when `$url` is not an `amqps://` URL.
      */
     public function consume(
+        #[\SensitiveParameter]
         string $url,
         string $queue,
         callable $handler,

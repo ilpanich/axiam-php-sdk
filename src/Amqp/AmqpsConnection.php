@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Amqp;
 
+use Axiam\Sdk\Core\NetworkError;
+
 use Axiam\Sdk\Reactor\AmqpLibReactorTransport;
 use PhpAmqpLib\Connection\AbstractConnection;
 use PhpAmqpLib\Connection\AMQPConnectionConfig;
@@ -30,9 +32,15 @@ final class AmqpsConnection
      *
      * @throws \InvalidArgumentException when `$url` is not an `amqps://` URL.
      */
-    public static function open(string $url, ?string $caFile = null, int $heartbeat = 10): AbstractConnection
+    public static function open(#[\SensitiveParameter] string $url, ?string $caFile = null, int $heartbeat = 10): AbstractConnection
     {
-        return AMQPConnectionFactory::create(self::config($url, $caFile, $heartbeat));
+        $config = self::config($url, $caFile, $heartbeat);
+
+        try {
+            return AMQPConnectionFactory::create($config);
+        } catch (\Exception $e) {
+            throw self::failure($e);
+        }
     }
 
     /**
@@ -47,7 +55,7 @@ final class AmqpsConnection
      *
      * @throws \InvalidArgumentException when `$url` is not an `amqps://` URL.
      */
-    public static function config(string $url, ?string $caFile = null, int $heartbeat = 10): AMQPConnectionConfig
+    public static function config(#[\SensitiveParameter] string $url, ?string $caFile = null, int $heartbeat = 10): AMQPConnectionConfig
     {
         $parts = AmqpLibReactorTransport::parseAmqpsUrl($url);
 
@@ -67,5 +75,19 @@ final class AmqpsConnection
         }
 
         return $config;
+    }
+
+    /**
+     * What a failed connection is reported as. The library's error names the broker and its
+     * trace holds the password, so neither it nor its message is kept.
+     *
+     * @internal
+     */
+    public static function failure(\Exception $e): NetworkError
+    {
+        return NetworkError::fromMessage(sprintf(
+            'axiam: failed to connect to the AMQP broker (%s)',
+            (new \ReflectionClass($e))->getShortName(),
+        ));
     }
 }
