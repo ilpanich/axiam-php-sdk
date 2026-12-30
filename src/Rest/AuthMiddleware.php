@@ -97,7 +97,11 @@ final class AuthMiddleware
             // forwarded untouched. Mirrors the Python SDK's _prepare_request guard.
             // Scheme, host and port: another port is another service.
             $uri = $request->getUri();
-            if ($uri->getHost() !== '' && self::origin($uri) !== self::origin($base)) {
+            // A base URL on `http:80` also owns `https:443` of its host: the one redirect off
+            // the origin that a read follows (§12.1 rule 3).
+            $upgraded = self::origin($base) === 'http://' . strtolower($base->getHost()) . ':80'
+                && self::origin($uri) === 'https://' . strtolower($base->getHost()) . ':443';
+            if ($uri->getHost() !== '' && self::origin($uri) !== self::origin($base) && !$upgraded) {
                 return $handler($request, $options);
             }
 
