@@ -23,7 +23,7 @@ final class ErrorMapper
      */
     public static function fromStatus(
         int $status,
-        ?ResponseInterface $response = null,
+        #[\SensitiveParameter] ?ResponseInterface $response = null,
         string $context = 'AXIAM API error',
     ): AxiamException {
         return match (true) {
@@ -35,7 +35,7 @@ final class ErrorMapper
     }
 
     /** Keeps the refused answer's `error`, `reason_code` and `message` on `$error`. */
-    private static function withBody(AuthError|AuthzError $error, ?ResponseInterface $response): AuthError|AuthzError
+    private static function withBody(AuthError|AuthzError $error, #[\SensitiveParameter] ?ResponseInterface $response): AuthError|AuthzError
     {
         return $response === null ? $error : $error->attachErrorBody(json_decode((string) $response->getBody(), true));
     }
@@ -47,7 +47,7 @@ final class ErrorMapper
      * unparsable, or simply doesn't carry them — a malformed/absent body never prevents
      * the AuthzError from being constructed.
      */
-    private static function authzErrorFrom(?ResponseInterface $response, string $message): AuthzError
+    private static function authzErrorFrom(#[\SensitiveParameter] ?ResponseInterface $response, string $message): AuthzError
     {
         if ($response === null) {
             return new AuthzError($message);
@@ -72,7 +72,7 @@ final class ErrorMapper
      * Convenience wrapper for callers that already hold a live PSR-7 response —
      * delegates to {@see self::fromStatus()}, the single translation point.
      */
-    public static function fromResponse(ResponseInterface $response, string $context = 'AXIAM API error'): AxiamException
+    public static function fromResponse(#[\SensitiveParameter] ResponseInterface $response, string $context = 'AXIAM API error'): AxiamException
     {
         return self::fromStatus($response->getStatusCode(), $response, $context);
     }
@@ -91,7 +91,7 @@ final class ErrorMapper
      * unexpected error body from an `/oauth2/*` endpoint still gets a sensible mapping
      * instead of a confusing `OAuthProtocolError` with an empty `error` field.
      */
-    public static function fromOAuth2Response(ResponseInterface $response, string $context = 'oauth2 request failed'): AxiamException
+    public static function fromOAuth2Response(#[\SensitiveParameter] ResponseInterface $response, string $context = 'oauth2 request failed'): AxiamException
     {
         $decoded = json_decode((string) $response->getBody(), true);
         if (is_array($decoded) && is_string($decoded['error'] ?? null) && $decoded['error'] !== '') {

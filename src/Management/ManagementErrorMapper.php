@@ -45,7 +45,7 @@ final class ManagementErrorMapper
      * @param ResponseInterface $response The error response; its body is a rewindable PSR-7 stream and is only ever read, never consumed.
      * @param string            $context  Operation name, prefixed onto the message.
      */
-    public static function fromResponse(ResponseInterface $response, string $context): AxiamException
+    public static function fromResponse(#[\SensitiveParameter] ResponseInterface $response, string $context): AxiamException
     {
         $status = $response->getStatusCode();
 

@@ -71,7 +71,7 @@ class NetworkError extends AxiamException
      * `Location`/`Content-Location`/`Refresh`/`Link` are replaced with `[SENSITIVE]` before the summary string is built. The `$response` argument itself
      * is never stored — only the resulting sanitized string survives past this method.
      */
-    public static function fromResponse(ResponseInterface $response, string $context = 'HTTP error'): self
+    public static function fromResponse(#[\SensitiveParameter] ResponseInterface $response, string $context = 'HTTP error'): self
     {
         $sanitizedHeaders = [];
         foreach (array_keys($response->getHeaders()) as $name) {

@@ -92,9 +92,12 @@ final class PrivacyApi extends ManagementSupport
      * `GET /api/v1/auth/account/delete/cancel`.
      *
      * Returns nothing; the server answers with an empty body.
+     *
+     * The token works once and the call is never retried.
      * @param string $token the required `token` query parameter
      */
     public function cancelDelete(
+        #[\SensitiveParameter]
         string $token,
     ): void {
         $this->transport->send(

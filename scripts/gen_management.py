@@ -1939,6 +1939,8 @@ def operation_doc(op: dict[str, Any], name: str, canonical: str = "") -> str:
             "\n\nThe whole trail is held in memory. For a very large one, send "
             f"`{op['method']} {op['path']}` yourself and stream the answer."
         )
+    if canonical == "privacy.cancel_delete":
+        lead += "\n\nThe token works once and the call is never retried."
     if canonical == "privacy.download_export":
         lead += (
             "\n\nThe link works once and the call is never retried: if the answer is lost, "
@@ -1980,7 +1982,7 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         out.append(f"    public function {name}(")
         for p in params:
             default = "" if p["required"] else " = null"
-            if canonical == "privacy.download_export" and p["name"] == "token":
+            if canonical in ("privacy.download_export", "privacy.cancel_delete") and p["name"] == "token":
                 out.append("        #[\\SensitiveParameter]")
             out.append(f"        {p['decl']} ${p['name']}{default},")
         out.append(f"    ): {decl_ret} {{")

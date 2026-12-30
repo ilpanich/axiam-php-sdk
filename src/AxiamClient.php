@@ -3823,7 +3823,7 @@ final class AxiamClient
      * A `404` means unknown, expired **or** already-consumed, deliberately without
      * distinguishing them; this SDK does not distinguish them either (§25.4 rule 3).
      */
-    public function passwordResetContext(Sensitive|string $token): PasswordResetContext
+    public function passwordResetContext(#[\SensitiveParameter] Sensitive|string $token): PasswordResetContext
     {
         $this->ensureOpen();
 
@@ -3836,8 +3836,9 @@ final class AxiamClient
                 'query' => ['token' => $this->reveal($token)],
                 'http_errors' => false,
             ]);
-        } catch (GuzzleException $e) {
-            throw NetworkError::fromException($e, self::RESET_CONTEXT_PATH . ' failed');
+        } catch (\Throwable) {
+            // The URL holds the token, and the library's error text and trace quote it.
+            throw NetworkError::fromMessage(self::RESET_CONTEXT_PATH . ' failed: the transfer failed');
         }
 
         if ($http->getStatusCode() !== 200) {

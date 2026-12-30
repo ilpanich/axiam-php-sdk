@@ -93,6 +93,7 @@ final class ManagementTransport
         string $pathTemplate,
         #[\SensitiveParameter]
         array $pathValues = [],
+        #[\SensitiveParameter]
         array $query = [],
         ?array $body = null,
         ?string $sessionPin = null,
@@ -120,6 +121,7 @@ final class ManagementTransport
         string $pathTemplate,
         #[\SensitiveParameter]
         array $pathValues = [],
+        #[\SensitiveParameter]
         array $query = [],
         ?array $body = null,
     ): string {
@@ -151,6 +153,7 @@ final class ManagementTransport
         string $pathTemplate,
         #[\SensitiveParameter]
         array $pathValues,
+        #[\SensitiveParameter]
         array $query,
         ?array $body,
         ?string $sessionPin,
@@ -164,9 +167,10 @@ final class ManagementTransport
 
         $path = self::substitute($pathTemplate, $pathValues, $operation);
         $options = $this->options($operation, $query, $body);
-        // The export link is spent once the server has answered: no §16 replay, and no
+        // A single-use token is spent once the server has answered: no §16 replay, and no
         // reused connection, on which curl would replay the request itself.
-        $once = $operation === 'privacy.download_export';
+        // §16.2: the server spends the token of these two when it answers.
+        $once = $operation === 'privacy.download_export' || $operation === 'privacy.cancel_delete';
         if ($once) {
             // Not a `curl` entry here: a per-request one replaces the client's, TLS
             // options included. The middleware merges instead.
@@ -331,15 +335,20 @@ final class ManagementTransport
 
         try {
             $response = $this->http->request($method, $path, $options);
-        } catch (AuthError $e) {
-            // Raised inside the Guzzle stack, its trace holds the request and so the URL:
-            // a raw call reports it from here instead.
-            throw $raw ? new AuthError($e->getMessage(), null, $e->getReason()) : $e;
-        } catch (GuzzleException $e) {
+        } catch (\Throwable $e) {
+            // Where the URL holds a token, or the answer is the caller's data, nothing of the
+            // library's error is kept: its text quotes the URL (a Location it cannot parse
+            // included) and its trace holds the request.
+            $secret = $raw || ($options['axiam_once'] ?? false) === true;
+            if ($e instanceof AuthError) {
+                throw $secret ? new AuthError($e->getMessage(), null, $e->getReason()) : $e;
+            }
+            if (!$secret && !$e instanceof GuzzleException) {
+                throw $e;
+            }
             $this->finish($operation, $method, $pathTemplate, $attempt, null, $started, 'transport_error');
 
-            // A broken-off transfer can carry part of the body in the exception.
-            throw $raw
+            throw $secret
                 ? NetworkError::fromMessage(sprintf('%s: the transfer failed', $operation))
                 : NetworkError::fromException($e, $operation);
         }
@@ -394,7 +403,7 @@ final class ManagementTransport
      * @param array<string,mixed>|null $body
      * @return array<string,mixed>
      */
-    private function options(string $operation, array $query, ?array $body): array
+    private function options(string $operation, #[\SensitiveParameter] array $query, ?array $body): array
     {
         $options = ['http_errors' => false];
 
