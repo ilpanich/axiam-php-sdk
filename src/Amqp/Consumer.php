@@ -78,8 +78,9 @@ final class Consumer
 
     /**
      * @param string $signingKey The tenant's AMQP subkey (§8 rule 1).
-     * @param string $tenantId The tenant that subkey belongs to. It is what every discard event
-     *        reports as `tenant_id`; a `tenant_id` read from a message body is never used.
+     * @param string $tenantId The tenant that subkey belongs to (a UUID). It is what every discard
+     *        event reports as `tenant_id`; a `tenant_id` read from a message body is never used. A
+     *        verified message naming another tenant is discarded as `malformed` (contract 1.76).
      * @param SignedEventType $type The one signed type this consumer consumes (§8 step 2c).
      * @param int $skewSeconds Freshness window (seconds) applied to a
      *        delivery's `issued_at` (NEW-4); also sets the nonce dedup TTL
@@ -90,6 +91,8 @@ final class Consumer
      * @param ReplayGuard|null $replayGuard Inject a preconfigured guard
      *        (e.g. with a fixed clock) for deterministic tests; when null a
      *        guard is constructed from $skewSeconds.
+     *
+     * @throws \InvalidArgumentException when `$signingKey` is empty or `$tenantId` is not a UUID.
      */
     public function __construct(
         private readonly string $signingKey,
@@ -100,6 +103,9 @@ final class Consumer
         ?ReplayGuard $replayGuard = null,
     ) {
         Hmac::requireKey($signingKey);
+        if (!self::isUuid($tenantId)) {
+            throw new \InvalidArgumentException('tenantId is not a UUID');
+        }
 
         $this->replayGuard = $replayGuard ?? new ReplayGuard($skewSeconds);
     }
@@ -263,6 +269,11 @@ final class Consumer
         // (5) decode from the verified canonical bytes (never from the body).
         $event = json_decode($canonical, true);
         if (!is_array($event) || !$this->decodes($event)) {
+            return self::MALFORMED;
+        }
+        // Also (5), contract 1.76: the body names this consumer's tenant. Every holder of the
+        // subkey can sign, so the HMAC does not show it. Both are UUIDs: compared without case.
+        if (!is_string($event['tenant_id'] ?? null) || strcasecmp($event['tenant_id'], $this->tenantId) !== 0) {
             return self::MALFORMED;
         }
 

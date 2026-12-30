@@ -220,6 +220,9 @@ it, token verification and the SSF receiver fail with a typed `AxiamException` n
   `reason` (`malformed`, `unsigned`, `signature`, `key_version`, `stale`, `replay`, the first that applies in §8
   rule 4's order), never a signature, a nonce, a key or the body. A body whose first byte is not `{` (a byte-order
   mark included) is refused, never stripped, and no body raises out of the delivery loop.
+  A correctly signed message whose `tenant_id` is not the consumer's configured tenant, compared as UUIDs, is discarded
+  as `malformed` and its nonce is not spent (contract 1.76): every holder of the subkey can sign, so the signature
+  alone does not show which tenant it is for. A configured tenant that is not a UUID throws `InvalidArgumentException`.
 
 **Process supervision is your responsibility for the AMQP worker.** `php-amqplib` (unlike
 the Go/C# sibling SDKs' AMQP clients) has **no built-in automatic reconnection** — if the

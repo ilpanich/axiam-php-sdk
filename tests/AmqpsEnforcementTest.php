@@ -27,7 +27,7 @@ final class AmqpsEnforcementTest extends TestCase
         self::assertNotFalse($server, (string) $err);
         $port = (int) substr((string) strrchr((string) stream_socket_get_name($server, false), ':'), 1);
 
-        $consumer = new Consumer('k', 'tenant', SignedEventType::cases()[0]);
+        $consumer = new Consumer('k', '11111111-1111-1111-1111-111111111111', SignedEventType::cases()[0]);
         try {
             $consumer->consume("{$scheme}://dummyuser:dummypass@127.0.0.1:{$port}/", 'q', static fn (array $e): null => null);
             self::fail('a plaintext broker URL must be refused');
@@ -49,7 +49,7 @@ final class AmqpsEnforcementTest extends TestCase
 
     public function testConsumerRefusesAUrlWithNoScheme(): void
     {
-        $consumer = new Consumer('k', 'tenant', SignedEventType::cases()[0]);
+        $consumer = new Consumer('k', '11111111-1111-1111-1111-111111111111', SignedEventType::cases()[0]);
         $this->expectException(\InvalidArgumentException::class);
         $consumer->consume('broker.example:5671', 'q', static fn (array $e): null => null);
     }

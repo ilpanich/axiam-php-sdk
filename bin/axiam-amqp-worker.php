@@ -14,7 +14,7 @@ declare(strict_types=1);
  *
  * Required environment variables:
  *   AXIAM_AMQP_SIGNING_KEY  - per-tenant AMQP HMAC signing secret
- *   AXIAM_AMQP_TENANT_ID    - the tenant that secret belongs to (reported in discard events)
+ *   AXIAM_AMQP_TENANT_ID    - the tenant (UUID) that secret belongs to; a body naming another is discarded
  *   AXIAM_AMQP_EVENT_TYPE   - the ONE signed type this worker consumes: AuthzRequest or
  *                             AuditEventMessage (run one worker per type)
  *   AMQP_URL                - broker URL, which MUST be amqps://user:pass@host:5671/vhost

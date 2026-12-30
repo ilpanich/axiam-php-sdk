@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the AMQP event consumer refuses a body of another tenant (contract 1.76)
+
+- A correctly signed message whose `tenant_id` is not the consumer's `$tenantId`, compared as UUIDs, is
+  nacked without requeue as `malformed`; the handler does not run and the nonce is not recorded
+  (CONTRACT.md §8).
+- **Upgrade note:** `new Consumer(...)` now throws `InvalidArgumentException` for a `$tenantId` that is
+  not a UUID (a tenant slug, for example). `bin/axiam-amqp-worker.php` passes `AXIAM_AMQP_TENANT_ID` to it.
+
 ### Fixed: DPoP proof decoding no longer follows the library's global leeway
 
 - `DpopVerifier::verifyProof` pins firebase/php-jwt's `JWT::$leeway` to its own 60 s for the decode and
