@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade note: redirects
+
+- A `GET` or `HEAD` follows a redirect only within the origin of the request (scheme, host,
+  port), or from `http:80` to `https:443` of the same host; any other `3xx` is a `NetworkError`.
+  Before, the session token, cookie and `X-Tenant-ID` went to another port of the host, and from
+  `https` to `http`. Point the base URL at the address that answers. A discovery request carries no
+  bearer, and the session's headers go only to the base URL's scheme, host and port.
+
 ### Breaking
 
 - `privacy()->downloadExport()` and `tenants()->exportAudit()` return the export as a `string`,

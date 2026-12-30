@@ -7,7 +7,9 @@ namespace Axiam\Sdk\Rest;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Session;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\Uri;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\UriInterface;
 
 /**
  * `HandlerStack` middleware: injects `Authorization` (current access token) and
@@ -81,20 +83,21 @@ final class AuthMiddleware
      */
     public function __invoke(callable $handler): callable
     {
-        $baseHost = parse_url($this->session->baseUrl(), PHP_URL_HOST);
+        $base = new Uri($this->session->baseUrl());
         // C163-19: a base URL may carry a path prefix (`https://gw.example/axiam`), under which
         // the OAuth2 endpoints live at `<prefix>/oauth2/*`; anchor the match to that prefix.
         $basePath = parse_url($this->session->baseUrl(), PHP_URL_PATH);
         $oauth2Prefix = rtrim(\is_string($basePath) ? $basePath : '', '/') . '/oauth2/';
 
-        return function (RequestInterface $request, array $options) use ($handler, $baseHost, $oauth2Prefix) {
+        return function (RequestInterface $request, array $options) use ($handler, $base, $oauth2Prefix) {
             // Host-isolation (3A, defense in depth): only same-origin requests
             // are decorated, so the tenant id, bearer token, and CSRF token
             // never leak to an absolute third-party URL or a followed cross-host
             // redirect. A request whose host differs from our base origin is
             // forwarded untouched. Mirrors the Python SDK's _prepare_request guard.
-            $requestHost = $request->getUri()->getHost();
-            if (\is_string($baseHost) && $requestHost !== '' && strcasecmp($requestHost, $baseHost) !== 0) {
+            // Scheme, host and port: another port is another service.
+            $uri = $request->getUri();
+            if ($uri->getHost() !== '' && self::origin($uri) !== self::origin($base)) {
                 return $handler($request, $options);
             }
 
@@ -135,7 +138,8 @@ final class AuthMiddleware
                 \is_string($override) && $override !== '' => $override,
                 default => $this->session->accessToken(),
             };
-            if ($accessToken !== null) {
+            // A discovery document is public: no bearer goes to it.
+            if ($accessToken !== null && !str_contains($path, '/.well-known/')) {
                 $request = $request->withHeader('Authorization', 'Bearer ' . $accessToken);
             }
 
@@ -159,5 +163,13 @@ final class AuthMiddleware
 
             return $handler($request, $options);
         };
+    }
+
+    /** `scheme://host:port`, lowercase, with the scheme's default port filled in. */
+    private static function origin(UriInterface $uri): string
+    {
+        $scheme = strtolower($uri->getScheme());
+
+        return $scheme . '://' . strtolower($uri->getHost()) . ':' . ($uri->getPort() ?? ($scheme === 'https' ? 443 : 80));
     }
 }
