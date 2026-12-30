@@ -540,6 +540,7 @@ final class AxiamClient
             telemetry: $this->telemetry,
             acceptAnyTenantAudience: $acceptAnyTenantAudience,
             acceptPermissionTokens: $acceptPermissionTokens,
+            logger: $this->logger,
         );
 
         $resolvedRestOnly = $restOnly ?? ($grpcTarget === null);

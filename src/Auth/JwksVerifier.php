@@ -15,6 +15,8 @@ use Firebase\JWT\JWT;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -248,6 +250,8 @@ final class JwksVerifier
          * sign-in alone.
          */
         private readonly bool $acceptPermissionTokens = false,
+        /** Debug line for a refused token, warning for a failed key fetch. Never a token. */
+        private readonly LoggerInterface $logger = new NullLogger(),
     ) {
         $this->audiences = self::normalizeAudiences($expectedAudience);
         $this->clock = $clock ?? static fn (): int => time();
@@ -383,6 +387,21 @@ final class JwksVerifier
      *                                   not satisfied by `$proofs`.
      */
     public function verifyWithProofs(string $jwt, string $expectedTenantId, PresentedProofs $proofs): ?array
+    {
+        $claims = $this->verifyClaims($jwt, $expectedTenantId, $proofs);
+        if ($claims === null) {
+            $this->logger->debug('axiam_sdk: access token refused');
+        }
+
+        return $claims;
+    }
+
+    /**
+     * The checks behind {@see self::verifyWithProofs()}.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function verifyClaims(string $jwt, string $expectedTenantId, PresentedProofs $proofs): ?array
     {
         $this->assertGuardConfigured();
 
@@ -944,6 +963,13 @@ final class JwksVerifier
         $this->ensureFreshAsync($unknownKid)->wait();
     }
 
+    /** Starts the cooldown after a failed fetch, and leaves a trace that names no token. */
+    private function refreshFailed(): void
+    {
+        $this->lastFailedRefreshAt = ($this->clock)();
+        $this->logger->warning('axiam_sdk: could not fetch the JWKS signing keys');
+    }
+
     /**
      * Async in-flight guard (D-08): if the cache is already fresh, returns an
      * already-resolved promise with no HTTP call at all. If a fetch triggered
@@ -1030,14 +1056,14 @@ final class JwksVerifier
             })
             ->then(function (ResponseInterface $response): void {
                 if (!$this->adopt($response)) {
-                    $this->lastFailedRefreshAt = ($this->clock)();
+                    $this->refreshFailed();
                 }
             })
             ->otherwise(function (\Throwable $e): void {
                 // Transport failure, or a body/key-parse failure — the held set (if any) is left
                 // untouched, the anchor does not move, and verify() fails closed on a still-unknown
                 // kid or once the stale bound passes.
-                $this->lastFailedRefreshAt = ($this->clock)();
+                $this->refreshFailed();
             });
 
         // Reset the guard once settled so the NEXT cache-miss burst starts a

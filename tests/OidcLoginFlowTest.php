@@ -208,7 +208,8 @@ final class OidcLoginFlowTest extends TestCase
 
         self::assertSame(401, $outcome->status);
         self::assertSame('authentication_failed', $outcome->error);
-        self::assertStringContainsString('invalid_grant', (string) $outcome->message);
+        // One fixed text: why the sign-in was refused is logged, not sent to the browser.
+        self::assertSame('the sign-in could not be verified', $outcome->message);
     }
 
     public function testCompleteSuccessRunsOnSuccessAndRedirectsToConfiguredSuccessRedirect(): void

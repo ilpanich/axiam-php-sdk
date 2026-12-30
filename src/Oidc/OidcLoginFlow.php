@@ -380,7 +380,7 @@ final class OidcLoginFlow
             // login that cannot be proven is a failed login.
             $this->logger->debug('axiam_sdk.oidc: token exchange failed', ['reason' => $e->getMessage()]);
 
-            return OidcLoginOutcome::error(401, 'authentication_failed', $e->getMessage());
+            return OidcLoginOutcome::error(401, 'authentication_failed', 'the sign-in could not be verified');
         } catch (AxiamException $e) {
             // Any other SDK failure of the exchange (a 403/409 `AuthzError`, a plain
             // `AxiamException`): the login could not be proven either, and its message is not
