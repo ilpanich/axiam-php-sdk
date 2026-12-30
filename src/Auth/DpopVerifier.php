@@ -168,6 +168,10 @@ final class DpopVerifier
             throw new AuthError('DPoP proof key algorithm does not match its key type');
         }
 
+        // firebase/php-jwt's $leeway is a public mutable static any code in the process can set.
+        // Pinned to this class's constant for this one decode, as JwksVerifier does.
+        $originalLeeway = JWT::$leeway;
+        JWT::$leeway = self::IAT_LEEWAY_SECONDS;
         try {
             $claims = (array) JWT::decode($proof, $key);
         } catch (BeforeValidException $e) {
@@ -179,6 +183,8 @@ final class DpopVerifier
             );
         } catch (\Throwable $e) {
             throw new AuthError('DPoP proof signature or claims are invalid: ' . $e->getMessage());
+        } finally {
+            JWT::$leeway = $originalLeeway;
         }
 
         if (!NumericDate::allInRange($claims)) {

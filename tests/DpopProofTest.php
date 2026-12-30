@@ -513,6 +513,42 @@ final class DpopProofTest extends TestCase
     }
 
     /**
+     * firebase/php-jwt's `JWT::$leeway` is a public static any code in the process can set.
+     * The proof decode pins it, as {@see \Axiam\Sdk\Auth\JwksVerifier} does, and puts it back.
+     */
+    public function testTheLibrarysGlobalLeewayDoesNotWidenOrNarrowTheWindow(): void
+    {
+        $original = JWT::$leeway;
+        try {
+            JWT::$leeway = PHP_INT_MAX >> 1;
+            $expired = self::sign(
+                $this->key[0],
+                self::header($this->key[1]),
+                self::claims(['exp' => time() - 3600])
+            );
+            try {
+                DpopVerifier::verifyProof($expired, $this->request(), $this->store);
+                self::fail('an expired proof was accepted under a global leeway');
+            } catch (AuthError $e) {
+                self::assertStringContainsString('invalid', $e->getMessage());
+            }
+            self::assertSame(PHP_INT_MAX >> 1, JWT::$leeway, 'restored after a refusal');
+
+            // A proof from a clock slightly ahead is inside check 7's window.
+            JWT::$leeway = 0;
+            $ahead = self::sign(
+                $this->key[0],
+                self::header($this->key[1]),
+                self::claims(['iat' => time() + intdiv(DpopVerifier::IAT_LEEWAY_SECONDS, 2)])
+            );
+            DpopVerifier::verifyProof($ahead, $this->request(), $this->store);
+            self::assertSame(0, JWT::$leeway, 'restored after a success');
+        } finally {
+            JWT::$leeway = $original;
+        }
+    }
+
+    /**
      * Check 8 — freshness bounds the window; the `jti` guard is what makes the window
      * unusable. Without this the same proof works repeatedly for a full minute.
      */

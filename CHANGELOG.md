@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: DPoP proof decoding no longer follows the library's global leeway
+
+- `DpopVerifier::verifyProof` pins firebase/php-jwt's `JWT::$leeway` to its own 60 s for the decode and
+  restores it, as `JwksVerifier` does. Before, a large value set elsewhere in the process let an expired
+  proof (`exp`) through, and at the default of 0 a proof from a clock slightly ahead was refused although
+  it was inside the `iat` window.
+
 ### Changed
 
 - Re-vendored `openapi.json` and `management-registry.json`. The spec gains the browser-only
