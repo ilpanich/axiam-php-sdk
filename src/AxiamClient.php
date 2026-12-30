@@ -3976,6 +3976,7 @@ final class AxiamClient
             credentialType: (string) ($wire['credential_type'] ?? ''),
             createdAt: (string) ($wire['created_at'] ?? ''),
             lastUsedAt: is_string($lastUsed) && $lastUsed !== '' ? $lastUsed : null,
+            algorithm: is_string($wire['algorithm'] ?? null) ? $wire['algorithm'] : null,
         );
     }
 
