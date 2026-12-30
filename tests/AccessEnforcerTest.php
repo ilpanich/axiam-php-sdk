@@ -213,7 +213,8 @@ final class AccessEnforcerTest extends TestCase
 
     public function testEnforceAccessServerAuthzErrorReturns403(): void
     {
-        $enforcer = $this->enforcerWith([new Response(403, [], (string) json_encode(['error' => 'AuthzError', 'message' => 'forbidden']))]);
+        $detail = 'detail-' . bin2hex(random_bytes(6));
+        $enforcer = $this->enforcerWith([new Response(403, [], (string) json_encode(['error' => 'AuthzError', 'message' => $detail]))]);
 
         $response = $enforcer->enforceAccess(
             self::IDENTITY,
@@ -225,6 +226,8 @@ final class AccessEnforcerTest extends TestCase
         self::assertSame(403, $response->getStatusCode());
         $body = json_decode((string) $response->getContent(), true);
         self::assertSame('authorization_denied', $body['error']);
+        self::assertStringNotContainsString($detail, (string) $response->getContent());
+        self::assertStringNotContainsString('HTTP', (string) $body['message']);
     }
 
     // --- require_access: unresolvable resource -> 400 (missing route param) ---------

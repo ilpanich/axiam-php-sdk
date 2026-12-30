@@ -335,14 +335,16 @@ final class AccessEnforcer
             ]);
 
             return $this->authzUnavailable();
-        } catch (AuthzError $e) {
+        } catch (AuthzError) {
+            // The server's own text is not the end caller's: the answer is the same
+            // fixed one as for a denied decision.
             $this->logger->debug('axiam_sdk: require_access denied (server error)', [
                 'action' => $attribute->action,
                 'resource_id' => $resource,
             ]);
 
             return $this->withChallenge(
-                $this->authorizationDenied($e->getMessage()),
+                $this->authorizationDenied(sprintf('forbidden: cannot %s %s', $attribute->action, $resource)),
                 $attribute->action,
                 $resource,
                 scope: $attribute->scope,
