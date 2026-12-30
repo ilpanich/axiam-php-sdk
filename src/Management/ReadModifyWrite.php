@@ -194,6 +194,8 @@ final class ReadModifyWrite
             syncIntervalSecs: $config->syncIntervalSecs,
             trustAnchorsPem: $config->trustAnchorsPem,
             userAttributeMap: $config->userAttributeMap,
+            // Absent from a server older than AXIAM 1.9.0, and then not sent.
+            linkDeletionGraceDays: $config->linkDeletionGraceDays,
         );
 
         return $changes === [] ? $body : SetDirectoryConfig::fromArray(self::apply($body->jsonSerialize(), $changes));
