@@ -6,6 +6,7 @@ namespace Axiam\Sdk\Management;
 
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\NetworkError;
+use Axiam\Sdk\Core\PathSegment;
 use Axiam\Sdk\Core\RequestEndEvent;
 use Axiam\Sdk\Core\RequestStartEvent;
 use Axiam\Sdk\Core\RetryPolicy;
@@ -101,7 +102,7 @@ final class ManagementTransport
         }
         $this->requireSession($operation);
 
-        $path = self::substitute($pathTemplate, $pathValues);
+        $path = self::substitute($pathTemplate, $pathValues, $operation);
         $options = $this->options($operation, $query, $body);
 
         // Rule 8: a GET is the only method §16 may replay. Everything else may already
@@ -392,11 +393,11 @@ final class ManagementTransport
      *
      * @param array<string,string> $values
      */
-    private static function substitute(string $template, array $values): string
+    private static function substitute(string $template, array $values, string $operation): string
     {
         $path = $template;
         foreach ($values as $name => $value) {
-            $path = str_replace('{' . $name . '}', rawurlencode($value), $path);
+            $path = str_replace('{' . $name . '}', PathSegment::encode($value, $operation), $path);
         }
 
         return $path;

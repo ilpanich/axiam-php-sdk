@@ -12,6 +12,7 @@ use Axiam\Sdk\Core\AuthzError;
 use Axiam\Sdk\Core\ErrorMapper;
 use Axiam\Sdk\Core\NetworkError;
 use Axiam\Sdk\Core\OAuthProtocolError;
+use Axiam\Sdk\Core\PathSegment;
 use Axiam\Sdk\Core\RetryPolicy;
 use Axiam\Sdk\Core\Sensitive;
 use Axiam\Sdk\Core\TelemetryDispatcher;
@@ -1865,7 +1866,7 @@ final class OidcClient
     {
         $response = $this->umaProtectionRequest(
             'GET',
-            self::RREG_PATH . '/' . rawurlencode($id),
+            self::RREG_PATH . '/' . PathSegment::encode($id, 'uma read resource'),
             $pat,
             'uma read resource failed',
         );
@@ -1892,7 +1893,7 @@ final class OidcClient
     ): ResourceSet {
         $response = $this->umaProtectionRequest(
             'PUT',
-            self::RREG_PATH . '/' . rawurlencode($id),
+            self::RREG_PATH . '/' . PathSegment::encode($id, 'uma update resource'),
             $pat,
             'uma update resource failed',
             self::resourceSetWire($name, $type, $resourceScopes),
@@ -1906,7 +1907,7 @@ final class OidcClient
     {
         $this->umaProtectionRequest(
             'DELETE',
-            self::RREG_PATH . '/' . rawurlencode($id),
+            self::RREG_PATH . '/' . PathSegment::encode($id, 'uma delete resource'),
             $pat,
             'uma delete resource failed',
         );
