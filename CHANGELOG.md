@@ -30,6 +30,8 @@ Contract 1.76, the client side of AXIAM 1.9.0.
 - `AccountLockReport` and `AddressChange` no longer show addresses in `print_r()`/`var_dump()`.
   Their JSON is unchanged.
 - The OIDC callback's `401` no longer carries the text of the exchange error; it is logged.
+- The OIDC callback repeats nothing of an `error` link but a code of RFC 6749 §4.1.2.1 or §5.2;
+  other values and every `error_description` are replaced by a fixed text (CONTRACT §12.8 rule 6).
 - The `403` of `require_access` after the server refused the check itself carries the same fixed
   text as a denied decision, not the SDK's error message.
 - A management call without the organization or tenant id it needs throws a `NetworkError`, as

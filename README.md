@@ -360,6 +360,8 @@ Contract 1.76 here:
 - `print_r()` and `var_dump()` of an `AccountLockReport` or `AddressChange` leave the addresses out.
 - A refused access token is a debug line, a failed key fetch a warning, on the injected PSR-3 logger.
 - `apply()` cannot be cancelled by its caller, so the cancelled rebind of §27.6.1 does not apply.
+- After a rebind whose assign and restore both failed, run `plan()` and look before running
+  `apply()` again.
 
 §24.6b — the linked-API ceremony helper — is **deliberately absent**. PHP runs on a server,
 which has no authenticator, and §24.6b rule 2 forbids emulating one in software: a
