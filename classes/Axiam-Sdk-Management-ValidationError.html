@@ -224,8 +224,8 @@ array by the caller, with no `ResponseInterface`/headers left to sanitize.</dd>
                                 &nbsp;: self    </span>
 </dt>
 <dd>Builds a NetworkError from a live PSR-7 response. Header NAMES are preserved for
-debuggability; VALUES of `Set-Cookie`/`Authorization`/`Cookie` are replaced with
-`[SENSITIVE]` before the summary string is built. The `$response` argument itself
+debuggability; VALUES of `Set-Cookie`/`Authorization`/`Cookie` and of the URL-carrying
+`Location`/`Content-Location`/`Refresh`/`Link` are replaced with `[SENSITIVE]` before the summary string is built. The `$response` argument itself
 is never stored — only the resulting sanitized string survives past this method.</dd>
 
     </dl>
@@ -295,7 +295,7 @@ is never stored — only the resulting sanitized string survives past this metho
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Core/NetworkError.php"><a href="files/src-core-networkerror.html"><abbr title="src/Core/NetworkError.php">NetworkError.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">45</span>
+    <span class="phpdocumentor-element-found-in__line">49</span>
 
     </aside>
 
@@ -450,7 +450,7 @@ local refusal and for a body without one.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Core/NetworkError.php"><a href="files/src-core-networkerror.html"><abbr title="src/Core/NetworkError.php">NetworkError.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">153</span>
+    <span class="phpdocumentor-element-found-in__line">157</span>
 
     </aside>
 
@@ -509,7 +509,7 @@ itself is never stored as a cause (see class doc).</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Core/NetworkError.php"><a href="files/src-core-networkerror.html"><abbr title="src/Core/NetworkError.php">NetworkError.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">174</span>
+    <span class="phpdocumentor-element-found-in__line">178</span>
 
     </aside>
 
@@ -563,13 +563,13 @@ depth, matching <abbr title="\Axiam\Sdk\Core\self::fromException()">self::fromEx
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Core/NetworkError.php"><a href="files/src-core-networkerror.html"><abbr title="src/Core/NetworkError.php">NetworkError.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">70</span>
+    <span class="phpdocumentor-element-found-in__line">74</span>
 
     </aside>
 
         <p class="phpdocumentor-summary">Builds a NetworkError from a live PSR-7 response. Header NAMES are preserved for
-debuggability; VALUES of `Set-Cookie`/`Authorization`/`Cookie` are replaced with
-`[SENSITIVE]` before the summary string is built. The `$response` argument itself
+debuggability; VALUES of `Set-Cookie`/`Authorization`/`Cookie` and of the URL-carrying
+`Location`/`Content-Location`/`Refresh`/`Link` are replaced with `[SENSITIVE]` before the summary string is built. The `$response` argument itself
 is never stored — only the resulting sanitized string survives past this method.</p>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">

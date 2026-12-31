@@ -127,7 +127,7 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/PrivacyApi.php"><a href="files/src-management-privacyapi.html"><abbr title="src/Management/PrivacyApi.php">PrivacyApi.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">23</span>
+    <span class="phpdocumentor-element-found-in__line">24</span>
 
     </aside>
 
@@ -181,7 +181,7 @@ and §19 telemetry apply without this class doing anything to opt in (§27.8).</
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_downloadExport">downloadExport()</a>
     <span>
-                                &nbsp;: void    </span>
+                                &nbsp;: string    </span>
 </dt>
 <dd>`GET /api/v1/account/export/{token}`</dd>
 
@@ -192,6 +192,13 @@ and §19 telemetry apply without this class doing anything to opt in (§27.8).</
 </dt>
 <dd>A COPY of this handle scoped to `$tenantId` (§27.4 rule 3). See {@see self::inOrg()}
 for why it copies.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_getOidcConsentClient">getOidcConsentClient()</a>
+    <span>
+                                &nbsp;: <a href="classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html"><abbr title="\Axiam\Sdk\Management\Models\ConsentClientInfo">ConsentClientInfo</abbr></a>    </span>
+</dt>
+<dd>`GET /api/v1/account/consents/oidc-client` — what the consent screen shows.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_grantScopeConsent">grantScopeConsent()</a>
@@ -336,7 +343,7 @@ for why it copies.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/PrivacyApi.php"><a href="files/src-management-privacyapi.html"><abbr title="src/Management/PrivacyApi.php">PrivacyApi.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">86</span>
+    <span class="phpdocumentor-element-found-in__line">101</span>
 
     </aside>
 
@@ -351,6 +358,8 @@ for why it copies.</dd>
     
         <section class="phpdocumentor-description"><p><code class="prettyprint">GET /api/v1/auth/account/delete/cancel</code>.</p>
 <p>Returns nothing; the server answers with an empty body.</p>
+<p>This operation needs no session.</p>
+<p>The token works once and the call is never retried.</p>
 </section>
 
         <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
@@ -386,7 +395,7 @@ for why it copies.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/PrivacyApi.php"><a href="files/src-management-privacyapi.html"><abbr title="src/Management/PrivacyApi.php">PrivacyApi.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">48</span>
+    <span class="phpdocumentor-element-found-in__line">56</span>
 
     </aside>
 
@@ -394,12 +403,16 @@ for why it copies.</dd>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
-                    <span class="phpdocumentor-signature__name">downloadExport</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$token</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
+                    <span class="phpdocumentor-signature__name">downloadExport</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$token</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string</span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
     
-        <section class="phpdocumentor-description"><p>Returns nothing; the server answers with an empty body.</p>
+        <section class="phpdocumentor-description"><p>Returns the body exactly as received. It is personal or audit data: do not log it.</p>
+<p>The client sets no request timeout of its own here; a large export takes as long as its
+transfer, within PHP's own execution limits.</p>
+<p>The link works once and the call is never retried: if the answer is lost, request a new
+export.</p>
 </section>
 
         <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
@@ -419,7 +432,11 @@ for why it copies.</dd>
 
         
     
-    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string</span>
+            </section>
+
 </article>
                     <article
         class="phpdocumentor-element
@@ -477,6 +494,68 @@ for why it copies.</p>
             -public
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_getOidcConsentClient">
+        getOidcConsentClient()
+        <a href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_getOidcConsentClient" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Management/PrivacyApi.php"><a href="files/src-management-privacyapi.html"><abbr title="src/Management/PrivacyApi.php">PrivacyApi.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">154</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">`GET /api/v1/account/consents/oidc-client` — what the consent screen shows.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">getOidcConsentClient</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$clientId</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">string|null&nbsp;</span><span class="phpdocumentor-signature__argument__name">$redirectUri</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">null</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type"><a href="classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html"><abbr title="\Axiam\Sdk\Management\Models\ConsentClientInfo">ConsentClientInfo</abbr></a></span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+        <section class="phpdocumentor-description"><p><code class="prettyprint">GET /api/v1/account/consents/oidc-client</code>.</p>
+</section>
+
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$clientId</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>the required <code class="prettyprint">client_id</code> query parameter</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$redirectUri</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string|null</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">null</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>the optional <code class="prettyprint">redirect_uri</code> query parameter</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type"><a href="classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html"><abbr title="\Axiam\Sdk\Management\Models\ConsentClientInfo">ConsentClientInfo</abbr></a></span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_grantScopeConsent">
         grantScopeConsent()
         <a href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_grantScopeConsent" class="headerlink"><i class="fas fa-link"></i></a>
@@ -485,7 +564,7 @@ for why it copies.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/PrivacyApi.php"><a href="files/src-management-privacyapi.html"><abbr title="src/Management/PrivacyApi.php">PrivacyApi.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">137</span>
+    <span class="phpdocumentor-element-found-in__line">178</span>
 
     </aside>
 
@@ -590,7 +669,7 @@ from it.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/PrivacyApi.php"><a href="files/src-management-privacyapi.html"><abbr title="src/Management/PrivacyApi.php">PrivacyApi.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">108</span>
+    <span class="phpdocumentor-element-found-in__line">125</span>
 
     </aside>
 
@@ -633,7 +712,7 @@ plain list and never a <code class="prettyprint">Page</code> (§27.4 rule 4).</p
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/PrivacyApi.php"><a href="files/src-management-privacyapi.html"><abbr title="src/Management/PrivacyApi.php">PrivacyApi.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">66</span>
+    <span class="phpdocumentor-element-found-in__line">77</span>
 
     </aside>
 
@@ -670,7 +749,7 @@ plain list and never a <code class="prettyprint">Page</code> (§27.4 rule 4).</p
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/PrivacyApi.php"><a href="files/src-management-privacyapi.html"><abbr title="src/Management/PrivacyApi.php">PrivacyApi.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">30</span>
+    <span class="phpdocumentor-element-found-in__line">31</span>
 
     </aside>
 
@@ -707,7 +786,7 @@ plain list and never a <code class="prettyprint">Page</code> (§27.4 rule 4).</p
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/PrivacyApi.php"><a href="files/src-management-privacyapi.html"><abbr title="src/Management/PrivacyApi.php">PrivacyApi.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">161</span>
+    <span class="phpdocumentor-element-found-in__line">202</span>
 
     </aside>
 
@@ -770,6 +849,7 @@ plain list and never a <code class="prettyprint">Page</code> (§27.4 rule 4).</p
                                             <li class=""><a href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_cancelDelete">cancelDelete()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_downloadExport">downloadExport()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Management-ManagementSupport.html#method_forTenant">forTenant()</a></li>
+                                            <li class=""><a href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_getOidcConsentClient">getOidcConsentClient()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_grantScopeConsent">grantScopeConsent()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Management-ManagementSupport.html#method_inOrg">inOrg()</a></li>
                                             <li class=""><a href="classes/Axiam-Sdk-Management-PrivacyApi.html#method_listConsents">listConsents()</a></li>

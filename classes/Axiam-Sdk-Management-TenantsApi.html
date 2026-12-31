@@ -187,7 +187,7 @@ and §19 telemetry apply without this class doing anything to opt in (§27.8).</
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Axiam-Sdk-Management-TenantsApi.html#method_exportAudit">exportAudit()</a>
     <span>
-                                &nbsp;: void    </span>
+                                &nbsp;: string    </span>
 </dt>
 <dd>`POST /api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export`</dd>
 
@@ -429,7 +429,7 @@ for why it copies.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Management/TenantsApi.php"><a href="files/src-management-tenantsapi.html"><abbr title="src/Management/TenantsApi.php">TenantsApi.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">136</span>
+    <span class="phpdocumentor-element-found-in__line">144</span>
 
     </aside>
 
@@ -437,12 +437,16 @@ for why it copies.</dd>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">public</span>
-                    <span class="phpdocumentor-signature__name">exportAudit</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$tenantId</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
+                    <span class="phpdocumentor-signature__name">exportAudit</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$tenantId</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string</span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
     
-        <section class="phpdocumentor-description"><p>Returns nothing; the server answers with an empty body.</p>
+        <section class="phpdocumentor-description"><p>Returns the body exactly as received. It is personal or audit data: do not log it.</p>
+<p>The client sets no request timeout of its own here; a large export takes as long as its
+transfer, within PHP's own execution limits.</p>
+<p>The whole trail is held in memory. For a very large one, send <code class="prettyprint">POST /api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export</code> yourself and stream the
+answer.</p>
 </section>
 
         <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
@@ -462,7 +466,11 @@ for why it copies.</dd>
 
         
     
-    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string</span>
+            </section>
+
 </article>
                     <article
         class="phpdocumentor-element

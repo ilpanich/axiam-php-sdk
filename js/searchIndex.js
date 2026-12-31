@@ -1716,6 +1716,11 @@ Search.appendIndex(
             "summary": "Which\u0020events\u0020raise\u0020a\u0020notification,\u0020and\u0020to\u0020whom.",
             "url": "classes/Axiam-Sdk-AxiamClient.html#method_notificationRules"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AemailTemplates\u0028\u0029",
+            "name": "emailTemplates",
+            "summary": "The\u0020texts\u0020of\u0020AXIAM\u0027s\u0020mails,\u0020at\u0020organization\u0020level\u0020or\u0020per\u0020tenant\u0020\u0028AXIAM\u00201.9.0\u0020or\u0020later\u0029.",
+            "url": "classes/Axiam-Sdk-AxiamClient.html#method_emailTemplates"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\AxiamClient\u003A\u003AemailConfig\u0028\u0029",
             "name": "emailConfig",
             "summary": "Transactional\u002Dmail\u0020transport,\u0020configurable\u0020at\u0020organization\u0020level\u0020and\u0020overridable\u0020per\ntenant.",
@@ -2458,7 +2463,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Core\\NetworkError\u003A\u003AfromResponse\u0028\u0029",
             "name": "fromResponse",
-            "summary": "Builds\u0020a\u0020NetworkError\u0020from\u0020a\u0020live\u0020PSR\u002D7\u0020response.\u0020Header\u0020NAMES\u0020are\u0020preserved\u0020for\ndebuggability\u003B\u0020VALUES\u0020of\u0020\u0060Set\u002DCookie\u0060\/\u0060Authorization\u0060\/\u0060Cookie\u0060\u0020are\u0020replaced\u0020with\n\u0060\u005BSENSITIVE\u005D\u0060\u0020before\u0020the\u0020summary\u0020string\u0020is\u0020built.\u0020The\u0020\u0060\u0024response\u0060\u0020argument\u0020itself\nis\u0020never\u0020stored\u0020\u2014\u0020only\u0020the\u0020resulting\u0020sanitized\u0020string\u0020survives\u0020past\u0020this\u0020method.",
+            "summary": "Builds\u0020a\u0020NetworkError\u0020from\u0020a\u0020live\u0020PSR\u002D7\u0020response.\u0020Header\u0020NAMES\u0020are\u0020preserved\u0020for\ndebuggability\u003B\u0020VALUES\u0020of\u0020\u0060Set\u002DCookie\u0060\/\u0060Authorization\u0060\/\u0060Cookie\u0060\u0020and\u0020of\u0020the\u0020URL\u002Dcarrying\n\u0060Location\u0060\/\u0060Content\u002DLocation\u0060\/\u0060Refresh\u0060\/\u0060Link\u0060\u0020are\u0020replaced\u0020with\u0020\u0060\u005BSENSITIVE\u005D\u0060\u0020before\u0020the\u0020summary\u0020string\u0020is\u0020built.\u0020The\u0020\u0060\u0024response\u0060\u0020argument\u0020itself\nis\u0020never\u0020stored\u0020\u2014\u0020only\u0020the\u0020resulting\u0020sanitized\u0020string\u0020survives\u0020past\u0020this\u0020method.",
             "url": "classes/Axiam-Sdk-Core-NetworkError.html#method_fromResponse"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Core\\NetworkError\u003A\u003AfromException\u0028\u0029",
@@ -3151,6 +3156,51 @@ Search.appendIndex(
             "summary": "\u0060POST\u0020\/api\/v1\/tenants\/\u007Btenant_id\u007D\/email\u002Dconfig\/test\u0060",
             "url": "classes/Axiam-Sdk-Management-EmailConfigApi.html#method_testTenant"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\EmailTemplatesApi",
+            "name": "EmailTemplatesApi",
+            "summary": "The\u0020texts\u0020of\u0020AXIAM\u0027s\u0020mails\u0020\u0028contract\u00201.76,\u0020\u00A727.18\u0020\u0028f\u0029\u0029\u003A\u0020the\u0020effective\u0020template\u0020of\u0020each\u0020kind,\nand\u0020its\u0020replacement\u0020at\u0020organization\u0020level\u0020or\u0020per\u0020tenant.",
+            "url": "classes/Axiam-Sdk-Management-EmailTemplatesApi.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\EmailTemplatesApi\u003A\u003AlistOrg\u0028\u0029",
+            "name": "listOrg",
+            "summary": "\u0060GET\u0020\/api\/v1\/organizations\/\u007Borg_id\u007D\/email\u002Dtemplates\u0060",
+            "url": "classes/Axiam-Sdk-Management-EmailTemplatesApi.html#method_listOrg"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\EmailTemplatesApi\u003A\u003AgetOrg\u0028\u0029",
+            "name": "getOrg",
+            "summary": "\u0060GET\u0020\/api\/v1\/organizations\/\u007Borg_id\u007D\/email\u002Dtemplates\/\u007Bkind\u007D\u0060",
+            "url": "classes/Axiam-Sdk-Management-EmailTemplatesApi.html#method_getOrg"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\EmailTemplatesApi\u003A\u003AsetOrg\u0028\u0029",
+            "name": "setOrg",
+            "summary": "\u0060PUT\u0020\/api\/v1\/organizations\/\u007Borg_id\u007D\/email\u002Dtemplates\/\u007Bkind\u007D\u0060",
+            "url": "classes/Axiam-Sdk-Management-EmailTemplatesApi.html#method_setOrg"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\EmailTemplatesApi\u003A\u003AdeleteOrg\u0028\u0029",
+            "name": "deleteOrg",
+            "summary": "\u0060DELETE\u0020\/api\/v1\/organizations\/\u007Borg_id\u007D\/email\u002Dtemplates\/\u007Bkind\u007D\u0060",
+            "url": "classes/Axiam-Sdk-Management-EmailTemplatesApi.html#method_deleteOrg"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\EmailTemplatesApi\u003A\u003AlistTenant\u0028\u0029",
+            "name": "listTenant",
+            "summary": "\u0060GET\u0020\/api\/v1\/tenants\/\u007Btenant_id\u007D\/email\u002Dtemplates\u0060",
+            "url": "classes/Axiam-Sdk-Management-EmailTemplatesApi.html#method_listTenant"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\EmailTemplatesApi\u003A\u003AgetTenant\u0028\u0029",
+            "name": "getTenant",
+            "summary": "\u0060GET\u0020\/api\/v1\/tenants\/\u007Btenant_id\u007D\/email\u002Dtemplates\/\u007Bkind\u007D\u0060",
+            "url": "classes/Axiam-Sdk-Management-EmailTemplatesApi.html#method_getTenant"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\EmailTemplatesApi\u003A\u003AsetTenant\u0028\u0029",
+            "name": "setTenant",
+            "summary": "\u0060PUT\u0020\/api\/v1\/tenants\/\u007Btenant_id\u007D\/email\u002Dtemplates\/\u007Bkind\u007D\u0060",
+            "url": "classes/Axiam-Sdk-Management-EmailTemplatesApi.html#method_setTenant"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\EmailTemplatesApi\u003A\u003AdeleteTenant\u0028\u0029",
+            "name": "deleteTenant",
+            "summary": "\u0060DELETE\u0020\/api\/v1\/tenants\/\u007Btenant_id\u007D\/email\u002Dtemplates\/\u007Bkind\u007D\u0060",
+            "url": "classes/Axiam-Sdk-Management-EmailTemplatesApi.html#method_deleteTenant"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\FederationApi",
             "name": "FederationApi",
             "summary": "Upstream\u0020IdP\u0020configuration\u0020and\u0020the\u0020per\u002Duser\u0020links\u0020it\u0020produces.",
@@ -3298,7 +3348,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementApi",
             "name": "ManagementApi",
-            "summary": "The\u0020CONTRACT.md\u0020\u00A727\u0020management\u0020surface\u003A\u0020207\u0020operations\u0020across\u002029\u0020namespaces.",
+            "summary": "The\u0020CONTRACT.md\u0020\u00A727\u0020management\u0020surface\u003A\u0020216\u0020operations\u0020across\u002030\u0020namespaces.",
             "url": "classes/Axiam-Sdk-Management-ManagementApi.html"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementApi\u003A\u003A__construct\u0028\u0029",
@@ -3395,6 +3445,11 @@ Search.appendIndex(
             "name": "emailConfig",
             "summary": "Transactional\u002Dmail\u0020transport,\u0020configurable\u0020at\u0020organization\u0020level\u0020and\u0020overridable\u0020per\ntenant.",
             "url": "classes/Axiam-Sdk-Management-ManagementApi.html#method_emailConfig"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\ManagementApi\u003A\u003AemailTemplates\u0028\u0029",
+            "name": "emailTemplates",
+            "summary": "The\u0020texts\u0020of\u0020AXIAM\u0027s\u0020mails\u0020\u0028contract\u00201.76,\u0020\u00A727.18\u0020\u0028f\u0029\u0029\u003A\u0020the\u0020effective\u0020template\u0020of\u0020each\nkind,\u0020and\u0020its\u0020replacement\u0020at\u0020organization\u0020level\u0020or\u0020per\u0020tenant.",
+            "url": "classes/Axiam-Sdk-Management-ManagementApi.html#method_emailTemplates"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementApi\u003A\u003Adirectory\u0028\u0029",
             "name": "directory",
@@ -3530,6 +3585,11 @@ Search.appendIndex(
             "name": "send",
             "summary": "Issues\u0020one\u0020management\u0020operation\u0020and\u0020returns\u0020its\u0020decoded\u0020body.",
             "url": "classes/Axiam-Sdk-Management-ManagementTransport.html#method_send"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\ManagementTransport\u003A\u003AsendRaw\u0028\u0029",
+            "name": "sendRaw",
+            "summary": "Issues\u0020an\u0020operation\u0020whose\u0020body\u0020is\u0020data\u0020for\u0020the\u0020caller,\u0020not\u0020a\u0020model,\u0020and\u0020returns\u0020it\u0020as\nreceived\u0020\u0028\u00A727.8,\u0020\u0022Raw\u0020bodies\u0022\u0029.\u0020A\u0020failed\u0020call\u0020maps\u0020as\u0020any\u0020other.",
+            "url": "classes/Axiam-Sdk-Management-ManagementTransport.html#method_sendRaw"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\ManagementTransport\u003A\u003AsendPage\u0028\u0029",
             "name": "sendPage",
@@ -4101,6 +4161,11 @@ Search.appendIndex(
             "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
             "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#method_jsonSerialize"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A__debugInfo\u0028\u0029",
+            "name": "__debugInfo",
+            "summary": "What\u0020\u0060var_dump\u0028\u0029\u0060\u0020and\u0020\u0060print_r\u0028\u0029\u0060\u0020show\u003A\u0020the\u0020e\u002Dmail\u0020addresses\u0020are\u0020left\u0020out.",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#method___debugInfo"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024changeId",
             "name": "changeId",
             "summary": "",
@@ -4155,6 +4220,11 @@ Search.appendIndex(
             "name": "userId",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_userId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024addressHistory",
+            "name": "addressHistory",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AccountLockReport.html#property_addressHistory"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AccountLockReport\u003A\u003A\u0024currentEmail",
             "name": "currentEmail",
@@ -4330,6 +4400,51 @@ Search.appendIndex(
             "name": "userId",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-AddMemberRequest.html#property_userId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddressChange",
+            "name": "AddressChange",
+            "summary": "One\u0020address\u0020change,\u0020as\u0020copied\u0020onto\u0020a\u0020report\u0020when\u0020it\u0020was\u0020filed\u0020\u0028\u00231102\u0029.\u0020Taken\u0020from\u0020the\nemail\u002Dchange\u0020notices,\u0020which\u0020are\u0020recorded\u0020only\u0020for\u0020a\u0020change\u0020away\u0020from\u0020a\u0020\u002A\u002Averified\u002A\u002A\u0020address\u003A\nevery\u0020\u0060old_email\u0060\u0020here\u0020was\u0020verified,\u0020and\u0020a\u0020change\u0020away\u0020from\u0020an\u0020unverified\u0020address\u0020is\u0020not\nlisted.",
+            "url": "classes/Axiam-Sdk-Management-Models-AddressChange.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddressChange\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020AddressChange.",
+            "url": "classes/Axiam-Sdk-Management-Models-AddressChange.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddressChange\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020AddressChange\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-AddressChange.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddressChange\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-AddressChange.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddressChange\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-AddressChange.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddressChange\u003A\u003A__debugInfo\u0028\u0029",
+            "name": "__debugInfo",
+            "summary": "What\u0020\u0060var_dump\u0028\u0029\u0060\u0020and\u0020\u0060print_r\u0028\u0029\u0060\u0020show\u003A\u0020the\u0020e\u002Dmail\u0020addresses\u0020are\u0020left\u0020out.",
+            "url": "classes/Axiam-Sdk-Management-Models-AddressChange.html#method___debugInfo"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddressChange\u003A\u003A\u0024changedAt",
+            "name": "changedAt",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AddressChange.html#property_changedAt"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddressChange\u003A\u003A\u0024newEmail",
+            "name": "newEmail",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AddressChange.html#property_newEmail"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddressChange\u003A\u003A\u0024oldEmail",
+            "name": "oldEmail",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-AddressChange.html#property_oldEmail"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\AddServiceAccountMemberRequest",
             "name": "AddServiceAccountMemberRequest",
@@ -5486,6 +5601,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-ComplianceReportEntry.html#property_aaguid"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ComplianceReportEntry\u003A\u003A\u0024algorithm",
+            "name": "algorithm",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-ComplianceReportEntry.html#property_algorithm"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ComplianceReportEntry\u003A\u003A\u0024authenticatorName",
             "name": "authenticatorName",
             "summary": "",
@@ -5495,6 +5615,51 @@ Search.appendIndex(
             "name": "reason",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-ComplianceReportEntry.html#property_reason"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentClientInfo",
+            "name": "ConsentClientInfo",
+            "summary": "What\u0020a\u0020consent\u0020screen\u0020may\u0020show\u0020about\u0020a\u0020client.",
+            "url": "classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentClientInfo\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020ConsentClientInfo.",
+            "url": "classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentClientInfo\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020ConsentClientInfo\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentClientInfo\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentClientInfo\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentClientInfo\u003A\u003A\u0024clientId",
+            "name": "clientId",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html#property_clientId"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentClientInfo\u003A\u003A\u0024name",
+            "name": "name",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html#property_name"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentClientInfo\u003A\u003A\u0024redirectOrigins",
+            "name": "redirectOrigins",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html#property_redirectOrigins"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentClientInfo\u003A\u003A\u0024verified",
+            "name": "verified",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-ConsentClientInfo.html#property_verified"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ConsentView",
             "name": "ConsentView",
@@ -7056,6 +7221,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-DirectoryConfig.html#property_groupFilter"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\DirectoryConfig\u003A\u003A\u0024linkDeletionGraceDays",
+            "name": "linkDeletionGraceDays",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-DirectoryConfig.html#property_linkDeletionGraceDays"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\DirectoryKind",
             "name": "DirectoryKind",
             "summary": "Which\u0020kind\u0020of\u0020directory\u0020server\u0020a\u0020configuration\u0020points\u0020at.\u0020It\u0020drives\u0020\u002A\u002Adefaults\u0020only\u002A\u002A\u003A\u0020the\nexternal\u002Did\u0020attribute,\u0020the\u0020group\u002Dmembership\u0020strategy\u0020and\u0020the\u0020change\u0020attribute\u0020the\u0020sync\u0020job\nreads.\u0020Every\u0020one\u0020of\u0020them\u0020is\u0020still\u0020an\u0020explicit,\u0020editable\u0020field\u0020of\u0020the\u0020configuration\u0020\u0028or,\u0020for\nthe\u0020strategy\u0020and\u0020change\u0020attribute,\u0020derived\u0020from\u0020this\u0020value\u0020at\u0020the\u0020point\u0020of\u0020use\u0029\u003B\u0020nothing\nabout\u0020the\u0020kind\u0020changes\u0020what\u0020is\u0020\u002Aallowed\u002A.",
@@ -7315,6 +7485,76 @@ Search.appendIndex(
             "name": "replyTo",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-EmailConfigOverride.html#property_replyTo"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView",
+            "name": "EmailTemplateView",
+            "summary": "The\u0020effective\u0020mail\u0020template\u0020of\u0020one\u0020kind,\u0020at\u0020one\u0020level.",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020EmailTemplateView.",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020EmailTemplateView\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003AunknownEnumValue\u0028\u0029",
+            "name": "unknownEnumValue",
+            "summary": "The\u0020string\u0020the\u0020server\u0020sent\u0020for\u0020an\u0020open\u002Denum\u0020member\u0020this\u0020SDK\u0020has\u0020no\u0020name\u0020for,\u0020or\u0020\u0060null\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#method_unknownEnumValue"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003A\u0024htmlBody",
+            "name": "htmlBody",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#property_htmlBody"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003A\u0024kind",
+            "name": "kind",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#property_kind"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003A\u0024placeholders",
+            "name": "placeholders",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#property_placeholders"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003A\u0024requiredPlaceholders",
+            "name": "requiredPlaceholders",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#property_requiredPlaceholders"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003A\u0024source",
+            "name": "source",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#property_source"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003A\u0024subject",
+            "name": "subject",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#property_subject"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003A\u0024textBody",
+            "name": "textBody",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#property_textBody"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTemplateView\u003A\u003A\u0024updatedAt",
+            "name": "updatedAt",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-EmailTemplateView.html#property_updatedAt"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\EmailTestResult",
             "name": "EmailTestResult",
@@ -8825,6 +9065,11 @@ Search.appendIndex(
             "name": "name",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-MfaMethodResponse.html#property_name"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\MfaMethodResponse\u003A\u003A\u0024algorithm",
+            "name": "algorithm",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-MfaMethodResponse.html#property_algorithm"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\MfaMethodResponse\u003A\u003A\u0024lastUsedAt",
             "name": "lastUsedAt",
@@ -13426,6 +13671,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-ServiceAccountResponse.html#property_description"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\ServiceAccountResponse\u003A\u003A\u0024tokensValidAfter",
+            "name": "tokensValidAfter",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-ServiceAccountResponse.html#property_tokensValidAfter"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SessionResponse",
             "name": "SessionResponse",
             "summary": "One\u0020of\u0020a\u0020user\u0027s\u0020sessions,\u0020as\u0020an\u0020administrator\u0020sees\u0020it.",
@@ -13606,6 +13856,11 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-SetDirectoryConfig.html#property_jitProvisioning"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetDirectoryConfig\u003A\u003A\u0024linkDeletionGraceDays",
+            "name": "linkDeletionGraceDays",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-SetDirectoryConfig.html#property_linkDeletionGraceDays"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetDirectoryConfig\u003A\u003A\u0024syncIntervalSecs",
             "name": "syncIntervalSecs",
             "summary": "",
@@ -13620,6 +13875,46 @@ Search.appendIndex(
             "name": "userAttributeMap",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-SetDirectoryConfig.html#property_userAttributeMap"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetEmailTemplateRequest",
+            "name": "SetEmailTemplateRequest",
+            "summary": "The\u0020texts\u0020of\u0020a\u0020replacement\u0020template.",
+            "url": "classes/Axiam-Sdk-Management-Models-SetEmailTemplateRequest.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetEmailTemplateRequest\u003A\u003A__construct\u0028\u0029",
+            "name": "__construct",
+            "summary": "Constructs\u0020a\u0020SetEmailTemplateRequest.",
+            "url": "classes/Axiam-Sdk-Management-Models-SetEmailTemplateRequest.html#method___construct"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetEmailTemplateRequest\u003A\u003AfromArray\u0028\u0029",
+            "name": "fromArray",
+            "summary": "Rebuilds\u0020a\u0020SetEmailTemplateRequest\u0020from\u0020one\u0020decoded\u0020JSON\u0020object.",
+            "url": "classes/Axiam-Sdk-Management-Models-SetEmailTemplateRequest.html#method_fromArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetEmailTemplateRequest\u003A\u003AtoArray\u0028\u0029",
+            "name": "toArray",
+            "summary": "Renders\u0020this\u0020object\u0020back\u0020to\u0020its\u0020wire\u0020form.",
+            "url": "classes/Axiam-Sdk-Management-Models-SetEmailTemplateRequest.html#method_toArray"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetEmailTemplateRequest\u003A\u003AjsonSerialize\u0028\u0029",
+            "name": "jsonSerialize",
+            "summary": "Renders\u0020this\u0020object\u0020for\u0020\u0060json_encode\u0028\u0029\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-SetEmailTemplateRequest.html#method_jsonSerialize"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetEmailTemplateRequest\u003A\u003A\u0024htmlBody",
+            "name": "htmlBody",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-SetEmailTemplateRequest.html#property_htmlBody"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetEmailTemplateRequest\u003A\u003A\u0024subject",
+            "name": "subject",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-SetEmailTemplateRequest.html#property_subject"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetEmailTemplateRequest\u003A\u003A\u0024textBody",
+            "name": "textBody",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-SetEmailTemplateRequest.html#property_textBody"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\SetMtlsTrustAnchor",
             "name": "SetMtlsTrustAnchor",
@@ -14666,6 +14961,121 @@ Search.appendIndex(
             "summary": "Renders\u0020this\u0020variant\u0020to\u0020its\u0020wire\u0020form\u003A\u0020\u0060\u007B\u0022\u003Ckey\u003E\u0022\u003A\u0020\u003Cvalue\u003E\u007D\u0060.",
             "url": "classes/Axiam-Sdk-Management-Models-SubjectAltNameVariant.html#method_toArray"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind",
+            "name": "TemplateKind",
+            "summary": "Which\u0020email\u0020template\u0020this\u0020is.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "Parses\u0020a\u0020wire\u0020value\u0020into\u0020a\u0020TemplateKind,\u0020mapping\u0020an\u0020unrecognised\u0020one\u0020to\u0020\u007B\u0040see\nself\u003A\u003AUnknown\u007D.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AtoWire\u0028\u0029",
+            "name": "toWire",
+            "summary": "The\u0020wire\u0020spelling\u0020of\u0020this\u0020case,\u0020for\u0020a\u0020request\u0020body.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#method_toWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AActivation",
+            "name": "Activation",
+            "summary": "The\u0020wire\u0020value\u0020\u0060activation\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_Activation"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003APasswordReset",
+            "name": "PasswordReset",
+            "summary": "The\u0020wire\u0020value\u0020\u0060password_reset\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_PasswordReset"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AMfaSetupReminder",
+            "name": "MfaSetupReminder",
+            "summary": "The\u0020wire\u0020value\u0020\u0060mfa_setup_reminder\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_MfaSetupReminder"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AAdminNotification",
+            "name": "AdminNotification",
+            "summary": "The\u0020wire\u0020value\u0020\u0060admin_notification\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_AdminNotification"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003ADeletionScheduled",
+            "name": "DeletionScheduled",
+            "summary": "The\u0020wire\u0020value\u0020\u0060deletion_scheduled\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_DeletionScheduled"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AExportReady",
+            "name": "ExportReady",
+            "summary": "The\u0020wire\u0020value\u0020\u0060export_ready\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_ExportReady"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003ACibaApproval",
+            "name": "CibaApproval",
+            "summary": "The\u0020wire\u0020value\u0020\u0060ciba_approval\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_CibaApproval"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AEmailChangeNotice",
+            "name": "EmailChangeNotice",
+            "summary": "The\u0020wire\u0020value\u0020\u0060email_change_notice\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_EmailChangeNotice"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AFederationLinked",
+            "name": "FederationLinked",
+            "summary": "The\u0020wire\u0020value\u0020\u0060federation_linked\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_FederationLinked"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AFederationLinkInvitation",
+            "name": "FederationLinkInvitation",
+            "summary": "The\u0020wire\u0020value\u0020\u0060federation_link_invitation\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_FederationLinkInvitation"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AFederationUnlinked",
+            "name": "FederationUnlinked",
+            "summary": "The\u0020wire\u0020value\u0020\u0060federation_unlinked\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_FederationUnlinked"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003APasswordChanged",
+            "name": "PasswordChanged",
+            "summary": "The\u0020wire\u0020value\u0020\u0060password_changed\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_PasswordChanged"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateKind\u003A\u003AUnknown",
+            "name": "Unknown",
+            "summary": "A\u0020value\u0020this\u0020SDK\u0027s\u0020copy\u0020of\u0020the\u0020spec\u0020does\u0020not\u0020list\u003B\u0020see\u0020the\u0020type\u0027s\u0020summary.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateKind.html#enumcase_Unknown"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateSource",
+            "name": "TemplateSource",
+            "summary": "Where\u0020the\u0020effective\u0020texts\u0020of\u0020a\u0020kind\u0020come\u0020from.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateSource.html"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateSource\u003A\u003AfromWire\u0028\u0029",
+            "name": "fromWire",
+            "summary": "Parses\u0020a\u0020wire\u0020value\u0020into\u0020a\u0020TemplateSource,\u0020mapping\u0020an\u0020unrecognised\u0020one\u0020to\u0020\u007B\u0040see\nself\u003A\u003AUnknown\u007D.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateSource.html#method_fromWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateSource\u003A\u003AtoWire\u0028\u0029",
+            "name": "toWire",
+            "summary": "The\u0020wire\u0020spelling\u0020of\u0020this\u0020case,\u0020for\u0020a\u0020request\u0020body.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateSource.html#method_toWire"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateSource\u003A\u003ATenant",
+            "name": "Tenant",
+            "summary": "The\u0020wire\u0020value\u0020\u0060tenant\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateSource.html#enumcase_Tenant"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateSource\u003A\u003AOrganization",
+            "name": "Organization",
+            "summary": "The\u0020wire\u0020value\u0020\u0060organization\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateSource.html#enumcase_Organization"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateSource\u003A\u003ABuiltin",
+            "name": "Builtin",
+            "summary": "The\u0020wire\u0020value\u0020\u0060builtin\u0060.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateSource.html#enumcase_Builtin"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\TemplateSource\u003A\u003AUnknown",
+            "name": "Unknown",
+            "summary": "A\u0020value\u0020this\u0020SDK\u0027s\u0020copy\u0020of\u0020the\u0020spec\u0020does\u0020not\u0020list\u003B\u0020see\u0020the\u0020type\u0027s\u0020summary.",
+            "url": "classes/Axiam-Sdk-Management-Models-TemplateSource.html#enumcase_Unknown"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\Tenant",
             "name": "Tenant",
             "summary": "A\u0020tenant\u0020is\u0020an\u0020isolated\u0020context\u0020within\u0020an\u0020organization.\u0020Each\u0020tenant\u0020has\u0020its\u0020own\u0020set\u0020of\nusers,\u0020roles,\u0020permissions,\u0020resources,\u0020certificates,\u0020and\u0020configuration.\u0020Tenants\u0020can\u0020represent\nenvironments\u0020\u0028dev\/staging\/prod\u0029\u0020or\u0020separate\u0020business\u0020contexts.",
@@ -15415,6 +15825,11 @@ Search.appendIndex(
             "name": "kind",
             "summary": "",
             "url": "classes/Axiam-Sdk-Management-Models-UpdateDirectoryConfig.html#property_kind"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UpdateDirectoryConfig\u003A\u003A\u0024linkDeletionGraceDays",
+            "name": "linkDeletionGraceDays",
+            "summary": "",
+            "url": "classes/Axiam-Sdk-Management-Models-UpdateDirectoryConfig.html#property_linkDeletionGraceDays"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\Models\\UpdateDirectoryConfig\u003A\u003A\u0024startTls",
             "name": "startTls",
@@ -17220,6 +17635,11 @@ Search.appendIndex(
             "name": "listConsents",
             "summary": "\u0060GET\u0020\/api\/v1\/account\/consents\u0060\u0020\u2014\u0020the\u0020caller\u0027s\u0020own\u0020consent\u0020records.",
             "url": "classes/Axiam-Sdk-Management-PrivacyApi.html#method_listConsents"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Management\\PrivacyApi\u003A\u003AgetOidcConsentClient\u0028\u0029",
+            "name": "getOidcConsentClient",
+            "summary": "\u0060GET\u0020\/api\/v1\/account\/consents\/oidc\u002Dclient\u0060\u0020\u2014\u0020what\u0020the\u0020consent\u0020screen\u0020shows.",
+            "url": "classes/Axiam-Sdk-Management-PrivacyApi.html#method_getOidcConsentClient"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Management\\PrivacyApi\u003A\u003AgrantScopeConsent\u0028\u0029",
             "name": "grantScopeConsent",
@@ -20986,6 +21406,11 @@ Search.appendIndex(
             "summary": "Clears\u0020the\u0020adopted\u0020bearer\u0020credential\u0020\u0028CONTRACT.md\u0020\u00A76.1\u0020rule\u002011\u0020\/\u0020C\u002D12\u0020N4.4\u003A\n\u0022logout\u0020clears\u0020it\u0022\u0029.\u0020Called\u0020only\u0020by\u0020\u007B\u0040see\u0020\\Axiam\\Sdk\\AxiamClient\u003A\u003Alogout\u0028\u0029\u007D,\nafter\u0020a\u0020successful\u0020server\u002Dside\u0020logout\u0020\u2014\u0020mirroring\u0020how\u0020the\u0020cookie\u0020jar,\u0020CSRF\u0020token\nand\u0020principal\u0020scope\u0020are\u0020also\u0020cleared\u0020only\u0020then,\u0020never\u0020on\u0020a\u0020refused\u0020call.",
             "url": "classes/Axiam-Sdk-Session.html#method_clearBearerCredential"
         },                {
+            "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AdropAdoptedTokenOf\u0028\u0029",
+            "name": "dropAdoptedTokenOf",
+            "summary": "Drops\u0020the\u0020adopted\u0020bearer\u0020credential\u0020when\u0020it\u0020names\u0020\u0060\u0024accountId\u0060\u0020\u0028CONTRACT.md\u0020\u00A712.1\u0029\u003A\nrotating\u0020a\u0020service\u0020account\u0027s\u0020secret\u0020ends\u0020its\u0020tokens.\u0020A\u0020change\u0020of\u0020credential.",
+            "url": "classes/Axiam-Sdk-Session.html#method_dropAdoptedTokenOf"
+        },                {
             "fqsen": "\\Axiam\\Sdk\\Session\u003A\u003AactingTenant\u0028\u0029",
             "name": "actingTenant",
             "summary": "The\u0020tenant\u0020this\u0020client\u0020currently\u0020acts\u0020on\u0020\u0028CONTRACT.md\u0020\u00A75.2\u0020rule\u00201\u0029,\u0020or\u0020\u0060null\u0060\nwhen\u0020it\u0020acts\u0020on\u0020its\u0020own\u0020tenant\u0020\u2014\u0020the\u0020state\u0020\u007B\u0040see\u0020\\Axiam\\Sdk\\Rest\\AuthMiddleware\u007D\nreads\u0020to\u0020decide\u0020whether\u0020to\u0020send\u0020\u0060X\u002DAxiam\u002DTenant\u0060\u0020at\u0020all.",
@@ -21805,6 +22230,11 @@ Search.appendIndex(
             "name": "lastUsedAt",
             "summary": "",
             "url": "classes/Axiam-Sdk-Webauthn-WebauthnCredential.html#property_lastUsedAt"
+        },                {
+            "fqsen": "\\Axiam\\Sdk\\Webauthn\\WebauthnCredential\u003A\u003A\u0024algorithm",
+            "name": "algorithm",
+            "summary": "The\u0020signature\u0020algorithm\u0020by\u0020name,\u0020an\u0020open\u0020set\u003B\u0020\u0060null\u0060\u0020while\u0020not\u0020recorded\u0020\u0028contract\u00201.76\u0029.",
+            "url": "classes/Axiam-Sdk-Webauthn-WebauthnCredential.html#property_algorithm"
         },                {
             "fqsen": "\\Axiam\\Sdk\\Webauthn\\WebauthnFailure",
             "name": "WebauthnFailure",

@@ -248,7 +248,7 @@ maps the outcome to the ack/nack matrix documented on the class.</dd>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/Consumer.php"><a href="files/src-amqp-consumer.html"><abbr title="src/Amqp/Consumer.php">Consumer.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">94</span>
+    <span class="phpdocumentor-element-found-in__line">97</span>
 
     </aside>
 
@@ -277,8 +277,9 @@ maps the outcome to the ack/nack matrix documented on the class.</dd>
                 : <span class="phpdocumentor-argument-list__argument__type">string</span>
                             </dt>
             <dd class="phpdocumentor-argument-list__definition">
-                    <section class="phpdocumentor-description"><p>The tenant that subkey belongs to. It is what every discard event
-reports as <code class="prettyprint">tenant_id</code>; a <code class="prettyprint">tenant_id</code> read from a message body is never used.</p>
+                    <section class="phpdocumentor-description"><p>The tenant that subkey belongs to (a UUID). It is what every discard
+event reports as <code class="prettyprint">tenant_id</code>; a <code class="prettyprint">tenant_id</code> read from a message body is never used. A
+verified message naming another tenant is discarded as <code class="prettyprint">malformed</code> (contract 1.76).</p>
 </section>
 
             </dd>
@@ -326,6 +327,22 @@ guard is constructed from $skewSeconds.</p>
             </dl>
 
     
+    <h5 class="phpdocumentor-tag-list__heading" id="method___construct_tags">
+        Tags
+        <a href="classes/Axiam-Sdk-Amqp-Consumer.html#method___construct_tags" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h5>
+    <dl class="phpdocumentor-tag-list">
+                    <dt class="phpdocumentor-tag-list__entry">
+                <span class="phpdocumentor-tag__name">throws</span>
+            </dt>
+                            <dd class="phpdocumentor-tag-list__definition">
+                                                                <span class="phpdocumentor-tag-link"><abbr title="\InvalidArgumentException">InvalidArgumentException</abbr></span>
+                                                                                        <section class="phpdocumentor-description"><p>when <code class="prettyprint">$signingKey</code> is empty or <code class="prettyprint">$tenantId</code> is not a UUID.</p>
+</section>
+
+                                    </dd>
+                        </dl>
 
         
     
@@ -345,7 +362,7 @@ guard is constructed from $skewSeconds.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/Consumer.php"><a href="files/src-amqp-consumer.html"><abbr title="src/Amqp/Consumer.php">Consumer.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">126</span>
+    <span class="phpdocumentor-element-found-in__line">132</span>
 
     </aside>
 
@@ -444,7 +461,7 @@ for poison messages that must never be requeued.</p>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Amqp/Consumer.php"><a href="files/src-amqp-consumer.html"><abbr title="src/Amqp/Consumer.php">Consumer.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">183</span>
+    <span class="phpdocumentor-element-found-in__line">190</span>
 
     </aside>
 
