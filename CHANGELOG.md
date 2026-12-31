@@ -7,11 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-31
+
 ### Fixed
 
 - `platform()->health()`, `platform()->ready()` and `privacy()->cancelDelete()` need no session
   (CONTRACT §27.4 rule 1). They were refused with `AuthError`, so the owner of an account marked
   for deletion could not cancel it.
+
+- A string path value of `''`, `.` or `..` was sent and named another route. It is now a
+  `ValidationError` (management operations, the UMA `resource_set` calls, `SsfReceiver::poll`).
+- `ReadModifyWrite::directoryConfig()` carries `linkDeletionGraceDays` (new with 1.76).
+- `service_accounts.rotate_secret` of the account whose token the client holds drops that token.
+- `AccountLockReport` and `AddressChange` no longer show addresses in `print_r()`/`var_dump()`.
+  Their JSON is unchanged.
+- The OIDC callback's `401` no longer carries the text of the exchange error; it is logged.
+- The OIDC callback repeats nothing of an `error` link but a code of RFC 6749 §4.1.2.1 or §5.2;
+  other values and every `error_description` are replaced by a fixed text (CONTRACT §12.8 rule 6).
+- The `403` of `require_access` after the server refused the check itself carries the same fixed
+  text as a denied decision, not the SDK's error message.
+- A management call without the organization or tenant id it needs throws a `NetworkError`, as
+  CONTRACT.md §27.4 rule 3 asks, not a bare `AxiamException` (its parent class).
+
+- Health, ready and cancel_delete need no session
+
+- Keep URL tokens out of errors and send cancel_delete once
+
+- An upgraded read keeps its session headers
+
+- A read follows a redirect only within its origin
+
+- Do not echo headers that carry a URL
+
+- Keep the export token, the broker password and the curl defaults safe
+
+- The two exports return their content
+
+- No connection error repeats the broker URL
+
+- Repeat only a registered error code from the callback link
+
+- A missing organization or tenant id is a NetworkError
+
+- Keep the server's refusal text out of require_access's 403
+
+- Keep the refusal reason off the OIDC callback and trace refused tokens
+
+- Carry link_deletion_grace_days through the read-modify-write
+
+- Leave the addresses of an account lock report out of debug output
+
+- Drop a kept service-account token when its secret is rotated
+
+- Refuse a path value that names another route
+
+- Refuse a signed body that names another tenant
+
+- Pin the library's leeway while decoding a proof
 
 ### Upgrade note: redirects
 
@@ -54,21 +106,7 @@ Contract 1.76, the client side of AXIAM 1.9.0.
 - `JwksVerifier` takes an optional PSR-3 `logger`; a refused token is a debug line and a failed key
   fetch a warning.
 
-### Fixed
-
-- A string path value of `''`, `.` or `..` was sent and named another route. It is now a
-  `ValidationError` (management operations, the UMA `resource_set` calls, `SsfReceiver::poll`).
-- `ReadModifyWrite::directoryConfig()` carries `linkDeletionGraceDays` (new with 1.76).
-- `service_accounts.rotate_secret` of the account whose token the client holds drops that token.
-- `AccountLockReport` and `AddressChange` no longer show addresses in `print_r()`/`var_dump()`.
-  Their JSON is unchanged.
-- The OIDC callback's `401` no longer carries the text of the exchange error; it is logged.
-- The OIDC callback repeats nothing of an `error` link but a code of RFC 6749 §4.1.2.1 or §5.2;
-  other values and every `error_description` are replaced by a fixed text (CONTRACT §12.8 rule 6).
-- The `403` of `require_access` after the server refused the check itself carries the same fixed
-  text as a denied decision, not the SDK's error message.
-- A management call without the organization or tenant id it needs throws a `NetworkError`, as
-  CONTRACT.md §27.4 rule 3 asks, not a bare `AxiamException` (its parent class).
+- WebauthnCredential::$algorithm; tests for contract 1.76
 
 ### Fixed: the AMQP event consumer refuses a body of another tenant (contract 1.76)
 
@@ -89,6 +127,20 @@ Contract 1.76, the client side of AXIAM 1.9.0.
 
 - Re-vendored `CONTRACT.md` (1.76), `openapi.json`, `management-registry.json` and `proto/`. The
   spec also gains the browser-only `POST /oauth2/authorize/logout`, which no SDK operation calls.
+
+- Say that two plan or apply runs must not overlap; re-vendor CONTRACT.md
+
+- re-vendor CONTRACT.md (1.76, amended); document it
+
+- re-vendor CONTRACT.md (1.76, amended) and test the text path values
+
+- Say that AXIAM asks before it signs a person out
+
+- Describe contract 1.76 in the README and CHANGELOG
+
+- re-vendor contract 1.76 and regenerate the management surface
+
+- re-vendor openapi.json and management-registry.json
 
 ### Documentation
 
