@@ -220,6 +220,9 @@ it, token verification and the SSF receiver fail with a typed `AxiamException` n
   `reason` (`malformed`, `unsigned`, `signature`, `key_version`, `stale`, `replay`, the first that applies in §8
   rule 4's order), never a signature, a nonce, a key or the body. A body whose first byte is not `{` (a byte-order
   mark included) is refused, never stripped, and no body raises out of the delivery loop.
+  A correctly signed message whose `tenant_id` is not the consumer's configured tenant, compared as UUIDs, is discarded
+  as `malformed` and its nonce is not spent (contract 1.76): every holder of the subkey can sign, so the signature
+  alone does not show which tenant it is for. A configured tenant that is not a UUID throws `InvalidArgumentException`.
 
 **Process supervision is your responsibility for the AMQP worker.** `php-amqplib` (unlike
 the Go/C# sibling SDKs' AMQP clients) has **no built-in automatic reconnection** — if the
@@ -313,7 +316,8 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
+This SDK conforms to **contract 1.76** (§34.20, the client side of AXIAM 1.9.0: see the list below this
+paragraph). It conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
 `204`, the webhook header rules, `clientIp` on a token exchange, `revokeRegistrationToken()` and
 managed provider links). It conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
 §15, §17, §19, §20, §21, §22, §23, §24, §25, §26, §27 (§27.6.2 included), §28, §28.12, §29, §30, §31, §32, §33,
@@ -345,6 +349,21 @@ below), the §25 account-lifecycle and MFA-enrolment operations (see below), §2
 Authorization Requests (see below), and the §28 MCP resource-server helpers — the RFC 9728
 protected-resource metadata document and the RFC 6750 bearer challenge, opt-in and off by
 default (see below).
+
+Contract 1.76 here:
+
+- **Needs AXIAM 1.9.0 or later:** `$client->emailTemplates()` (eight operations) and
+  `privacy()->getOidcConsentClient()`. The new optional members are `null` from an older server.
+- A string path value is sent as one segment, encoded once; `''`, `.` and `..` are a
+  `ValidationError` with nothing sent.
+- Rotating the secret of the service account whose token the client holds drops that token (§12.1).
+- `print_r()` and `var_dump()` of an `AccountLockReport` or `AddressChange` leave the addresses out.
+- A refused access token is a debug line, a failed key fetch a warning, on the injected PSR-3 logger.
+- `apply()` cannot be cancelled by its caller, so the cancelled rebind of §27.6.1 does not apply.
+- After a rebind whose assign and restore both failed, run `plan()` and look before running
+  `apply()` again.
+- The SDK does not make `plan()` and `apply()` wait for each other: where two processes or fibers can
+  overlap, never run them at once on the same objects (the second may widen a role's `tenant_scope`).
 
 §24.6b — the linked-API ceremony helper — is **deliberately absent**. PHP runs on a server,
 which has no authenticator, and §24.6b rule 2 forbids emulating one in software: a
@@ -1455,6 +1474,10 @@ if ($verified->sid !== null) {
 }
 ```
 
+Without a valid `id_token_hint` for the browser's current session, AXIAM (1.9.0) asks
+the person "Do you want to sign out?". They may stay signed in, so your
+`post_logout_redirect_uri` is not certain to be called.
+
 The verifier is where the security weight sits — the input arrives unsolicited and instructs
 you to terminate a session. It checks the signature (same JWKS path and same EdDSA/`kid`
 discipline as §12.4), `iss`, `aud`, that `events` carries the back-channel-logout key (**the
@@ -2223,7 +2246,7 @@ Worked end to end in [`examples/par_login.php`](examples/par_login.php).
 
 ## Management API (`Axiam\Sdk\Management`, CONTRACT.md §27)
 
-The administrative surface: **207 operations across 29 namespaces**, generated from the
+The administrative surface: **216 operations across 30 namespaces** (13 of them `replace`; 19 namespaces have a `list`, 19 a `get`), generated from the
 vendored `management-registry.json` and `openapi.json` by `scripts/gen_management.py` and
 committed, so building this package needs no Python. CI re-runs the generator with
 `--check` on every PR, which is what stops the committed surface from drifting away from
@@ -2239,7 +2262,7 @@ rather than by two code paths agreeing, and the suite asserts it by comparing th
 path and query each actually puts on the wire.
 
 ```php
-// §27.2 — namespace handles, not 207 flat methods.
+// §27.2 — namespace handles, not 216 flat methods.
 $page = $client->users()->listItems(new PageRequest(0, 50));
 
 // Or reach the same handles behind one accessor.
@@ -2504,6 +2527,24 @@ See `examples/management_basics.php`, `examples/management_manifest.php`,
 a `Device` certificate from the tenant's signing CA, binds it to a service account, writes
 the one-time private key at `0600`, and then authenticates as the device over §6.1 mutual
 TLS with no password anywhere.
+
+### The two exports
+
+Both return the body exactly as received, as a `string`. It is personal or audit data: store it,
+do not log it.
+
+```php
+// The link works once and the call is never retried: keep the bytes, and request a new export
+// if the answer was lost.
+$personal = $client->privacy()->downloadExport($token);
+
+// The whole trail is held in memory. For a very large one, send
+// POST /api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export yourself and stream it.
+$trail = $client->tenants()->exportAudit($tenantId);
+```
+
+The client sets no request timeout of its own for these calls; a large export takes as long as
+its transfer, within PHP's own execution limits.
 
 ## MCP resource-server helpers (`Axiam\Sdk\Mcp`, CONTRACT.md §28)
 

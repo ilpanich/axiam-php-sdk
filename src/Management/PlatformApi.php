@@ -29,6 +29,8 @@ final class PlatformApi extends ManagementSupport
      * `GET /health` — liveness probe. Always returns 200.
      *
      * `GET /health`.
+     *
+     * This operation needs no session.
      * @return HealthResponse
      */
     public function health(): HealthResponse
@@ -40,6 +42,7 @@ final class PlatformApi extends ManagementSupport
             [],
             [],
             null,
+            public: true,
         );
 
         return HealthResponse::fromArray($decoded ?? []);
@@ -49,6 +52,8 @@ final class PlatformApi extends ManagementSupport
      * `GET /ready` — readiness probe. Checks DB connectivity.
      *
      * `GET /ready`.
+     *
+     * This operation needs no session.
      * @return ReadyResponse
      */
     public function ready(): ReadyResponse
@@ -60,6 +65,7 @@ final class PlatformApi extends ManagementSupport
             [],
             [],
             null,
+            public: true,
         );
 
         return ReadyResponse::fromArray($decoded ?? []);

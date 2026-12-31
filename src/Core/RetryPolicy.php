@@ -105,6 +105,7 @@ final class RetryPolicy
         string $operationName,
         bool $enabled,
         TelemetryDispatcher $telemetry,
+        #[\SensitiveParameter]
         callable $operation,
         ?callable $jitter = null,
         ?callable $sleep = null,

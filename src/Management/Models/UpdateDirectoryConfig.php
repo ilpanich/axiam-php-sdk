@@ -52,6 +52,8 @@ final class UpdateDirectoryConfig implements \JsonSerializable
      * @param bool|null $jitProvisioning See [`SetDirectoryConfig::jit_provisioning`].
      *     (optional)
      * @param DirectoryKind|null $kind the server's `kind` field (optional)
+     * @param int|null $linkDeletionGraceDays See
+     *     [`SetDirectoryConfig::link_deletion_grace_days`]. (optional)
      * @param bool|null $startTls See [`SetDirectoryConfig::start_tls`]. (optional)
      * @param int|null $syncIntervalSecs See [`SetDirectoryConfig::sync_interval_secs`].
      *     (optional)
@@ -74,6 +76,7 @@ final class UpdateDirectoryConfig implements \JsonSerializable
         public readonly ?int $groupNestingDepth = null,
         public readonly ?bool $jitProvisioning = null,
         public readonly ?DirectoryKind $kind = null,
+        public readonly ?int $linkDeletionGraceDays = null,
         public readonly ?bool $startTls = null,
         public readonly ?int $syncIntervalSecs = null,
         public readonly ?array $trustAnchorsPem = null,
@@ -101,6 +104,7 @@ final class UpdateDirectoryConfig implements \JsonSerializable
             isset($data['group_nesting_depth']) ? (int) $data['group_nesting_depth'] : null,
             isset($data['jit_provisioning']) ? (bool) $data['jit_provisioning'] : null,
             isset($data['kind']) ? DirectoryKind::fromWire((string) $data['kind']) : null,
+            isset($data['link_deletion_grace_days']) ? (int) $data['link_deletion_grace_days'] : null,
             isset($data['start_tls']) ? (bool) $data['start_tls'] : null,
             isset($data['sync_interval_secs']) ? (int) $data['sync_interval_secs'] : null,
             isset($data['trust_anchors_pem']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['trust_anchors_pem'])) : null,
@@ -203,6 +207,9 @@ final class UpdateDirectoryConfig implements \JsonSerializable
         }
         if ($this->kind !== null) {
             $out['kind'] = ($log ? $this->kind->value : $this->kind->toWire());
+        }
+        if ($this->linkDeletionGraceDays !== null) {
+            $out['link_deletion_grace_days'] = $this->linkDeletionGraceDays;
         }
         if ($this->startTls !== null) {
             $out['start_tls'] = $this->startTls;

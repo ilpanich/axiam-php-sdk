@@ -12,7 +12,7 @@ use Axiam\Sdk\Management\Models;
 use Axiam\Sdk\Management\Page;
 
 /**
- * One case per CONTRACT.md §27 operation — all 207 of them.
+ * One case per CONTRACT.md §27 operation — all 216 of them.
  *
  * Each asserts three things about one operation: it issues the METHOD the registry names,
  * against the PATH the registry names, and — where the operation returns a body — that every
@@ -360,6 +360,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
     {
         $mounted = [
             [
+                'algorithm' => 'example',
                 'created_at' => 'example',
                 'last_used_at' => 'example',
                 'method_id' => 'example',
@@ -502,6 +503,13 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
         $mounted = [
             'items' => [
                 [
+                    'address_history' => [
+                        [
+                            'changed_at' => '2026-08-26T00:00:00Z',
+                            'new_email' => 'example',
+                            'old_email' => 'example',
+                        ],
+                    ],
                     'change_id' => '11111111-1111-4111-8111-111111111111',
                     'changed_at' => '2026-08-26T00:00:00Z',
                     'current_email' => 'example',
@@ -541,6 +549,13 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
     public function testUsersGetLockReportReachesItsRoute(): void
     {
         $mounted = [
+            'address_history' => [
+                [
+                    'changed_at' => '2026-08-26T00:00:00Z',
+                    'new_email' => 'example',
+                    'old_email' => 'example',
+                ],
+            ],
             'change_id' => '11111111-1111-4111-8111-111111111111',
             'changed_at' => '2026-08-26T00:00:00Z',
             'current_email' => 'example',
@@ -578,6 +593,13 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'account_status' => 'Active',
             'password_reset_sent' => true,
             'report' => [
+                'address_history' => [
+                    [
+                        'changed_at' => '2026-08-26T00:00:00Z',
+                        'new_email' => 'example',
+                        'old_email' => 'example',
+                    ],
+                ],
                 'change_id' => '11111111-1111-4111-8111-111111111111',
                 'changed_at' => '2026-08-26T00:00:00Z',
                 'current_email' => 'example',
@@ -843,6 +865,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                     'name' => 'example',
                     'status' => 'Active',
                     'tenant_id' => '11111111-1111-4111-8111-111111111111',
+                    'tokens_valid_after' => '2026-08-26T00:00:00Z',
                     'updated_at' => '2026-08-26T00:00:00Z',
                 ],
             ],
@@ -1195,6 +1218,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                     'name' => 'example',
                     'status' => 'Active',
                     'tenant_id' => '11111111-1111-4111-8111-111111111111',
+                    'tokens_valid_after' => '2026-08-26T00:00:00Z',
                     'updated_at' => '2026-08-26T00:00:00Z',
                 ],
                 'tenant_scope' => [
@@ -1627,6 +1651,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                     'name' => 'example',
                     'status' => 'Active',
                     'tenant_id' => '11111111-1111-4111-8111-111111111111',
+                    'tokens_valid_after' => '2026-08-26T00:00:00Z',
                     'updated_at' => '2026-08-26T00:00:00Z',
                 ],
             ],
@@ -1680,6 +1705,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'name' => 'example',
             'status' => 'Active',
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
+            'tokens_valid_after' => '2026-08-26T00:00:00Z',
             'updated_at' => '2026-08-26T00:00:00Z',
         ];
         $client = $this->signedInClient(200, $mounted);
@@ -1702,6 +1728,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'name' => 'example',
             'status' => 'Active',
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
+            'tokens_valid_after' => '2026-08-26T00:00:00Z',
             'updated_at' => '2026-08-26T00:00:00Z',
         ];
         $client = $this->signedInClient(200, $mounted);
@@ -3510,6 +3537,216 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
         $this->assertDecodedEveryField($mounted, $result);
     }
 
+    /**
+     * `GET /api/v1/organizations/{org_id}/email-templates` — the `email_templates.list_org`
+     * operation.
+     */
+    public function testEmailTemplatesListOrgReachesItsRoute(): void
+    {
+        $mounted = [
+            [
+                'html_body' => 'example',
+                'kind' => 'activation',
+                'placeholders' => [
+                    'example',
+                ],
+                'required_placeholders' => [
+                    'example',
+                ],
+                'source' => 'tenant',
+                'subject' => 'example',
+                'text_body' => 'example',
+                'updated_at' => '2026-08-26T00:00:00Z',
+            ],
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->emailTemplates()->listOrg();
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('/api/v1/organizations/11111111-1111-4111-8111-111111111111/email-templates', $request->getUri()->getPath());
+        self::assertIsArray($result);
+        self::assertCount(1, $result);
+        $this->assertDecodedEveryField($mounted[0], $result[0]);
+    }
+
+    /**
+     * `GET /api/v1/organizations/{org_id}/email-templates/{kind}` — the
+     * `email_templates.get_org` operation.
+     */
+    public function testEmailTemplatesGetOrgReachesItsRoute(): void
+    {
+        $mounted = [
+            'html_body' => 'example',
+            'kind' => 'activation',
+            'placeholders' => [
+                'example',
+            ],
+            'required_placeholders' => [
+                'example',
+            ],
+            'source' => 'tenant',
+            'subject' => 'example',
+            'text_body' => 'example',
+            'updated_at' => '2026-08-26T00:00:00Z',
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->emailTemplates()->getOrg('11111111-1111-4111-8111-111111111111');
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('/api/v1/organizations/11111111-1111-4111-8111-111111111111/email-templates/11111111-1111-4111-8111-111111111111', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
+    }
+
+    /**
+     * `PUT /api/v1/organizations/{org_id}/email-templates/{kind}` — the
+     * `email_templates.set_org` operation.
+     */
+    public function testEmailTemplatesSetOrgReachesItsRoute(): void
+    {
+        $mounted = [
+            'html_body' => 'example',
+            'kind' => 'activation',
+            'placeholders' => [
+                'example',
+            ],
+            'required_placeholders' => [
+                'example',
+            ],
+            'source' => 'tenant',
+            'subject' => 'example',
+            'text_body' => 'example',
+            'updated_at' => '2026-08-26T00:00:00Z',
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->emailTemplates()->setOrg('11111111-1111-4111-8111-111111111111', new Models\SetEmailTemplateRequest('example', 'example', 'example'));
+
+        $request = $this->lastRequest();
+        self::assertSame('PUT', $request->getMethod());
+        self::assertSame('/api/v1/organizations/11111111-1111-4111-8111-111111111111/email-templates/11111111-1111-4111-8111-111111111111', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
+    }
+
+    /**
+     * `DELETE /api/v1/organizations/{org_id}/email-templates/{kind}` — the
+     * `email_templates.delete_org` operation.
+     */
+    public function testEmailTemplatesDeleteOrgReachesItsRoute(): void
+    {
+        $client = $this->signedInClient(204, null);
+        $client->management()->emailTemplates()->deleteOrg('11111111-1111-4111-8111-111111111111');
+
+        $request = $this->lastRequest();
+        self::assertSame('DELETE', $request->getMethod());
+        self::assertSame('/api/v1/organizations/11111111-1111-4111-8111-111111111111/email-templates/11111111-1111-4111-8111-111111111111', $request->getUri()->getPath());
+    }
+
+    /**
+     * `GET /api/v1/tenants/{tenant_id}/email-templates` — the `email_templates.list_tenant`
+     * operation.
+     */
+    public function testEmailTemplatesListTenantReachesItsRoute(): void
+    {
+        $mounted = [
+            [
+                'html_body' => 'example',
+                'kind' => 'activation',
+                'placeholders' => [
+                    'example',
+                ],
+                'required_placeholders' => [
+                    'example',
+                ],
+                'source' => 'tenant',
+                'subject' => 'example',
+                'text_body' => 'example',
+                'updated_at' => '2026-08-26T00:00:00Z',
+            ],
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->emailTemplates()->listTenant('11111111-1111-4111-8111-111111111111');
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('/api/v1/tenants/11111111-1111-4111-8111-111111111111/email-templates', $request->getUri()->getPath());
+        self::assertIsArray($result);
+        self::assertCount(1, $result);
+        $this->assertDecodedEveryField($mounted[0], $result[0]);
+    }
+
+    /**
+     * `GET /api/v1/tenants/{tenant_id}/email-templates/{kind}` — the
+     * `email_templates.get_tenant` operation.
+     */
+    public function testEmailTemplatesGetTenantReachesItsRoute(): void
+    {
+        $mounted = [
+            'html_body' => 'example',
+            'kind' => 'activation',
+            'placeholders' => [
+                'example',
+            ],
+            'required_placeholders' => [
+                'example',
+            ],
+            'source' => 'tenant',
+            'subject' => 'example',
+            'text_body' => 'example',
+            'updated_at' => '2026-08-26T00:00:00Z',
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->emailTemplates()->getTenant('11111111-1111-4111-8111-111111111111', '11111111-1111-4111-8111-111111111111');
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('/api/v1/tenants/11111111-1111-4111-8111-111111111111/email-templates/11111111-1111-4111-8111-111111111111', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
+    }
+
+    /**
+     * `PUT /api/v1/tenants/{tenant_id}/email-templates/{kind}` — the
+     * `email_templates.set_tenant` operation.
+     */
+    public function testEmailTemplatesSetTenantReachesItsRoute(): void
+    {
+        $mounted = [
+            'html_body' => 'example',
+            'kind' => 'activation',
+            'placeholders' => [
+                'example',
+            ],
+            'required_placeholders' => [
+                'example',
+            ],
+            'source' => 'tenant',
+            'subject' => 'example',
+            'text_body' => 'example',
+            'updated_at' => '2026-08-26T00:00:00Z',
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->emailTemplates()->setTenant('11111111-1111-4111-8111-111111111111', '11111111-1111-4111-8111-111111111111', new Models\SetEmailTemplateRequest('example', 'example', 'example'));
+
+        $request = $this->lastRequest();
+        self::assertSame('PUT', $request->getMethod());
+        self::assertSame('/api/v1/tenants/11111111-1111-4111-8111-111111111111/email-templates/11111111-1111-4111-8111-111111111111', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
+    }
+
+    /**
+     * `DELETE /api/v1/tenants/{tenant_id}/email-templates/{kind}` — the
+     * `email_templates.delete_tenant` operation.
+     */
+    public function testEmailTemplatesDeleteTenantReachesItsRoute(): void
+    {
+        $client = $this->signedInClient(204, null);
+        $client->management()->emailTemplates()->deleteTenant('11111111-1111-4111-8111-111111111111', '11111111-1111-4111-8111-111111111111');
+
+        $request = $this->lastRequest();
+        self::assertSame('DELETE', $request->getMethod());
+        self::assertSame('/api/v1/tenants/11111111-1111-4111-8111-111111111111/email-templates/11111111-1111-4111-8111-111111111111', $request->getUri()->getPath());
+    }
+
     /** `GET /api/v1/tenants/{tenant_id}/directory` — the `directory.get` operation. */
     public function testDirectoryGetReachesItsRoute(): void
     {
@@ -3531,6 +3768,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'id' => '11111111-1111-4111-8111-111111111111',
             'jit_provisioning' => true,
             'kind' => 'open_ldap',
+            'link_deletion_grace_days' => 1,
             'start_tls' => true,
             'sync_interval_secs' => 1,
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
@@ -3577,6 +3815,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'id' => '11111111-1111-4111-8111-111111111111',
             'jit_provisioning' => true,
             'kind' => 'open_ldap',
+            'link_deletion_grace_days' => 1,
             'start_tls' => true,
             'sync_interval_secs' => 1,
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
@@ -3623,6 +3862,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'id' => '11111111-1111-4111-8111-111111111111',
             'jit_provisioning' => true,
             'kind' => 'open_ldap',
+            'link_deletion_grace_days' => 1,
             'start_tls' => true,
             'sync_interval_secs' => 1,
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
@@ -5720,6 +5960,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
         $mounted = [
             [
                 'aaguid' => '11111111-1111-4111-8111-111111111111',
+                'algorithm' => 'example',
                 'authenticator_name' => 'example',
                 'compliant' => true,
                 'credential_id' => '11111111-1111-4111-8111-111111111111',
@@ -5876,6 +6117,29 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
     }
 
     /**
+     * `GET /api/v1/account/consents/oidc-client` — the `privacy.get_oidc_consent_client`
+     * operation.
+     */
+    public function testPrivacyGetOidcConsentClientReachesItsRoute(): void
+    {
+        $mounted = [
+            'client_id' => 'example',
+            'name' => 'example',
+            'redirect_origins' => [
+                'example',
+            ],
+            'verified' => true,
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->privacy()->getOidcConsentClient('example');
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('/api/v1/account/consents/oidc-client', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
+    }
+
+    /**
      * `POST /api/v1/account/consents/oidc-scopes` — the `privacy.grant_scope_consent`
      * operation.
      */
@@ -5975,10 +6239,10 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
     }
 
     /**
-     * §27.9: all 207 registry operations are covered by a case above.
+     * §27.9: all 216 registry operations are covered by a case above.
      *
-     * Counted reflectively rather than written as a literal on both sides — `assertSame(207,
-     * 207)` is a tautology, and a case removed by a bad regeneration would still pass it.
+     * Counted reflectively rather than written as a literal on both sides — `assertSame(216,
+     * 216)` is a tautology, and a case removed by a bad regeneration would still pass it.
      */
     public function testEveryRegistryOperationHasACase(): void
     {
@@ -5988,6 +6252,6 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             static fn (\ReflectionMethod $m): bool => str_ends_with($m->getName(), 'ReachesItsRoute'),
         );
 
-        self::assertCount(207, $cases);
+        self::assertCount(216, $cases);
     }
 }

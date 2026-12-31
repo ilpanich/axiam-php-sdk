@@ -123,9 +123,26 @@ final class ManagementCoreTest extends ManagementTestCase
         );
         $client->login('admin@axiam.test', 'pw');
 
-        $this->expectException(\Axiam\Sdk\Core\AxiamException::class);
+        $this->expectException(NetworkError::class);
         $this->expectExceptionMessageMatches('/tenant id/');
         $client->management()->emailConfig()->getTenant();
+    }
+
+    /** The same for an organization-scoped route: §27.4 rule 3 names the type. */
+    public function testAMissingOrganizationIdRefuses(): void
+    {
+        $client = new \Axiam\Sdk\AxiamClient(
+            self::BASE_URL,
+            self::TENANT,
+            transportHandler: new \GuzzleHttp\Handler\MockHandler([
+                new Response(200, ['Set-Cookie' => 'axiam_access=t0ken; Path=/'], '{"user":{"id":"u"}}'),
+            ]),
+        );
+        $client->login('admin@axiam.test', 'pw');
+
+        $this->expectException(NetworkError::class);
+        $this->expectExceptionMessageMatches('/organization id/');
+        $client->management()->tenants()->listItems();
     }
 
     // -- transport error paths ----------------------------------------------

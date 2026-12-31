@@ -88,6 +88,13 @@ EXAMPLE_TIME = "2026-08-26T00:00:00Z"
 # answers 400.
 OMIT_WHEN_EMPTY = {"tenantScope"}
 
+# Members of a response model that hold a person's e-mail addresses. They are kept
+# out of `var_dump`/`print_r` output; `jsonSerialize()` still renders them.
+DEBUG_REDACTED = {
+    "AccountLockReport": ["address_history", "current_email", "new_email", "old_email"],
+    "AddressChange": ["new_email", "old_email"],
+}
+
 # Required boolean response fields a server older than the one this SDK was generated
 # against omits, and whose absence has one defined meaning: `true`.
 #
@@ -1340,6 +1347,25 @@ def emit_class(name: str, secrets: set[str], replacement: bool) -> str:
         out.append("    {")
         out.extend(render_body(False, True))
         out.append("    }")
+    if name in DEBUG_REDACTED:
+        members = ", ".join(f"'{wire}'" for wire in DEBUG_REDACTED[name])
+        out.append("")
+        out.extend(docblock(
+            "What `var_dump()` and `print_r()` show: the e-mail addresses are left out.",
+            "    ",
+            ["@return array<string,mixed>"],
+        ))
+        out.append("    public function __debugInfo(): array")
+        out.append("    {")
+        out.append("        $out = $this->jsonSerialize();")
+        out.append(f"        foreach ([{members}] as $member) {{")
+        out.append("            if (isset($out[$member])) {")
+        out.append("                $out[$member] = '[SENSITIVE]';")
+        out.append("            }")
+        out.append("        }")
+        out.append("")
+        out.append("        return $out;")
+        out.append("    }")
     out.append("}")
     return "\n".join(out) + "\n"
 
@@ -1859,6 +1885,8 @@ def response_php(op: dict[str, Any]) -> tuple[str, str]:
     """The method's ``(declared return type, docblock return type)``."""
     kind = op["response"]["kind"]
     schema = op["response"]["schema"]
+    if kind == "bytes":
+        return ("string", "string")
     if kind == "none" or not schema:
         return ("void", "void")
     model = type_name(schema.lstrip("[]"))
@@ -1900,6 +1928,27 @@ def operation_doc(op: dict[str, Any], name: str, canonical: str = "") -> str:
     elif kind == "none":
         lead += "\n\nReturns nothing; the server answers with an empty body."
 
+    if kind == "bytes":
+        lead += (
+            "\n\nReturns the body exactly as received. It is personal or audit data: do not log it."
+            "\n\nThe client sets no request timeout of its own here; a large export takes as long "
+            "as its transfer, within PHP's own execution limits."
+        )
+    if canonical == "tenants.export_audit":
+        lead += (
+            "\n\nThe whole trail is held in memory. For a very large one, send "
+            f"`{op['method']} {op['path']}` yourself and stream the answer."
+        )
+    if not op.get("authenticated", True):
+        lead += "\n\nThis operation needs no session."
+    if canonical == "privacy.cancel_delete":
+        lead += "\n\nThe token works once and the call is never retried."
+    if canonical == "privacy.download_export":
+        lead += (
+            "\n\nThe link works once and the call is never retried: if the answer is lost, "
+            "request a new export."
+        )
+
     if op["path"] in IDEMPOTENT_NOTES and op["method"] == "DELETE":
         lead += "\n\n" + IDEMPOTENT_NOTES[op["path"]]
     elif op["method"] == "DELETE":
@@ -1935,6 +1984,8 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         out.append(f"    public function {name}(")
         for p in params:
             default = "" if p["required"] else " = null"
+            if canonical in ("privacy.download_export", "privacy.cancel_delete") and p["name"] == "token":
+                out.append("        #[\\SensitiveParameter]")
             out.append(f"        {p['decl']} ${p['name']}{default},")
         out.append(f"    ): {decl_ret} {{")
     else:
@@ -1974,8 +2025,9 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         out.append("    }")
         return out
 
+    send = "sendRaw" if op["response"]["kind"] == "bytes" else "send"
     call = [
-        f"        $decoded = $this->transport->send(",
+        f"        $decoded = $this->transport->{send}(",
         f"            '{canonical}',",
         f"            '{op['method']}',",
         f"            '{op['path']}',",
@@ -1986,6 +2038,8 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         call.append("            $currentPassword === null ? null : ['current_password' => $currentPassword],")
     else:
         call.append(f"            ${body_param['name']}->toArray()," if body_param else "            null,")
+    if not op.get("authenticated", True):
+        call.append("            public: true,")
     call.append("        );")
 
     if op["response"]["kind"] == "none":
@@ -1999,6 +2053,10 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
 
     out.extend(call)
     out.append("")
+    if op["response"]["kind"] == "bytes":
+        out.append("        return $decoded;")
+        out.append("    }")
+        return out
     model = pascal(op["response"]["schema"].lstrip("[]"))
     if op["response"]["kind"] == "array":
         out.append("        $items = [];")
@@ -2231,6 +2289,7 @@ def example_response(op: dict[str, Any]) -> Any:
     kind = op["response"]["kind"]
     schema = op["response"]["schema"]
     if kind == "none" or not schema:
+        # A raw ("bytes") body gets a JSON one here; its bytes have their own tests.
         return None
     body = example_for(schema.lstrip("[]"))
     if kind == "page":

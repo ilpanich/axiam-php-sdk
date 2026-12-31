@@ -24,6 +24,8 @@ final class ComplianceReportEntry implements \JsonSerializable
      *     not the owning user's account name.
      * @param string $userId the server's `user_id` field
      * @param string|null $aaguid the server's `aaguid` field (optional)
+     * @param string|null $algorithm The signature algorithm, by name; an open set, absent
+     *     while unrecorded. (optional)
      * @param string|null $authenticatorName the server's `authenticator_name` field (optional)
      * @param string|null $reason `None` only when `compliant` and the credential has a
      *     recorded AAGUID; set for every non-compliant *and* every "unknown" (pre-X3) credential.
@@ -35,6 +37,7 @@ final class ComplianceReportEntry implements \JsonSerializable
         public readonly string $name,
         public readonly string $userId,
         public readonly ?string $aaguid = null,
+        public readonly ?string $algorithm = null,
         public readonly ?string $authenticatorName = null,
         public readonly ?string $reason = null,
     ) {
@@ -52,6 +55,7 @@ final class ComplianceReportEntry implements \JsonSerializable
             (string) ModelDecode::need($data, 'name', self::class),
             (string) ModelDecode::need($data, 'user_id', self::class),
             isset($data['aaguid']) ? (string) $data['aaguid'] : null,
+            isset($data['algorithm']) ? (string) $data['algorithm'] : null,
             isset($data['authenticator_name']) ? (string) $data['authenticator_name'] : null,
             isset($data['reason']) ? (string) $data['reason'] : null,
         );
@@ -74,6 +78,9 @@ final class ComplianceReportEntry implements \JsonSerializable
         $out['user_id'] = $this->userId;
         if ($this->aaguid !== null) {
             $out['aaguid'] = $this->aaguid;
+        }
+        if ($this->algorithm !== null) {
+            $out['algorithm'] = $this->algorithm;
         }
         if ($this->authenticatorName !== null) {
             $out['authenticator_name'] = $this->authenticatorName;

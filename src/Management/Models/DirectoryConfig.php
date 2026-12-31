@@ -58,6 +58,9 @@ final class DirectoryConfig implements \JsonSerializable
      *     group sync). (optional)
      * @param string|null $groupFilter Restricts which entries under [`Self::group_base_dn`]
      *     are groups. (optional)
+     * @param int|null $linkDeletionGraceDays Days the sign-in links of an account are kept
+     *     after the sync first found its entry gone. `0`: the next full run deletes them. The
+     *     account is deactivated at once either way. (optional)
      */
     public function __construct(
         public readonly string $baseDn,
@@ -80,6 +83,7 @@ final class DirectoryConfig implements \JsonSerializable
         public readonly string $userFilter,
         public readonly ?string $groupBaseDn = null,
         public readonly ?string $groupFilter = null,
+        public readonly ?int $linkDeletionGraceDays = null,
     ) {
     }
 
@@ -110,6 +114,7 @@ final class DirectoryConfig implements \JsonSerializable
             (string) ModelDecode::need($data, 'user_filter', self::class),
             isset($data['group_base_dn']) ? (string) $data['group_base_dn'] : null,
             isset($data['group_filter']) ? (string) $data['group_filter'] : null,
+            isset($data['link_deletion_grace_days']) ? (int) $data['link_deletion_grace_days'] : null,
         );
         if ($model->kind === DirectoryKind::Unknown) {
             $model->unknownEnumValues['kind'] = (string) $data['kind'];
@@ -197,6 +202,9 @@ final class DirectoryConfig implements \JsonSerializable
         }
         if ($this->groupFilter !== null) {
             $out['group_filter'] = $this->groupFilter;
+        }
+        if ($this->linkDeletionGraceDays !== null) {
+            $out['link_deletion_grace_days'] = $this->linkDeletionGraceDays;
         }
 
         return $out;

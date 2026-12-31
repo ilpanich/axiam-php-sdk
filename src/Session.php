@@ -232,6 +232,25 @@ final class Session
     }
 
     /**
+     * Drops the adopted bearer credential when it names `$accountId` (CONTRACT.md §12.1):
+     * rotating a service account's secret ends its tokens. A change of credential.
+     */
+    public function dropAdoptedTokenOf(string $accountId): void
+    {
+        if ($this->adoptedAccessToken === null) {
+            return;
+        }
+        $subject = $this->decodeUnverifiedClaims($this->adoptedAccessToken->reveal())['sub'] ?? null;
+        if (!is_string($subject) || strcasecmp($subject, $accountId) !== 0) {
+            return;
+        }
+        $this->adoptedAccessToken = null;
+        $this->adoptedNamesSession = false;
+        $this->resetPrincipalScope();
+        $this->credentialsChanged();
+    }
+
+    /**
      * The tenant this client currently acts on (CONTRACT.md §5.2 rule 1), or `null`
      * when it acts on its own tenant — the state {@see \Axiam\Sdk\Rest\AuthMiddleware}
      * reads to decide whether to send `X-Axiam-Tenant` at all.

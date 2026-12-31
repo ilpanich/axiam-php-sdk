@@ -10,6 +10,7 @@ use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AxiamException;
 use Axiam\Sdk\Core\ErrorMapper;
 use Axiam\Sdk\Core\NetworkError;
+use Axiam\Sdk\Core\PathSegment;
 use Axiam\Sdk\Core\RetryPolicy;
 use Axiam\Sdk\Core\Sensitive;
 use Axiam\Sdk\Core\SsfUnjudgedEvent;
@@ -269,7 +270,7 @@ final class SsfReceiver
         }
         $provided = ($this->accessTokenProvider)();
         $token = $provided instanceof Sensitive ? $provided->reveal() : $provided;
-        $url = rtrim($this->baseUrl, '/') . '/ssf/v1/poll/' . rawurlencode($streamId);
+        $url = rtrim($this->baseUrl, '/') . '/ssf/v1/poll/' . PathSegment::encode($streamId, 'ssf.poll');
         $body = (string) json_encode((object) ($options ?? new SsfPollOptions())->toArray(), JSON_UNESCAPED_SLASHES);
 
         $this->lastStatus = null;

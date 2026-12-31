@@ -6,11 +6,13 @@ namespace Axiam\Sdk\Management;
 
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\NetworkError;
+use Axiam\Sdk\Core\PathSegment;
 use Axiam\Sdk\Core\RequestEndEvent;
 use Axiam\Sdk\Core\RequestStartEvent;
 use Axiam\Sdk\Core\RetryPolicy;
 use Axiam\Sdk\Core\Sensitive;
 use Axiam\Sdk\Core\TelemetryDispatcher;
+use Axiam\Sdk\Rest\AuthMiddleware;
 use Axiam\Sdk\Session;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
@@ -84,25 +86,109 @@ final class ManagementTransport
      * @param array<string,string> $pathValues  Substituted into the template, URL-encoded.
      * @param array<string,mixed> $query        Query parameters; nulls are dropped.
      * @param array<string,mixed>|null $body    Request body, or `null` for none.
+     * @param bool                $public       The registry says the operation needs no session.
      * @return array<mixed>|null The decoded body, or `null` for a `204`/empty response.
      */
     public function send(
         string $operation,
         string $method,
         string $pathTemplate,
+        #[\SensitiveParameter]
         array $pathValues = [],
+        #[\SensitiveParameter]
         array $query = [],
         ?array $body = null,
         ?string $sessionPin = null,
+        bool $public = false,
     ): ?array {
+        $response = $this->exchange($operation, $method, $pathTemplate, $pathValues, $query, $body, $sessionPin, public: $public);
+
+        return self::decode($response, $operation);
+    }
+
+    /**
+     * Issues an operation whose body is data for the caller, not a model, and returns it as
+     * received (§27.8, "Raw bodies"). A failed call maps as any other.
+     *
+     * @param string               $operation    Canonical name.
+     * @param string               $method       HTTP method, uppercase.
+     * @param string               $pathTemplate The `{placeholder}` form.
+     * @param array<string,string> $pathValues   Substituted into the template.
+     * @param array<string,mixed>  $query        Query parameters; nulls are dropped.
+     * @param array<string,mixed>|null $body     Request body, or `null` for none.
+     * @return string The body; never decoded, never put in an error.
+     */
+    public function sendRaw(
+        string $operation,
+        string $method,
+        string $pathTemplate,
+        #[\SensitiveParameter]
+        array $pathValues = [],
+        #[\SensitiveParameter]
+        array $query = [],
+        ?array $body = null,
+    ): string {
+        $response = $this->exchange($operation, $method, $pathTemplate, $pathValues, $query, $body, null, true);
+
+        try {
+            $raw = (string) $response->getBody();
+        } catch (\Throwable) {
+            throw NetworkError::fromMessage(sprintf('%s: could not read the response', $operation));
+        }
+        $declared = $response->getHeaderLine('Content-Length');
+        if (ctype_digit($declared) && !$response->hasHeader('Content-Encoding') && \strlen($raw) < (int) $declared) {
+            throw NetworkError::fromMessage(sprintf('%s: the response broke off', $operation));
+        }
+
+        return $raw;
+    }
+
+    /**
+     * The request path both forms share.
+     *
+     * @param array<string,string>     $pathValues
+     * @param array<string,mixed>      $query
+     * @param array<string,mixed>|null $body
+     */
+    private function exchange(
+        string $operation,
+        string $method,
+        string $pathTemplate,
+        #[\SensitiveParameter]
+        array $pathValues,
+        #[\SensitiveParameter]
+        array $query,
+        ?array $body,
+        ?string $sessionPin,
+        bool $raw = false,
+        bool $public = false,
+    ): ResponseInterface {
         $sessionPin ??= $this->pinned;
         if ($sessionPin !== null) {
             $this->session->assertSameRequestGeneration($sessionPin);
         }
-        $this->requireSession($operation);
+        // §27.4 rule 1: without a session only a public operation is sent.
+        $anonymous = $public && $this->session->accessToken() === null;
+        if (!$anonymous) {
+            $this->requireSession($operation);
+        }
 
-        $path = self::substitute($pathTemplate, $pathValues);
+        $path = self::substitute($pathTemplate, $pathValues, $operation);
         $options = $this->options($operation, $query, $body);
+        // A single-use token is spent once the server has answered: no §16 replay, and no
+        // reused connection, on which curl would replay the request itself.
+        // §16.2: the server spends the token of these two when it answers.
+        $once = $operation === 'privacy.download_export' || $operation === 'privacy.cancel_delete';
+        if ($once) {
+            // Not a `curl` entry here: a per-request one replaces the client's, TLS
+            // options included. The middleware merges instead.
+            $options['axiam_once'] = true;
+        }
+        if ($anonymous) {
+            // No session credential: no bearer, no cookie, and no refresh on a 401.
+            $options[AuthMiddleware::NO_SESSION_CREDENTIALS_OPTION] = true;
+            $options['cookies'] = false;
+        }
 
         // Rule 8: a GET is the only method §16 may replay. Everything else may already
         // have been applied server-side, and no client can tell from a transport failure.
@@ -113,7 +199,7 @@ final class ManagementTransport
         // server has already rejected just spends the caller's rate limit to be told the
         // same thing three times.
         $retryable = static fn (NetworkError $e): bool
-            => $method === 'GET' && !$e instanceof ValidationError;
+            => $method === 'GET' && !$once && !$e instanceof ValidationError;
 
         // §9 rule 8: a §16 retry is not sent under another session or acting tenant.
         $generation = $this->session->requestGeneration();
@@ -121,19 +207,24 @@ final class ManagementTransport
             $operation,
             $this->retryEnabled,
             $this->telemetry,
-            function (int $attempt) use ($generation, $operation, $method, $pathTemplate, $path, $options): ResponseInterface {
-                if ($attempt > 1) {
+            function (int $attempt) use ($generation, $operation, $method, $pathTemplate, $path, $options, $raw, $anonymous): ResponseInterface {
+                if ($attempt > 1 && !$anonymous) {
                     $this->session->assertSameRequestGeneration($generation);
                 }
 
-                return $this->attempt($operation, $method, $pathTemplate, $path, $options, $attempt);
+                return $this->attempt($operation, $method, $pathTemplate, $path, $options, $attempt, $raw);
             },
             null,
             null,
             $retryable,
         );
 
-        return self::decode($response, $operation);
+        // §12.1: a token of the account whose secret was just rotated is not kept.
+        if ($operation === 'service_accounts.rotate_secret') {
+            $this->session->dropAdoptedTokenOf($pathValues['sa_id'] ?? '');
+        }
+
+        return $response;
     }
 
     /**
@@ -243,9 +334,12 @@ final class ManagementTransport
         string $operation,
         string $method,
         string $pathTemplate,
+        #[\SensitiveParameter]
         string $path,
+        #[\SensitiveParameter]
         array $options,
         int $attempt,
+        bool $raw,
     ): ResponseInterface {
         // Rule 11: the TEMPLATE, never $path — a metrics label carrying a user id is an
         // unbounded-cardinality series and, on this surface, a slow identifier leak.
@@ -254,10 +348,22 @@ final class ManagementTransport
 
         try {
             $response = $this->http->request($method, $path, $options);
-        } catch (GuzzleException $e) {
+        } catch (\Throwable $e) {
+            // Where the URL holds a token, or the answer is the caller's data, nothing of the
+            // library's error is kept: its text quotes the URL (a Location it cannot parse
+            // included) and its trace holds the request.
+            $secret = $raw || ($options['axiam_once'] ?? false) === true;
+            if ($e instanceof AuthError) {
+                throw $secret ? new AuthError($e->getMessage(), null, $e->getReason()) : $e;
+            }
+            if (!$secret && !$e instanceof GuzzleException) {
+                throw $e;
+            }
             $this->finish($operation, $method, $pathTemplate, $attempt, null, $started, 'transport_error');
 
-            throw NetworkError::fromException($e, $operation);
+            throw $secret
+                ? NetworkError::fromMessage(sprintf('%s: the transfer failed', $operation))
+                : NetworkError::fromException($e, $operation);
         }
 
         $status = $response->getStatusCode();
@@ -310,7 +416,7 @@ final class ManagementTransport
      * @param array<string,mixed>|null $body
      * @return array<string,mixed>
      */
-    private function options(string $operation, array $query, ?array $body): array
+    private function options(string $operation, #[\SensitiveParameter] array $query, ?array $body): array
     {
         $options = ['http_errors' => false];
 
@@ -392,11 +498,11 @@ final class ManagementTransport
      *
      * @param array<string,string> $values
      */
-    private static function substitute(string $template, array $values): string
+    private static function substitute(string $template, #[\SensitiveParameter] array $values, string $operation): string
     {
         $path = $template;
         foreach ($values as $name => $value) {
-            $path = str_replace('{' . $name . '}', rawurlencode($value), $path);
+            $path = str_replace('{' . $name . '}', PathSegment::encode($value, $operation), $path);
         }
 
         return $path;

@@ -29,10 +29,12 @@ final class TenantSettingsOverride implements \JsonSerializable
 
     /**
      * Constructs a TenantSettingsOverride.
-     * @param int|null $accessTokenLifetimeSecs the server's `access_token_lifetime_secs` field
+     * @param int|null $accessTokenLifetimeSecs Stored and returned by the settings API, but
+     *     not read by the server: the deployment's `AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS`
+     *     applies. (optional)
+     * @param bool|null $adminNotificationsEnabled Stored and returned by the settings API, but
+     *     not read by the server: the tenant's notification rules decide what is mailed.
      *     (optional)
-     * @param bool|null $adminNotificationsEnabled the server's `admin_notifications_enabled`
-     *     field (optional)
      * @param CimdPolicy|null $cimd the server's `cimd` field (optional)
      * @param list<string>|null $dcrAllowedRedirectHosts the server's
      *     `dcr_allowed_redirect_hosts` field (optional)
@@ -50,10 +52,13 @@ final class TenantSettingsOverride implements \JsonSerializable
      *     (optional)
      * @param string|null $dynamicRegistration the server's `dynamic_registration` field
      *     (optional)
-     * @param int|null $emailVerificationGracePeriodHours the server's
-     *     `email_verification_grace_period_hours` field (optional)
-     * @param bool|null $emailVerificationRequired the server's `email_verification_required`
-     *     field (optional)
+     * @param int|null $emailVerificationGracePeriodHours Stored and returned by the settings
+     *     API, but not read by the server: the deployment's
+     *     `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS` applies. (optional)
+     * @param bool|null $emailVerificationRequired Stored and returned by the settings API, but
+     *     not read by the server: password sign-in refuses an unverified account after the
+     *     deployment's `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS`, whatever this says.
+     *     (optional)
      * @param list<string>|null $externalClientAllowedResources the server's
      *     `external_client_allowed_resources` field (optional)
      * @param bool|null $hibpCheckEnabled the server's `hibp_check_enabled` field (optional)
@@ -67,8 +72,9 @@ final class TenantSettingsOverride implements \JsonSerializable
      *     (optional)
      * @param int|null $maxLockoutDurationSecs the server's `max_lockout_duration_secs` field
      *     (optional)
-     * @param int|null $mfaChallengeLifetimeSecs the server's `mfa_challenge_lifetime_secs`
-     *     field (optional)
+     * @param int|null $mfaChallengeLifetimeSecs Stored and returned by the settings API, but
+     *     not read by the server: the deployment's `AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS`
+     *     applies. (optional)
      * @param bool|null $mfaEnforced the server's `mfa_enforced` field (optional)
      * @param int|null $minLength the server's `min_length` field (optional)
      * @param string|null $opaqueKsf the server's `opaque_ksf` field (optional)
@@ -78,8 +84,9 @@ final class TenantSettingsOverride implements \JsonSerializable
      *     (optional)
      * @param RefreshReuseResponse|null $refreshReuseResponse the server's
      *     `refresh_reuse_response` field (optional)
-     * @param int|null $refreshTokenLifetimeSecs the server's `refresh_token_lifetime_secs`
-     *     field (optional)
+     * @param int|null $refreshTokenLifetimeSecs Stored and returned by the settings API, but
+     *     not read by the server: the deployment's `AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS`
+     *     applies. (optional)
      * @param bool|null $requireDigits the server's `require_digits` field (optional)
      * @param bool|null $requireLowercase the server's `require_lowercase` field (optional)
      * @param bool|null $requireSymbols the server's `require_symbols` field (optional)

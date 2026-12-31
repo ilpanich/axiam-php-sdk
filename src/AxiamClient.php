@@ -540,6 +540,7 @@ final class AxiamClient
             telemetry: $this->telemetry,
             acceptAnyTenantAudience: $acceptAnyTenantAudience,
             acceptPermissionTokens: $acceptPermissionTokens,
+            logger: $this->logger,
         );
 
         $resolvedRestOnly = $restOnly ?? ($grpcTarget === null);
@@ -965,6 +966,14 @@ final class AxiamClient
     public function notificationRules(): \Axiam\Sdk\Management\NotificationRulesApi
     {
         return $this->management()->notificationRules();
+    }
+
+    /**
+     * The texts of AXIAM's mails, at organization level or per tenant (AXIAM 1.9.0 or later).
+     */
+    public function emailTemplates(): \Axiam\Sdk\Management\EmailTemplatesApi
+    {
+        return $this->management()->emailTemplates();
     }
 
     /**
@@ -3814,7 +3823,7 @@ final class AxiamClient
      * A `404` means unknown, expired **or** already-consumed, deliberately without
      * distinguishing them; this SDK does not distinguish them either (§25.4 rule 3).
      */
-    public function passwordResetContext(Sensitive|string $token): PasswordResetContext
+    public function passwordResetContext(#[\SensitiveParameter] Sensitive|string $token): PasswordResetContext
     {
         $this->ensureOpen();
 
@@ -3827,8 +3836,9 @@ final class AxiamClient
                 'query' => ['token' => $this->reveal($token)],
                 'http_errors' => false,
             ]);
-        } catch (GuzzleException $e) {
-            throw NetworkError::fromException($e, self::RESET_CONTEXT_PATH . ' failed');
+        } catch (\Throwable) {
+            // The URL holds the token, and the library's error text and trace quote it.
+            throw NetworkError::fromMessage(self::RESET_CONTEXT_PATH . ' failed: the transfer failed');
         }
 
         if ($http->getStatusCode() !== 200) {
@@ -3967,6 +3977,7 @@ final class AxiamClient
             credentialType: (string) ($wire['credential_type'] ?? ''),
             createdAt: (string) ($wire['created_at'] ?? ''),
             lastUsedAt: is_string($lastUsed) && $lastUsed !== '' ? $lastUsed : null,
+            algorithm: is_string($wire['algorithm'] ?? null) ? $wire['algorithm'] : null,
         );
     }
 

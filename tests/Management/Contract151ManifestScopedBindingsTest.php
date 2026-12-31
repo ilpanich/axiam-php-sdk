@@ -313,7 +313,10 @@ final class Contract151ManifestScopedBindingsTest extends ManagementTestCase
         self::assertFalse($report->isComplete());
         self::assertInstanceOf(BindingRebindFailed::class, $report->failure);
         self::assertFalse($report->failure->restored, 'a failed restore must never be reported as succeeding');
-        self::assertNotNull($report->failure->restoreError);
+        // Each error in its own member, the two told apart (§27.6.1, contract 1.76).
+        self::assertStringContainsString('400', $report->failure->getMessage());
+        self::assertStringContainsString('500', (string) $report->failure->restoreError);
+        self::assertStringNotContainsString('500', $report->failure->getMessage());
     }
 
     // -- one role bound twice on one scope is refused before any request ------

@@ -15,9 +15,12 @@ final class EmailVerificationPolicy implements \JsonSerializable
 {
     /**
      * Constructs a EmailVerificationPolicy.
-     * @param int $emailVerificationGracePeriodHours the server's
-     *     `email_verification_grace_period_hours` field
-     * @param bool $emailVerificationRequired the server's `email_verification_required` field
+     * @param int $emailVerificationGracePeriodHours Stored and returned by the settings API,
+     *     but not read by the server: the deployment's
+     *     `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS` applies.
+     * @param bool $emailVerificationRequired Stored and returned by the settings API, but not
+     *     read by the server: password sign-in refuses an unverified account after the
+     *     deployment's `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS`, whatever this says.
      */
     public function __construct(
         public readonly int $emailVerificationGracePeriodHours,

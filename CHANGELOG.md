@@ -7,11 +7,92 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `platform()->health()`, `platform()->ready()` and `privacy()->cancelDelete()` need no session
+  (CONTRACT §27.4 rule 1). They were refused with `AuthError`, so the owner of an account marked
+  for deletion could not cancel it.
+
+### Upgrade note: redirects
+
+- A `GET` or `HEAD` follows a redirect only within the origin of the request (scheme, host,
+  port), or from `http:80` to `https:443` of the same host; any other `3xx` is a `NetworkError`.
+  Before, the session token, cookie and `X-Tenant-ID` went to another port of the host, and from
+  `https` to `http`. Point the base URL at the address that answers. A discovery request carries no
+  bearer, and the session's headers go only to the base URL's scheme, host and port.
+
+### Breaking
+
+- `privacy()->downloadExport()` and `tenants()->exportAudit()` return the export as a `string`,
+  exactly as received (CONTRACT §27.8, "Raw bodies"). They returned nothing and threw the content
+  away. `downloadExport()` is never retried.
+- A failed broker connection (`AmqpsConnection::open()`, the reactor and authorization
+  transports, `Consumer`) throws `NetworkError`; the php-amqplib exception is not chained.
+
+### Security
+
+- A broker connection error repeats no part of the AMQP URL, and the URL parameters are
+  `#[\SensitiveParameter]`.
+- No error echoes the value of a `Location`, `Content-Location`, `Refresh` or `Link` header.
+- No error of `passwordResetContext()` or `cancelDelete()` holds its token, and `cancelDelete()`
+  is never retried.
+- No error of `downloadExport()` holds the link's token, in its message, cause or trace arguments.
+- `downloadExport()` keeps the client's cURL options (the post-quantum group list among them);
+  setting a per-request `curl` array replaced them.
+
+Contract 1.76, the client side of AXIAM 1.9.0.
+
+### Added
+
+- `$client->emailTemplates()`, eight operations, and `privacy()->getOidcConsentClient()` (AXIAM 1.9.0
+  or later). The management surface is 216 operations in 30 namespaces.
+- Optional members: `ServiceAccountResponse::$tokensValidAfter`, `AccountLockReport::$addressHistory`,
+  `linkDeletionGraceDays` on the directory configuration, and `algorithm` on `MfaMethodResponse`,
+  `ComplianceReportEntry` and `WebauthnCredential`.
+  **Upgrade note:** code that passes the optional constructor arguments of a generated model by
+  position may need named arguments.
+- `JwksVerifier` takes an optional PSR-3 `logger`; a refused token is a debug line and a failed key
+  fetch a warning.
+
+### Fixed
+
+- A string path value of `''`, `.` or `..` was sent and named another route. It is now a
+  `ValidationError` (management operations, the UMA `resource_set` calls, `SsfReceiver::poll`).
+- `ReadModifyWrite::directoryConfig()` carries `linkDeletionGraceDays` (new with 1.76).
+- `service_accounts.rotate_secret` of the account whose token the client holds drops that token.
+- `AccountLockReport` and `AddressChange` no longer show addresses in `print_r()`/`var_dump()`.
+  Their JSON is unchanged.
+- The OIDC callback's `401` no longer carries the text of the exchange error; it is logged.
+- The OIDC callback repeats nothing of an `error` link but a code of RFC 6749 §4.1.2.1 or §5.2;
+  other values and every `error_description` are replaced by a fixed text (CONTRACT §12.8 rule 6).
+- The `403` of `require_access` after the server refused the check itself carries the same fixed
+  text as a denied decision, not the SDK's error message.
+- A management call without the organization or tenant id it needs throws a `NetworkError`, as
+  CONTRACT.md §27.4 rule 3 asks, not a bare `AxiamException` (its parent class).
+
+### Fixed: the AMQP event consumer refuses a body of another tenant (contract 1.76)
+
+- A correctly signed message whose `tenant_id` is not the consumer's `$tenantId`, compared as UUIDs, is
+  nacked without requeue as `malformed`; the handler does not run and the nonce is not recorded
+  (CONTRACT.md §8).
+- **Upgrade note:** `new Consumer(...)` now throws `InvalidArgumentException` for a `$tenantId` that is
+  not a UUID (a tenant slug, for example). `bin/axiam-amqp-worker.php` passes `AXIAM_AMQP_TENANT_ID` to it.
+
+### Fixed: DPoP proof decoding no longer follows the library's global leeway
+
+- `DpopVerifier::verifyProof` pins firebase/php-jwt's `JWT::$leeway` to its own 60 s for the decode and
+  restores it, as `JwksVerifier` does. Before, a large value set elsewhere in the process let an expired
+  proof (`exp`) through, and at the default of 0 a proof from a clock slightly ahead was refused although
+  it was inside the `iat` window.
+
 ### Changed
 
-- Re-vendored `openapi.json` and `management-registry.json`. The spec gains the browser-only
-  `POST /oauth2/authorize/logout`, AXIAM's own sign-out confirmation, which no SDK operation calls.
-  The SDK's API and `CONTRACT.md` (1.75) are unchanged.
+- Re-vendored `CONTRACT.md` (1.76), `openapi.json`, `management-registry.json` and `proto/`. The
+  spec also gains the browser-only `POST /oauth2/authorize/logout`, which no SDK operation calls.
+
+### Documentation
+
+- README and examples: AXIAM (1.9.0) asks the person before it signs them out without a valid `id_token_hint` for the current session.
 
 ## [1.8.0] - 2026-12-28
 

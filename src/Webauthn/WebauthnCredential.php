@@ -25,6 +25,8 @@ final readonly class WebauthnCredential
         public string $credentialType,
         public string $createdAt,
         public ?string $lastUsedAt = null,
+        /** The signature algorithm by name, an open set; `null` while not recorded (contract 1.76). */
+        public ?string $algorithm = null,
     ) {
     }
 }

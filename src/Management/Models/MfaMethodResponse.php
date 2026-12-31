@@ -29,6 +29,9 @@ final class MfaMethodResponse implements \JsonSerializable
      * @param string $methodId the server's `method_id` field
      * @param MfaMethodType $methodType the server's `method_type` field
      * @param string $name the server's `name` field
+     * @param string|null $algorithm The signature algorithm of a passkey or security key
+     *     (`ES256`, `EdDSA`, `RS256`, …; an open set). Absent for TOTP and while unrecorded.
+     *     (optional)
      * @param string|null $lastUsedAt the server's `last_used_at` field (optional)
      */
     public function __construct(
@@ -36,6 +39,7 @@ final class MfaMethodResponse implements \JsonSerializable
         public readonly string $methodId,
         public readonly MfaMethodType $methodType,
         public readonly string $name,
+        public readonly ?string $algorithm = null,
         public readonly ?string $lastUsedAt = null,
     ) {
     }
@@ -51,6 +55,7 @@ final class MfaMethodResponse implements \JsonSerializable
             (string) ModelDecode::need($data, 'method_id', self::class),
             MfaMethodType::fromWire((string) ModelDecode::need($data, 'method_type', self::class)),
             (string) ModelDecode::need($data, 'name', self::class),
+            isset($data['algorithm']) ? (string) $data['algorithm'] : null,
             isset($data['last_used_at']) ? (string) $data['last_used_at'] : null,
         );
         if ($model->methodType === MfaMethodType::Unknown) {
@@ -120,6 +125,9 @@ final class MfaMethodResponse implements \JsonSerializable
         $out['method_id'] = $this->methodId;
         $out['method_type'] = ($log ? $this->methodType->value : $this->methodType->toWire());
         $out['name'] = $this->name;
+        if ($this->algorithm !== null) {
+            $out['algorithm'] = $this->algorithm;
+        }
         if ($this->lastUsedAt !== null) {
             $out['last_used_at'] = $this->lastUsedAt;
         }

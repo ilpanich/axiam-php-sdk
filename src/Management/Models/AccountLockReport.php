@@ -43,6 +43,9 @@ final class AccountLockReport implements \JsonSerializable
      * @param AccountLockReportStatus $status `open` until a reviewer resolves it.
      * @param string $tenantId The tenant of the account.
      * @param string $userId The locked account.
+     * @param list<AddressChange>|null $addressHistory The address changes of the seven days
+     *     before the report, oldest first (#1102), at most 50. For the reviewer to read; the
+     *     unlock takes no address from it. Empty for a report filed before schema v148. (optional)
      * @param string|null $currentEmail The account's address once the lock was done:
      *     `old_email` when it was restored, the address the account had otherwise. (optional)
      * @param UnlockOutcome|null $outcome the server's `outcome` field (optional)
@@ -63,6 +66,7 @@ final class AccountLockReport implements \JsonSerializable
         public readonly AccountLockReportStatus $status,
         public readonly string $tenantId,
         public readonly string $userId,
+        public readonly ?array $addressHistory = null,
         public readonly ?string $currentEmail = null,
         public readonly ?UnlockOutcome $outcome = null,
         public readonly ?UserStatus $previousStatus = null,
@@ -90,6 +94,7 @@ final class AccountLockReport implements \JsonSerializable
             AccountLockReportStatus::fromWire((string) ModelDecode::need($data, 'status', self::class)),
             (string) ModelDecode::need($data, 'tenant_id', self::class),
             (string) ModelDecode::need($data, 'user_id', self::class),
+            isset($data['address_history']) ? array_values(array_map(static fn (mixed $v): AddressChange => AddressChange::fromArray((array) $v), (array) $data['address_history'])) : null,
             isset($data['current_email']) ? (string) $data['current_email'] : null,
             isset($data['outcome']) ? UnlockOutcome::fromWire((string) $data['outcome']) : null,
             isset($data['previous_status']) ? UserStatus::fromWire((string) $data['previous_status']) : null,
@@ -177,6 +182,9 @@ final class AccountLockReport implements \JsonSerializable
         $out['status'] = ($log ? $this->status->value : $this->status->toWire());
         $out['tenant_id'] = $this->tenantId;
         $out['user_id'] = $this->userId;
+        if ($this->addressHistory !== null) {
+            $out['address_history'] = ($log ? array_map(static fn (AddressChange $v): array => $v->jsonSerialize(), $this->addressHistory) : array_map(static fn (AddressChange $v): array => $v->toArray(), $this->addressHistory));
+        }
         if ($this->currentEmail !== null) {
             $out['current_email'] = $this->currentEmail;
         }
@@ -194,6 +202,22 @@ final class AccountLockReport implements \JsonSerializable
         }
         if ($this->resolvedBy !== null) {
             $out['resolved_by'] = $this->resolvedBy;
+        }
+
+        return $out;
+    }
+
+    /**
+     * What `var_dump()` and `print_r()` show: the e-mail addresses are left out.
+     * @return array<string,mixed>
+     */
+    public function __debugInfo(): array
+    {
+        $out = $this->jsonSerialize();
+        foreach (['address_history', 'current_email', 'new_email', 'old_email'] as $member) {
+            if (isset($out[$member])) {
+                $out[$member] = '[SENSITIVE]';
+            }
         }
 
         return $out;

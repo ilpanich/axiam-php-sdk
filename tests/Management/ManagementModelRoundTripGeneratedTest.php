@@ -28,6 +28,13 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     public function testAccountLockReportRoundTrips(): void
     {
         $wire = [
+            'address_history' => [
+                [
+                    'changed_at' => '2026-08-26T00:00:00Z',
+                    'new_email' => 'example',
+                    'old_email' => 'example',
+                ],
+            ],
             'change_id' => '11111111-1111-4111-8111-111111111111',
             'changed_at' => '2026-08-26T00:00:00Z',
             'current_email' => 'example',
@@ -123,6 +130,25 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             [],
             array_values(array_diff(array_keys($wire), array_keys($rendered))),
             'AddServiceAccountMemberRequest decoded a field it cannot render again',
+        );
+    }
+
+    /** `AddressChange`: a full wire object survives decode and re-render. */
+    public function testAddressChangeRoundTrips(): void
+    {
+        $wire = [
+            'changed_at' => '2026-08-26T00:00:00Z',
+            'new_email' => 'example',
+            'old_email' => 'example',
+        ];
+
+        $model = Models\AddressChange::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'AddressChange decoded a field it cannot render again',
         );
     }
 
@@ -485,6 +511,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     {
         $wire = [
             'aaguid' => '11111111-1111-4111-8111-111111111111',
+            'algorithm' => 'example',
             'authenticator_name' => 'example',
             'compliant' => true,
             'credential_id' => '11111111-1111-4111-8111-111111111111',
@@ -500,6 +527,28 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             [],
             array_values(array_diff(array_keys($wire), array_keys($rendered))),
             'ComplianceReportEntry decoded a field it cannot render again',
+        );
+    }
+
+    /** `ConsentClientInfo`: a full wire object survives decode and re-render. */
+    public function testConsentClientInfoRoundTrips(): void
+    {
+        $wire = [
+            'client_id' => 'example',
+            'name' => 'example',
+            'redirect_origins' => [
+                'example',
+            ],
+            'verified' => true,
+        ];
+
+        $model = Models\ConsentClientInfo::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'ConsentClientInfo decoded a field it cannot render again',
         );
     }
 
@@ -1156,6 +1205,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'id' => '11111111-1111-4111-8111-111111111111',
             'jit_provisioning' => true,
             'kind' => 'open_ldap',
+            'link_deletion_grace_days' => 1,
             'start_tls' => true,
             'sync_interval_secs' => 1,
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
@@ -1288,6 +1338,34 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             [],
             array_values(array_diff(array_keys($wire), array_keys($rendered))),
             'EmailConfigOverride decoded a field it cannot render again',
+        );
+    }
+
+    /** `EmailTemplateView`: a full wire object survives decode and re-render. */
+    public function testEmailTemplateViewRoundTrips(): void
+    {
+        $wire = [
+            'html_body' => 'example',
+            'kind' => 'activation',
+            'placeholders' => [
+                'example',
+            ],
+            'required_placeholders' => [
+                'example',
+            ],
+            'source' => 'tenant',
+            'subject' => 'example',
+            'text_body' => 'example',
+            'updated_at' => '2026-08-26T00:00:00Z',
+        ];
+
+        $model = Models\EmailTemplateView::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'EmailTemplateView decoded a field it cannot render again',
         );
     }
 
@@ -1893,6 +1971,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     public function testMfaMethodResponseRoundTrips(): void
     {
         $wire = [
+            'algorithm' => 'example',
             'created_at' => 'example',
             'last_used_at' => 'example',
             'method_id' => 'example',
@@ -3125,6 +3204,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'name' => 'example',
                 'status' => 'Active',
                 'tenant_id' => '11111111-1111-4111-8111-111111111111',
+                'tokens_valid_after' => '2026-08-26T00:00:00Z',
                 'updated_at' => '2026-08-26T00:00:00Z',
             ],
             'tenant_scope' => [
@@ -3883,6 +3963,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'name' => 'example',
             'status' => 'Active',
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
+            'tokens_valid_after' => '2026-08-26T00:00:00Z',
             'updated_at' => '2026-08-26T00:00:00Z',
         ];
 
@@ -3945,6 +4026,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'group_nesting_depth' => 1,
             'jit_provisioning' => true,
             'kind' => 'open_ldap',
+            'link_deletion_grace_days' => 1,
             'start_tls' => true,
             'sync_interval_secs' => 1,
             'trust_anchors_pem' => [
@@ -3967,6 +4049,25 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             [],
             array_values(array_diff(array_keys($wire), array_keys($rendered))),
             'SetDirectoryConfig decoded a field it cannot render again',
+        );
+    }
+
+    /** `SetEmailTemplateRequest`: a full wire object survives decode and re-render. */
+    public function testSetEmailTemplateRequestRoundTrips(): void
+    {
+        $wire = [
+            'html_body' => 'example',
+            'subject' => 'example',
+            'text_body' => 'example',
+        ];
+
+        $model = Models\SetEmailTemplateRequest::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'SetEmailTemplateRequest decoded a field it cannot render again',
         );
     }
 
@@ -4321,6 +4422,31 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         self::assertSame('email', Models\SsfSubjectFormat::fromWire('email')->value);
     }
 
+    /** `TemplateKind`: every case survives wire -> enum -> wire. */
+    public function testTemplateKindRoundTrips(): void
+    {
+        self::assertSame('activation', Models\TemplateKind::fromWire('activation')->value);
+        self::assertSame('password_reset', Models\TemplateKind::fromWire('password_reset')->value);
+        self::assertSame('mfa_setup_reminder', Models\TemplateKind::fromWire('mfa_setup_reminder')->value);
+        self::assertSame('admin_notification', Models\TemplateKind::fromWire('admin_notification')->value);
+        self::assertSame('deletion_scheduled', Models\TemplateKind::fromWire('deletion_scheduled')->value);
+        self::assertSame('export_ready', Models\TemplateKind::fromWire('export_ready')->value);
+        self::assertSame('ciba_approval', Models\TemplateKind::fromWire('ciba_approval')->value);
+        self::assertSame('email_change_notice', Models\TemplateKind::fromWire('email_change_notice')->value);
+        self::assertSame('federation_linked', Models\TemplateKind::fromWire('federation_linked')->value);
+        self::assertSame('federation_link_invitation', Models\TemplateKind::fromWire('federation_link_invitation')->value);
+        self::assertSame('federation_unlinked', Models\TemplateKind::fromWire('federation_unlinked')->value);
+        self::assertSame('password_changed', Models\TemplateKind::fromWire('password_changed')->value);
+    }
+
+    /** `TemplateSource`: every case survives wire -> enum -> wire. */
+    public function testTemplateSourceRoundTrips(): void
+    {
+        self::assertSame('tenant', Models\TemplateSource::fromWire('tenant')->value);
+        self::assertSame('organization', Models\TemplateSource::fromWire('organization')->value);
+        self::assertSame('builtin', Models\TemplateSource::fromWire('builtin')->value);
+    }
+
     /** `Tenant`: a full wire object survives decode and re-render. */
     public function testTenantRoundTrips(): void
     {
@@ -4549,6 +4675,13 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'account_status' => 'Active',
             'password_reset_sent' => true,
             'report' => [
+                'address_history' => [
+                    [
+                        'changed_at' => '2026-08-26T00:00:00Z',
+                        'new_email' => 'example',
+                        'old_email' => 'example',
+                    ],
+                ],
                 'change_id' => '11111111-1111-4111-8111-111111111111',
                 'changed_at' => '2026-08-26T00:00:00Z',
                 'current_email' => 'example',
@@ -4599,6 +4732,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'group_nesting_depth' => 1,
             'jit_provisioning' => true,
             'kind' => 'open_ldap',
+            'link_deletion_grace_days' => 1,
             'start_tls' => true,
             'sync_interval_secs' => 1,
             'trust_anchors_pem' => [
@@ -5192,6 +5326,6 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             static fn (\ReflectionMethod $m): bool => str_ends_with($m->getName(), 'RoundTrips'),
         );
 
-        self::assertCount(229, $cases);
+        self::assertCount(235, $cases);
     }
 }

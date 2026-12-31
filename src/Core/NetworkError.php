@@ -30,7 +30,11 @@ use Psr\Http\Message\ResponseInterface;
 class NetworkError extends AxiamException
 {
     /** @var list<string> lowercase header names whose VALUES are never echoed. */
-    private const SENSITIVE_HEADERS = ['set-cookie', 'authorization', 'cookie'];
+    private const SENSITIVE_HEADERS = [
+        'set-cookie', 'authorization', 'cookie',
+        // These quote URLs, and a URL can carry a secret (the one-time export link).
+        'location', 'content-location', 'refresh', 'link',
+    ];
 
     /**
      * A server-supplied `Retry-After` hint in milliseconds (CONTRACT.md §16.1),
@@ -63,11 +67,11 @@ class NetworkError extends AxiamException
 
     /**
      * Builds a NetworkError from a live PSR-7 response. Header NAMES are preserved for
-     * debuggability; VALUES of `Set-Cookie`/`Authorization`/`Cookie` are replaced with
-     * `[SENSITIVE]` before the summary string is built. The `$response` argument itself
+     * debuggability; VALUES of `Set-Cookie`/`Authorization`/`Cookie` and of the URL-carrying
+     * `Location`/`Content-Location`/`Refresh`/`Link` are replaced with `[SENSITIVE]` before the summary string is built. The `$response` argument itself
      * is never stored — only the resulting sanitized string survives past this method.
      */
-    public static function fromResponse(ResponseInterface $response, string $context = 'HTTP error'): self
+    public static function fromResponse(#[\SensitiveParameter] ResponseInterface $response, string $context = 'HTTP error'): self
     {
         $sanitizedHeaders = [];
         foreach (array_keys($response->getHeaders()) as $name) {

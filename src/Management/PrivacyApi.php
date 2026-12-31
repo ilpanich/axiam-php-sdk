@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Management;
 
+use Axiam\Sdk\Management\Models\ConsentClientInfo;
 use Axiam\Sdk\Management\Models\ConsentView;
 use Axiam\Sdk\Management\Models\GrantScopeConsent;
 
@@ -42,13 +43,21 @@ final class PrivacyApi extends ManagementSupport
     /**
      * `GET /api/v1/account/export/{token}`
      *
-     * Returns nothing; the server answers with an empty body.
+     * Returns the body exactly as received. It is personal or audit data: do not log it.
+     *
+     * The client sets no request timeout of its own here; a large export takes as long as its
+     * transfer, within PHP's own execution limits.
+     *
+     * The link works once and the call is never retried: if the answer is lost, request a new
+     * export.
      * @param string $token the `{token}` path parameter
+     * @return string
      */
     public function downloadExport(
+        #[\SensitiveParameter]
         string $token,
-    ): void {
-        $this->transport->send(
+    ): string {
+        $decoded = $this->transport->sendRaw(
             'privacy.download_export',
             'GET',
             '/api/v1/account/export/{token}',
@@ -56,6 +65,8 @@ final class PrivacyApi extends ManagementSupport
             [],
             null,
         );
+
+        return $decoded;
     }
 
     /**
@@ -81,9 +92,14 @@ final class PrivacyApi extends ManagementSupport
      * `GET /api/v1/auth/account/delete/cancel`.
      *
      * Returns nothing; the server answers with an empty body.
+     *
+     * This operation needs no session.
+     *
+     * The token works once and the call is never retried.
      * @param string $token the required `token` query parameter
      */
     public function cancelDelete(
+        #[\SensitiveParameter]
         string $token,
     ): void {
         $this->transport->send(
@@ -93,6 +109,7 @@ final class PrivacyApi extends ManagementSupport
             [],
             ['token' => $token],
             null,
+            public: true,
         );
     }
 
@@ -124,6 +141,30 @@ final class PrivacyApi extends ManagementSupport
         }
 
         return $items;
+    }
+
+    /**
+     * `GET /api/v1/account/consents/oidc-client` — what the consent screen shows.
+     *
+     * `GET /api/v1/account/consents/oidc-client`.
+     * @param string $clientId the required `client_id` query parameter
+     * @param string|null $redirectUri the optional `redirect_uri` query parameter
+     * @return ConsentClientInfo
+     */
+    public function getOidcConsentClient(
+        string $clientId,
+        ?string $redirectUri = null,
+    ): ConsentClientInfo {
+        $decoded = $this->transport->send(
+            'privacy.get_oidc_consent_client',
+            'GET',
+            '/api/v1/account/consents/oidc-client',
+            [],
+            ['client_id' => $clientId, 'redirect_uri' => $redirectUri],
+            null,
+        );
+
+        return ConsentClientInfo::fromArray($decoded ?? []);
     }
 
     /**
