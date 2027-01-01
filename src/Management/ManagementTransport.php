@@ -142,11 +142,21 @@ final class ManagementTransport
             throw NetworkError::fromMessage(sprintf('%s: could not read the response', $operation));
         }
         $declared = $response->getHeaderLine('Content-Length');
-        if (ctype_digit($declared) && !$response->hasHeader('Content-Encoding') && \strlen($raw) < (int) $declared) {
+        if (ctype_digit($declared) && \strlen($raw) < (int) $declared) {
+            throw NetworkError::fromMessage(sprintf('%s: the response broke off', $operation));
+        }
+        // Decoded here, not by the transport: a gzip stream a proxy cut short must fail on its
+        // missing trailer rather than arrive as a shorter, successful body.
+        $encoding = strtolower($response->getHeaderLine('Content-Encoding'));
+        if ($encoding === '' || $encoding === 'identity') {
+            return $raw;
+        }
+        $decoded = $encoding === 'gzip' ? @gzdecode($raw) : false;
+        if ($decoded === false) {
             throw NetworkError::fromMessage(sprintf('%s: the response broke off', $operation));
         }
 
-        return $raw;
+        return $decoded;
     }
 
     /**
@@ -185,6 +195,9 @@ final class ManagementTransport
         // reused connection, on which curl would replay the request itself.
         // §16.2: the server spends the token of these two when it answers.
         $once = $operation === 'privacy.download_export' || $operation === 'privacy.cancel_delete';
+        if ($raw) {
+            $options['decode_content'] = false;
+        }
         if ($once) {
             // Not a `curl` entry here: a per-request one replaces the client's, TLS
             // options included. The middleware merges instead.

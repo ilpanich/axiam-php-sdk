@@ -52,6 +52,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking.** The `401` body of `AxiamMiddleware` and `AxiamAuthSubscriber` names the error
   `authentication_failed` (it was `AuthError`), as the access helpers do (CONTRACT §11.2 rules 5
   and 16).
+- A call to the UMA Protection API carries the PAT alone: no session cookie or CSRF token; an
+  empty PAT is refused (CONTRACT §20.2).
+- A discovery document naming another issuer than `expectedIssuer` is refused (§12.3 rule 6).
+- A data export cut short inside a gzip stream is an error, not a shorter success.
+- Added: `MailedLink::fromUrl()` (the token of a mailed link is in the fragment, §25.4), the
+  `callbackConfigId` and `iss` arguments of the SSO and provider-link completions (§12.1 rule
+  12e), and `UserInfo::$emailVerified`.
 
 ### Changed
 

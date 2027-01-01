@@ -136,10 +136,22 @@ final class AuthMiddleware
                 return Create::rejectionFor(new AuthError('logged out: sign in again before this call'));
             }
 
+            // §20.2 rule 1: a caller's own credential (the PAT) is the only one on its request.
             $override = $options[self::CREDENTIAL_OVERRIDE_OPTION] ?? null;
+            if (\is_string($override)) {
+                if ($override === '') {
+                    return Create::rejectionFor(new AuthError('the credential of this call is empty; not sent'));
+                }
+                $options['cookies'] = false;
+
+                return $handler(
+                    $request->withoutHeader('Cookie')->withoutHeader('X-CSRF-Token')
+                        ->withHeader('Authorization', 'Bearer ' . $override),
+                    $options,
+                );
+            }
             $accessToken = match (true) {
                 $isOAuth2Path, $noSessionCredentials => null,
-                \is_string($override) && $override !== '' => $override,
                 default => $this->session->accessToken(),
             };
             // A discovery document is public: no bearer goes to it.

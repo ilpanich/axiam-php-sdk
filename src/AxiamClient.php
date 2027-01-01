@@ -647,6 +647,7 @@ final class AxiamClient
             presentsClientCertificate: $clientCert !== null,
             retryEnabled: $retryEnabled,
             telemetry: $this->telemetry,
+            expectedIssuer: ($expectedIssuer ?? '') !== '' ? $expectedIssuer : null,
         );
     }
 
@@ -2619,9 +2620,14 @@ final class AxiamClient
      * as {@see self::login()} does. §12.4 does not apply here: no ID token ever reaches
      * the SDK on the federation path.
      */
-    public function ssoComplete(string $state, string $code): SsoCompleteResult
+    public function ssoComplete(
+        string $state,
+        string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): SsoCompleteResult
     {
-        return $this->oidc->ssoComplete($state, $code);
+        return $this->oidc->ssoComplete($state, $code, $callbackConfigId, $iss);
     }
 
     /**
@@ -2673,9 +2679,14 @@ final class AxiamClient
      * CSRF capture as {@see self::ssoComplete()}. §12.4 does not apply: an `OAuth2`
      * provider issues no ID token at all (§12.1 note 11).
      */
-    public function ssoCompleteOauth2(string $state, string $code): SsoCompleteResult
+    public function ssoCompleteOauth2(
+        string $state,
+        string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): SsoCompleteResult
     {
-        return $this->oidc->ssoCompleteOauth2($state, $code);
+        return $this->oidc->ssoCompleteOauth2($state, $code, $callbackConfigId, $iss);
     }
 
     /**
@@ -3460,7 +3471,12 @@ final class AxiamClient
      * @throws AuthError `401`, including a missing binding cookie, a spent, foreign or expired state
      * @throws \Axiam\Sdk\Core\AuthzError `403` or `409` ({@see \Axiam\Sdk\Management\ConflictError})
      */
-    public function completeProviderLink(string $state, Sensitive|string $code): ProviderLinkResult
+    public function completeProviderLink(
+        string $state,
+        Sensitive|string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): ProviderLinkResult
     {
         $this->ensureOpen();
         $this->requireLinkSession('completeProviderLink');
@@ -3468,7 +3484,7 @@ final class AxiamClient
         return ProviderLinkResult::fromWire($this->federationLinkCall(
             'POST',
             self::FEDERATION_LINKS_PATH . '/complete',
-            ['state' => $state, 'code' => $this->reveal($code)],
+            ['state' => $state, 'code' => $this->reveal($code)] + OidcEngine::callbackMembers($callbackConfigId, $iss),
             'completeProviderLink',
         ));
     }
@@ -3529,7 +3545,12 @@ final class AxiamClient
      * `POST /api/v1/users/me/federation-links/step-up/complete` (contract 1.75). Returns the token
      * to pass, as {@see LinkProof::stepUpToken()}, to one start, unlink or accept. Sent once.
      */
-    public function completeProviderLinkStepUp(string $state, #[\SensitiveParameter] Sensitive|string $code): ProviderLinkStepUp
+    public function completeProviderLinkStepUp(
+        string $state,
+        #[\SensitiveParameter] Sensitive|string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): ProviderLinkStepUp
     {
         $this->ensureOpen();
         $this->requireLinkSession('completeProviderLinkStepUp');
@@ -3537,7 +3558,7 @@ final class AxiamClient
         return ProviderLinkStepUp::fromWire($this->federationLinkCall(
             'POST',
             self::FEDERATION_LINKS_PATH . '/step-up/complete',
-            ['state' => $state, 'code' => $this->reveal($code)],
+            ['state' => $state, 'code' => $this->reveal($code)] + OidcEngine::callbackMembers($callbackConfigId, $iss),
             'completeProviderLinkStepUp',
         ));
     }

@@ -151,6 +151,8 @@ final class OidcClient
         private readonly ?TelemetryDispatcher $telemetry = null,
         /** The current time in seconds, for the logout token's time claims; `time()` when omitted. */
         private readonly ?\Closure $clock = null,
+        /** §12.3 rule 6: the issuer the application configured; `null` to accept any. */
+        private readonly ?string $expectedIssuer = null,
     ) {
         $this->discoveryTtlSeconds = max($discoveryTtlSeconds, self::MIN_DISCOVERY_TTL_SECONDS);
         $this->clockSkewSec = IdTokenValidator::resolveClockSkewSec($clockSkewSec);
@@ -192,6 +194,10 @@ final class OidcClient
         $fetch = $this->http->requestAsync('GET', self::DISCOVERY_PATH)
             ->then(function (ResponseInterface $response) use ($originKey): OidcConfiguration {
                 $document = OidcConfiguration::fromWire($response);
+                // §12.3 rule 6: refused before any endpoint is used, and never cached.
+                if ($this->expectedIssuer !== null && $document->issuer !== $this->expectedIssuer) {
+                    throw new AuthError('the discovery document names another issuer than the configured one');
+                }
                 $this->discoveryCache[$originKey] = ['document' => $document, 'expiresAt' => time() + $this->discoveryTtlSeconds];
 
                 return $document;
@@ -1822,10 +1828,17 @@ final class OidcClient
      * §12.4 does not apply here — no ID token ever reaches the SDK on the federation
      * path.
      */
-    public function ssoComplete(string $state, string $code): SsoCompleteResult
+    public function ssoComplete(
+        string $state,
+        string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): SsoCompleteResult
     {
-        return $this->session->signIn(function (SignIn $signIn) use ($state, $code): SsoCompleteResult {
-            $response = $this->postJson(self::SSO_CALLBACK_PATH, ['state' => $state, 'code' => $code], 'ssoComplete request failed', $signIn->options());
+        $body = ['state' => $state, 'code' => $code] + self::callbackMembers($callbackConfigId, $iss);
+
+        return $this->session->signIn(function (SignIn $signIn) use ($body): SsoCompleteResult {
+            $response = $this->postJson(self::SSO_CALLBACK_PATH, $body, 'ssoComplete request failed', $signIn->options());
 
             $wire = json_decode((string) $response->getBody(), true);
             if (
@@ -2919,6 +2932,22 @@ final class OidcClient
         }
     }
 
+    /**
+     * `callback_config_id` and `iss` of a return (§12.1 rule 12e), passed through unchanged and
+     * omitted when not given.
+     *
+     * @internal
+     *
+     * @return array<string,string>
+     */
+    public static function callbackMembers(?string $callbackConfigId, ?string $iss): array
+    {
+        return array_filter(
+            ['callback_config_id' => $callbackConfigId, 'iss' => $iss],
+            static fn (?string $value): bool => $value !== null,
+        );
+    }
+
     private function endpointUrl(string $endpoint, ?string $tenantId): string
     {
         return self::withQuery($endpoint, ['tenant_id' => $this->resolveTenantId($tenantId)]);
@@ -3250,11 +3279,16 @@ final class OidcClient
      * configured userinfo endpoint with the access token it had just received
      * (§12.1 note 11).
      */
-    public function ssoCompleteOauth2(string $state, string $code): SsoCompleteResult
+    public function ssoCompleteOauth2(
+        string $state,
+        string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): SsoCompleteResult
     {
         return $this->completeFederationSession(
             self::SSO_OAUTH2_CALLBACK_PATH,
-            ['state' => $state, 'code' => $code],
+            ['state' => $state, 'code' => $code] + self::callbackMembers($callbackConfigId, $iss),
             'ssoCompleteOauth2',
         );
     }

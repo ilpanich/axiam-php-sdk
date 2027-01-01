@@ -38,6 +38,36 @@ final class ConformanceVectorsTest extends TestCase
     private const BASE = 'https://axiam.test';
     private const ID = '11111111-1111-4111-8111-111111111111';
 
+    /** Every group of the file, with the `expect` values its test knows. */
+    private const GROUPS = [
+        'jws' => ['accept', 'refuse'],
+        'dpop_algorithms' => ['accept', 'refuse'],
+        'url_policy' => ['accept', 'refuse'],
+        'authz_limits' => ['accept', 'refuse'],
+        'manifest_grants' => [],
+        'reactor_events' => ['accept', 'refuse', 'handle'],
+        'management_ids' => ['accept', 'refuse'],
+        'second_factor' => ['SecondFactorRequired', 'AuthzError', 'AuthError'],
+        'introspection' => [],
+        'possession' => ['accept', 'refuse'],
+        'revocation_feed' => [],
+        'guard_input' => [],
+        'mailed_links' => [],
+    ];
+
+    public function testNoGroupOrExpectationIsUnknown(): void
+    {
+        $groups = self::vectors()['groups'];
+        self::assertEqualsCanonicalizing(array_keys(self::GROUPS), array_keys($groups));
+        foreach ($groups as $name => $group) {
+            foreach ($group['cases'] as $case) {
+                if (isset($case['expect'])) {
+                    self::assertContains($case['expect'], self::GROUPS[$name], $name);
+                }
+            }
+        }
+    }
+
     /** @return array<string,mixed> */
     private static function vectors(): array
     {
@@ -780,5 +810,26 @@ final class ConformanceVectorsTest extends TestCase
             $body = json_decode((string) $response->getContent(), true);
             self::assertSame($case['error'], $body['error'] ?? null, $name);
         }
+    }
+
+    // -- mailed_links (§25.4 rule 4) ---------------------------------------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function mailedLinkCases(): iterable
+    {
+        yield from self::named('mailed_links');
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider mailedLinkCases
+     */
+    public function testMailedLinks(array $case): void
+    {
+        $link = \Axiam\Sdk\Account\MailedLink::fromUrl((string) $case['url']);
+
+        self::assertSame($case['tenant_id'], $link->tenantId);
+        self::assertSame($case['token'], $link->token->reveal());
     }
 }

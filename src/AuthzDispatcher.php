@@ -342,6 +342,7 @@ final class AuthzDispatcher
             // can distinguish "scope not granted" from "granted but empty".
             email: $response->hasEmail() ? $response->getEmail() : null,
             preferredUsername: $response->hasPreferredUsername() ? $response->getPreferredUsername() : null,
+            emailVerified: $response->hasEmailVerified() ? $response->getEmailVerified() : null,
         );
     }
 
