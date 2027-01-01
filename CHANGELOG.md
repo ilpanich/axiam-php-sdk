@@ -37,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (CONTRACT §6).
 - `customCa` now works on gRPC (the file path was passed where PEM text is expected) and adds to the
   system roots there too.
+- `introspect` keeps `cnf`, `aud` and `permissions` (new members of `IntrospectionResult`), so a
+  sender-constrained token can be told from a bearer token (CONTRACT §12.1).
+- A batch answer with another number of results than checks is refused.
+- **Breaking.** `resourceMetadataUrl` must point under `/.well-known/oauth-protected-resource`;
+  any other path was exempted from authentication.
 
 ### Changed
 

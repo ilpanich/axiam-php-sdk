@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Oidc;
 
+use Axiam\Sdk\Auth\IdentityClaims;
 use Axiam\Sdk\Auth\JwksVerifier;
 use Axiam\Sdk\Auth\RefreshGuard;
 use Axiam\Sdk\Auth\SignIn;
@@ -1714,6 +1715,15 @@ final class OidcClient
             tokenType: is_string($wire['token_type'] ?? null) ? $wire['token_type'] : null,
             exp: is_int($wire['exp'] ?? null) ? $wire['exp'] : null,
             iat: is_int($wire['iat'] ?? null) ? $wire['iat'] : null,
+            // Absent is not empty (§12.1): a member that is there but unreadable stays there.
+            cnf: isset($wire['cnf']) ? (is_array($wire['cnf']) ? $wire['cnf'] : []) : null,
+            aud: isset($wire['aud']) && (is_string($wire['aud']) || is_array($wire['aud']))
+                ? (is_string($wire['aud']) ? $wire['aud'] : array_values(array_filter($wire['aud'], 'is_string')))
+                : null,
+            permissions: isset($wire['permissions']) ? array_map(
+                static fn (array $p): RptPermission => new RptPermission($p['resource_id'], $p['resource_scopes'], $p['exp']),
+                IdentityClaims::parsePermissions($wire['permissions']) ?? [],
+            ) : null,
         );
     }
 

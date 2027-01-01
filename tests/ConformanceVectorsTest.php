@@ -467,4 +467,100 @@ final class ConformanceVectorsTest extends TestCase
             self::assertSame([], $requests, 'a refused address gets no request');
         }
     }
+
+    // -- introspection (§12.1) and possession (§10.3 rule 5) ---------------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function introspectionCases(): iterable
+    {
+        yield from self::named('introspection');
+    }
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    private static function named(string $group): iterable
+    {
+        foreach (self::group($group)['cases'] as $case) {
+            yield $case['name'] => [$case];
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider introspectionCases
+     */
+    public function testIntrospection(array $case): void
+    {
+        $routes = (new RoutedHandler())->on('POST', '/oauth2/introspect', RoutedHandler::json(200, $case['body']));
+        $client = new AxiamClient(
+            self::BASE,
+            'acme',
+            oidcClientId: 'c',
+            oidcClientSecret: 's',
+            oidcTenantId: self::ID,
+            transportHandler: $routes,
+        );
+        $result = $client->introspect('t', configuration: self::configuration(self::BASE));
+
+        $read = [
+            'cnf' => $result->cnf,
+            'aud' => $result->aud,
+            'permissions' => $result->permissions === null ? null : array_map(
+                static fn ($p): array => [
+                    'resource_id' => $p->resourceId,
+                    'resource_scopes' => $p->resourceScopes,
+                    'exp' => $p->exp,
+                ],
+                $result->permissions,
+            ),
+        ];
+        foreach ($case['present'] as $member => $value) {
+            self::assertSame($value, $read[$member], $member);
+        }
+        foreach ($case['absent'] as $member) {
+            self::assertNull($read[$member], $member);
+        }
+    }
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function possessionCases(): iterable
+    {
+        yield from self::named('possession');
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider possessionCases
+     */
+    public function testPossession(array $case): void
+    {
+        // Both gRPC helpers, each on the verdict the server would send. A verdict without
+        // `valid` is proto3's `false`; a `cnf` naming only unknown methods arrives empty.
+        $verdict = $case['verdict'];
+        $cnf = isset($verdict['cnf'])
+            ? ['x5t#S256' => $verdict['cnf']['x5t#S256'] ?? null, 'jkt' => $verdict['cnf']['jkt'] ?? null]
+            : null;
+        $valid = $verdict['valid'] ?? false;
+        $proofs = new \Axiam\Sdk\Auth\PresentedProofs(
+            $case['proofs']['x5t#S256'] ?? null,
+            $case['proofs']['jkt'] ?? null,
+        );
+        $helpers = [
+            new \Axiam\Sdk\Auth\TokenValidation($valid, 's', self::ID, self::ID, 0, $cnf, 'Bearer'),
+            new \Axiam\Sdk\Auth\TokenIntrospection(
+                $valid, 's', self::ID, self::ID, 'i', 0, 0, 'j', '', 'c', 'Bearer', $cnf, [], '',
+            ),
+        ];
+
+        foreach ($helpers as $helper) {
+            $refused = false;
+            try {
+                $helper->verifyPossession($proofs);
+            } catch (AuthError) {
+                $refused = true;
+            }
+            self::assertSame($case['expect'] === 'refuse', $refused, $helper::class);
+        }
+    }
 }

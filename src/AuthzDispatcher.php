@@ -208,6 +208,9 @@ final class AuthzDispatcher
             foreach ($response->getResults() as $result) {
                 $results[] = $result->getAllowed();
             }
+            if (count($results) !== count($checks)) {
+                throw NetworkError::fromMessage('authz batchCheck: one result per check expected');
+            }
 
             return $results;
         }

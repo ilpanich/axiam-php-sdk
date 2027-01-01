@@ -343,6 +343,11 @@ final class AuthzRestClient
             throw \Axiam\Sdk\Core\NetworkError::fromResponse($response, 'authz batchCheck: malformed response body');
         }
 
+        if (count($decoded['results']) !== count($checks)) {
+            $end($status, TelemetryEvent::OUTCOME_FAILURE);
+            throw \Axiam\Sdk\Core\NetworkError::fromResponse($response, 'authz batchCheck: one result per check expected');
+        }
+
         $end($status, TelemetryEvent::OUTCOME_SUCCESS);
 
         return array_values(array_map(

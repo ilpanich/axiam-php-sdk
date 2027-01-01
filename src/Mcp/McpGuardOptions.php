@@ -83,11 +83,20 @@ final class McpGuardOptions
         $noCredential = Mcp::bearerChallenge($resourceMetadataUrl);
         $invalidToken = Mcp::bearerChallenge($resourceMetadataUrl, error: BearerChallengeError::INVALID_TOKEN);
 
+        // The guards admit the document's path without a credential, so it must be the
+        // RFC 9728 document's and nothing else.
+        $metadataPath = Mcp::pathOf($resourceMetadataUrl);
+        $prefix = Mcp::PROTECTED_RESOURCE_METADATA_PREFIX;
+        if ($metadataPath !== $prefix && !str_starts_with($metadataPath, $prefix . '/')) {
+            $message = 'resourceMetadataUrl must point under ' . $prefix . ' (CONTRACT.md §28.3)';
+            throw new ValidationError($message, [new FieldError('resourceMetadataUrl', $message)]);
+        }
+
         return new self(
             resourceMetadataUrl: $resourceMetadataUrl,
             noCredentialChallenge: $noCredential,
             invalidTokenChallenge: $invalidToken,
-            metadataPath: Mcp::pathOf($resourceMetadataUrl),
+            metadataPath: $metadataPath,
         );
     }
 

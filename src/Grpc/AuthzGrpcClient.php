@@ -73,7 +73,7 @@ final class AuthzGrpcClient extends \Grpc\BaseStub
      *        key, wrapped in {@see \Axiam\Sdk\Core\Sensitive} so it never leaks; revealed only
      *        to build the channel credentials, never retained in plaintext.
      * @param array<string, mixed> $options Additional `\Grpc\BaseStub` constructor
-     *        options (e.g. a caller-supplied per-call deadline); `credentials` is always
+     *        options; `credentials` is always
      *        set by this constructor and cannot be overridden via `$options`.
      */
     public function __construct(
