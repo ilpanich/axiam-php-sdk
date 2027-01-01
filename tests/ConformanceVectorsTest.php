@@ -5,8 +5,14 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Tests;
 
 use Axiam\Sdk\AxiamClient;
+use Axiam\Sdk\Core\Sensitive;
 use Axiam\Sdk\Management\Manifest\ChangeAction;
 use Axiam\Sdk\Management\Manifest\ManagementManifest;
+use Axiam\Sdk\Reactor\ReactorAnswer;
+use Axiam\Sdk\Reactor\ReactorConfig;
+use Axiam\Sdk\Reactor\ReactorServer;
+use Axiam\Sdk\Tests\Fixtures\FakeReactorDelivery;
+use Axiam\Sdk\Tests\Fixtures\FakeReactorTransport;
 use Axiam\Sdk\Tests\Fixtures\RoutedHandler;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
@@ -156,6 +162,47 @@ final class ConformanceVectorsTest extends TestCase
         self::assertSame($last === 204 || $last === 404, $report->isComplete(), 'outcome');
         if ($case['role_holds'] === 'neither') {
             self::assertStringContainsString('holds neither', (string) $report->failure?->getMessage());
+        }
+    }
+
+    // -- reactor_events (CONTRACT.md §22.2, §22.3) --------------------------
+
+    /** One reactor, and so one nonce store, is given every case in order. */
+    public function testReactorEvents(): void
+    {
+        $group = self::group('reactor_events');
+        $handled = 0;
+        $transport = new FakeReactorTransport();
+        $server = new ReactorServer(
+            new ReactorConfig(
+                tenantId: (string) $group['tenant_id'],
+                signingKey: new Sensitive((string) hex2bin((string) $group['subkey_hex'])),
+                reactorId: self::ID,
+            ),
+            $transport,
+            static function () use (&$handled): ReactorAnswer {
+                ++$handled;
+
+                return ReactorAnswer::allow();
+            },
+            clock: static fn (): int => (int) $group['now'],
+        );
+
+        foreach ($group['cases'] as $case) {
+            $body = '';
+            foreach ($case['body_parts'] as $part) {
+                $body .= str_repeat((string) base64_decode((string) $part['b64'], true), (int) $part['repeat']);
+            }
+            $delivery = new FakeReactorDelivery($body);
+            $before = [$handled, count($transport->published)];
+            $server->dispatchDelivery($delivery);
+            $after = [$handled, count($transport->published)];
+
+            $want = match ($case['expect']) {
+                'handle' => [[$before[0] + 1, $before[1] + 1], 1, 0],
+                'refuse' => [$before, 0, 1],
+            };
+            self::assertSame($want, [$after, $delivery->acks, $delivery->nacks], (string) $case['name']);
         }
     }
 }

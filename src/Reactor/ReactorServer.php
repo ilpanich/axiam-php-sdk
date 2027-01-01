@@ -220,17 +220,18 @@ final class ReactorServer
                 $this->replayGuard,
                 $now,
             );
-        } catch (ReactorRejection $rejection) {
-            // §8.3/§22.12: the fact and category of the refusal, never the
-            // signature, the key or the body.
+        } catch (\Throwable $failure) {
+            // Every delivery is settled, whatever it holds (§22.3, contract 1.77). §8.3/§22.12:
+            // the fact and category of the refusal, never the signature, the key or the body.
+            $reason = $failure instanceof ReactorRejection ? $failure->reason() : ReactorRejection::MALFORMED;
             $this->logger->warning(
-                'axiam_sdk_security: reactor event refused (' . $rejection->reason() . '); nacking without requeue',
+                'axiam_sdk_security: reactor event refused (' . $reason . '); nacking without requeue',
             );
             $this->telemetry->emit(new ReactorTelemetryEvent(
                 phase: ReactorTelemetryEvent::PHASE_REJECTED,
                 event: '',
                 correlationId: $delivery->correlationId(),
-                reason: $rejection->reason(),
+                reason: $reason,
             ));
             $delivery->nack();
 

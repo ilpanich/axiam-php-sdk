@@ -1689,8 +1689,15 @@ exactly the callable `ReactorServer` already takes. It opens nothing, verifies n
 signs nothing, does not filter a patch, and a handler's own throwable reaches the runtime
 unchanged so nothing is published.
 
-`reactorServe()` verifies every delivery **before** the handler sees it — key version, MAC,
-freshness, nonce, in that order — then signs the reply with the same tenant subkey. §8's
+**`grant.pre_assign` names what it asks about** (contract 1.77): the payload carries
+`grantee_kind`. A reactor MUST read it and MUST answer `deny` for a value it does not know;
+AXIAM 1.10.0 adds `role`, `group_members`, `role_scope`, `deny_removal`, `permission_action`,
+`resource_parent` and `scope_name` to `user`, `service_account` and `group`. The sample in
+`examples/reactor/reactor.php` does so.
+
+`reactorServe()` verifies every delivery **before** the handler sees it — size (at most 1 MiB),
+nesting depth (at most 128), the MAC over the **received bytes**, one decoding, key version,
+tenant, freshness, nonce — and settles every delivery it refuses without requeue — then signs the reply with the same tenant subkey. §8's
 HMAC runs in **both directions** here: a reply is an instruction to change a token or refuse
 a login, so an unsigned or stale one is not a weak reply, it is not a reply at all.
 

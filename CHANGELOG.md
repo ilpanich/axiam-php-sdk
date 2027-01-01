@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   permission with another effect. `plan()` now reports it and `apply()` replaces the grant: revoke,
   then grant with the held scopes (CONTRACT §27.6.1 item 5). A grant effect other than `'allow'`,
   `'deny'` or `null` is refused; it was read as allow.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -139,6 +144,11 @@ Contract 1.76, the client side of AXIAM 1.9.0.
   restores it, as `JwksVerifier` does. Before, a large value set elsewhere in the process let an expired
   proof (`exp`) through, and at the default of 0 a proof from a clock slightly ahead was refused although
   it was inside the `iat` window.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -195,6 +205,11 @@ Contract 1.76, the client side of AXIAM 1.9.0.
 - **Upgrade note:** `roles()->assignToUser`, `assignToGroup` and `assignToServiceAccount` with
   `tenantScope: []` now throw `ValidationError` and send nothing. Before, the field was left out,
   which assigns the role for every tenant it reaches. Pass `null` for that.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -715,6 +730,11 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   `alg` says anything else, `""` and `null` included, now verifies no security event token either.
 
 ## [1.7.1] - 2026-12-22
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -732,6 +752,11 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   `resetMfa`. The native link (§38 row 3, a MAY) is not implemented.
 
 - Implement contract 1.74 — provider linking, lock reports, role sources, step-up
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -820,24 +845,44 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   through the loader's default search is no longer loaded; set the variable to its absolute path.
 
 ## [1.6.0] - 2026-12-16
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
 - Maintenance release — no notable changes since v1.5.7.
 
 ## [1.5.7] - 2026-12-15
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
 - re-sync CONTRACT.md, openapi.json and the management registry
 
 ## [1.5.6] - 2026-12-10
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
 - Maintenance release — no notable changes since v1.5.5.
 
 ## [1.5.5] - 2026-12-10
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -858,6 +903,11 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   X25519-only TLS 1.3 server built at test time (`tests/Contract170/`); CI installs Go for it.
 
 - Offer X25519MLKEM768 first (contract 1.70 §6.2)
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -877,6 +927,11 @@ states conformance to contract 1.71 §34.15.
   `KeyAlgorithm::Unknown` with its text kept, and is refused locally if sent back. A §6.1 client identity may be a
   PKCS#8 P-384 or P-521 key; a real-handshake test against `openssl s_server` covers both, and a P-384/P-521 server
   chain trusted through `customCa`, with the test PKI generated at run time (no key is committed). `EcdsaP384` is the value for a `Server` certificate a browser will validate.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -895,6 +950,11 @@ states conformance to contract 1.71 §34.15.
 - Type the cycle walk's state map for PHPStan 2.4
 
 ## [1.4.1] - 2026-12-05
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -964,6 +1024,11 @@ conformance to 1.69.
   both framework bridges with signed tokens, the C7/C6 matrix at the flow and at both controllers, the Laravel
   fail-closed middleware, and the requester (all four §8 vectors, tampered/other-nonce/other-correlation/other-tenant
   discards, unsigned, end to end with a fake channel, the `php-amqplib` adapter).
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -1164,18 +1229,33 @@ notes below before upgrading.** This is a minor release: no class, method or par
    unsigned-response opt-out; against an older server use REST or gRPC authorization.
 
 ## [1.3.1] - 2026-11-11
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
 - Maintenance release — no notable changes since v1.3.0.
 
 ## [1.3.0] - 2026-11-08
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
 - Maintenance release — no notable changes since v1.2.5.
 
 ## [1.2.5] - 2026-11-06
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -1223,6 +1303,11 @@ byte-identical at that commit. No release number is chosen here: it is the maint
   concurrent callers receive that one `OAuthProtocolError`, the spent token never presented again).
 
 - Native sign-in with a provider ID token and idp_hint (contract 1.65 §37)
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -1274,6 +1359,11 @@ byte-identical at that commit. No release number is chosen here: it is the maint
 - Contract 1.65 review findings (C165-04, C165-05, C165-14)
 
 ## [1.1.3] - 2026-10-29
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -1397,6 +1487,11 @@ conformance at contract 1.64.
   `AxiamClient` on a bare mock transport (C164-10, C164-33), so reverting the shipped order or the cookie
   rebuild fails it; a request sent with `cookies => false` is replayed without cookies (C164-23). The `AuthMiddleware` and
   `RefreshMiddleware` comments, which had the stack order backwards, now state it.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -1728,6 +1823,11 @@ Since `v1.0.0-beta17`:
 - Directory namespace semantics and generator infra (CONTRACT §30)
 
 - RFC 7592 client configuration operations (CONTRACT §28.12)
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -1945,6 +2045,11 @@ Since `v1.0.0-beta17`:
   `apply()` fails; `apply()` never calls `rotateSecret()`. Service accounts and their
   bindings are reconciled last (§27.6 rule 5). Previously declined; the decision is
   reversed — see above.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2260,6 +2365,11 @@ Since `v1.0.0-beta17`:
   alongside — mechanical, no §27 behaviour change. **Superseded in part by F-28-01
   below**: re-syncing from a phase branch is what contract 1.49 now forbids, and
   the artefacts are re-synced once, from `main`, after Phase 21 lands.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2392,6 +2502,11 @@ Since `v1.0.0-beta17`:
   no-session-credential guarantee (asserted on the transport, with a session
   deliberately configured first), the wire shape, the three status rows, and
   that `setup_token` is never parsed or rendered.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2432,6 +2547,11 @@ Since `v1.0.0-beta17`:
   attempt. Both halves are asserted through the public surface with a wire
   count, because a retry policy nobody exercises that way is the failure §16.7
   exists for.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2534,6 +2654,11 @@ Since `v1.0.0-beta17`:
 
   The new constructor parameter is optional with a default, so existing
   `new OidcConfiguration(...)` call sites still work.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2593,6 +2718,11 @@ Since `v1.0.0-beta17`:
   §3.1/§3.2 require a client to retain the endpoint's own query component).
 
 ## [1.0.0-beta12] - 2026-09-06
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2614,12 +2744,22 @@ Since `v1.0.0-beta17`:
   `python3 scripts/gen_management.py --check` is green again.
 
 ## [1.0.0-beta10] - 2026-09-03
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
 - Maintenance release — no notable changes since v1.0.0-beta09.
 
 ## [1.0.0-beta09] - 2026-09-02
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2675,6 +2815,11 @@ Since `v1.0.0-beta17`:
   kind-based dispatch fails the recorded-path assertion), note 12 (terminal `401`,
   exactly one request) and rule 12a (a `400` from either start operation is
   `NetworkError` and unretried; a `401` from the same endpoint stays `AuthError`).
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2700,6 +2845,11 @@ Since `v1.0.0-beta17`:
   rule-12a taxonomy mapping.
 
 ## [1.0.0-beta07] - 2026-08-30
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2752,6 +2902,11 @@ Since `v1.0.0-beta17`:
   unchanged.
 
 ## [1.0.0-beta06] - 2026-08-30
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2846,6 +3001,11 @@ SDK's existing `X-Tenant-ID` sends are left as they are, being out of scope for 
 contract re-vendor.
 
 ## [1.0.0-beta04] - 2026-08-28
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -2976,6 +3136,11 @@ contract re-vendor.
   argument. Without these accessors a caller had no way to pass the same one the implicit
   routes use. `resolvedTenantId()` returns the tenant **UUID**, never the `$tenant` slug
   §5's header takes; the two are not interchangeable in a path segment.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3045,6 +3210,11 @@ contract re-vendor.
   the real figure before this change was 94.45%. §27 raises it to 95.93%.
 
 ## [1.0.0-alpha44] - 2026-08-25
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3116,6 +3286,11 @@ contract re-vendor.
   `ext-ffi` and `ext-grpc` extensions alongside it.
 
 - **A "Supported PHP versions" section in the README.**
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3143,6 +3318,11 @@ contract re-vendor.
 ### Added
 
 - Honour login/start `mode` on a failed KE2 (§23.4 rule 7)
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3150,12 +3330,22 @@ contract re-vendor.
 - Re-vendor CONTRACT.md at 1.29 and openapi.json at alpha40
 
 ## [1.0.0-alpha40] - 2026-08-23
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
 - Maintenance release — no notable changes since v1.0.0-alpha39.
 
 ## [1.0.0-alpha39] - 2026-08-23
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3164,6 +3354,11 @@ contract re-vendor.
 - Re-vendor openapi.json at 1.0.0-alpha38
 
 ## [1.0.0-alpha38] - 2026-08-22
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3171,6 +3366,11 @@ contract re-vendor.
 - Add WebAuthn, account lifecycle and PAR (CONTRACT §24–§26)
 
 ## [1.0.0-alpha37] - 2026-08-21
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3214,6 +3414,11 @@ contract re-vendor.
 
 - `ext-ffi` in `suggest`. It binds `libaxiam_opaque_ffi`; a consumer whose tenant
   does not use OPAQUE needs neither.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3374,12 +3579,22 @@ contract re-vendor.
 - Make PHPStan level 6 pass on the FFI binding
 
 ## [1.0.0-alpha31] - 2026-08-20
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
 - Maintenance release — no notable changes since v1.0.0-alpha30.
 
 ## [1.0.0-alpha30] - 2026-08-20
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3392,6 +3607,11 @@ contract re-vendor.
 - SRP-6a login client, conditional on a bignum extension (CONTRACT §23) (#41)
 
 ## [1.0.0-alpha28] - 2026-08-19
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3402,6 +3622,11 @@ contract re-vendor.
 ### Added
 
 - §22.14 declarative reactor handler binding — ReactorHandlers
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3613,6 +3838,11 @@ contract re-vendor.
 - `retryEnabled:` (§16.6), default `true`.
 - `NetworkError::$retryAfterMs`, a parsed duration rather than the raw header text, so the
   sanitization discipline that class enforces is untouched. Both RFC 7231 forms parse.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3775,6 +4005,11 @@ contract re-vendor.
   the secret or the expected signature. Callers MUST pass the raw request body — see the
   README for the re-serialization caveat.
 - `CONTRACT.md` §13 vendored; conformance statement updated to §1–§13.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3850,6 +4085,11 @@ contract re-vendor.
   admitted under the application's identity will now correctly receive `401`.
 
 ## [1.0.0-alpha23] - 2026-08-02
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3860,6 +4100,11 @@ contract re-vendor.
 ### Added
 
 - Add OIDC/SSO relying-party helpers (CONTRACT §12, contract 1.4)
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3913,6 +4158,11 @@ contract re-vendor.
     `oidcClientSecret`, `oidcTenantId`.
 
 ## [1.0.0-alpha18] - 2026-07-24
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3925,6 +4175,11 @@ contract re-vendor.
 ### Added
 
 - Add gRPC-only getUserInfo operation (CONTRACT §1.1, contract 1.3)
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3932,6 +4187,11 @@ contract re-vendor.
 - Vendor CONTRACT 1.3 + userinfo.proto and regenerate gRPC message stubs
 
 ## [1.0.0-alpha15] - 2026-07-21
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3944,6 +4204,11 @@ contract re-vendor.
 - Supply organization context for login/refresh (CONTRACT §5.1) (#8)
 
 ## [1.0.0-alpha11] - 2026-07-18
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
@@ -3980,6 +4245,11 @@ contract re-vendor.
   at construction. The private key is treated as secret material (§7): held behind `Sensitive`,
   materialized only into a `0600` temp file (removed when the client is destroyed), and never
   logged, displayed, or exposed via a getter. Conformance statement updated to note §6.1.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
 
 ### Changed
 
