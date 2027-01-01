@@ -4,14 +4,25 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Tests;
 
+use Axiam\Sdk\Auth\DpopRequest;
+use Axiam\Sdk\Auth\DpopVerifier;
+use Axiam\Sdk\Auth\InMemoryJtiStore;
+use Axiam\Sdk\Auth\JwksVerifier;
 use Axiam\Sdk\Auth\RevocationFeed;
 use Axiam\Sdk\AxiamClient;
+use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\Sensitive;
 use Axiam\Sdk\Management\Manifest\ChangeAction;
 use Axiam\Sdk\Management\Manifest\ManagementManifest;
+use Axiam\Sdk\Oidc\IdTokenValidator;
+use Axiam\Sdk\Oidc\OidcClient;
+use Axiam\Sdk\Oidc\OidcConfiguration;
 use Axiam\Sdk\Reactor\ReactorAnswer;
 use Axiam\Sdk\Reactor\ReactorConfig;
 use Axiam\Sdk\Reactor\ReactorServer;
+use Axiam\Sdk\Session;
+use Axiam\Sdk\Ssf\SetVerificationError;
+use Axiam\Sdk\Ssf\SsfReceiver;
 use Axiam\Sdk\Tests\Fixtures\FakeReactorDelivery;
 use Axiam\Sdk\Tests\Fixtures\FakeReactorTransport;
 use Axiam\Sdk\Tests\Fixtures\RoutedHandler;
@@ -248,5 +259,142 @@ final class ConformanceVectorsTest extends TestCase
         foreach (array_diff($case['admitted'], $revoked) as $sid) {
             self::assertFalse($feed->isRevoked($sid), 'admitted ' . $sid);
         }
+    }
+
+    // -- jws (CONTRACT.md §12.4, §10.1, §12.7.3, §32.7) ----------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function jwsCases(): iterable
+    {
+        foreach (self::group('jws')['cases'] as $case) {
+            yield $case['name'] => [$case];
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider jwsCases
+     */
+    public function testJws(array $case): void
+    {
+        $group = self::group('jws');
+        $issuer = (string) $group['issuer'];
+        $now = (int) $group['now'];
+        $audience = (string) $group['audience'][$case['kind']];
+        $jwks = RoutedHandler::json(200, $case['jwks']);
+        $routes = (new RoutedHandler())
+            ->on('GET', '/.well-known/openid-configuration', RoutedHandler::json(200, ['jwks_uri' => $issuer . '/oauth2/jwks']))
+            ->on('GET', '/oauth2/jwks', $jwks);
+        $http = new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create($routes)]);
+        $verifier = new JwksVerifier(
+            $http,
+            $issuer,
+            expectedIssuer: $issuer,
+            expectedAudience: $audience,
+            wallClock: static fn (): int => $now,
+        );
+        $token = (string) $case['token'];
+
+        try {
+            $accepted = match ($case['kind']) {
+                'access_token' => $verifier->verify($token, (string) $group['tenant_id']) !== null,
+                'id_token' => IdTokenValidator::checkClaims(
+                    $verifier->verifyIdTokenSignature($token),
+                    $issuer,
+                    $audience,
+                    (string) $group['nonce'],
+                    nowSec: $now,
+                ) !== [],
+                'logout_token' => (new OidcClient(
+                    $http,
+                    $issuer,
+                    new Session($issuer, 'acme', $http),
+                    $verifier,
+                    clientId: $audience,
+                    clock: static fn (): int => $now,
+                ))->verifyLogoutToken($token, self::configuration($issuer))->jti !== '',
+                'set' => (new SsfReceiver(
+                    $http,
+                    $issuer,
+                    $issuer,
+                    $audience,
+                    jwksUri: $issuer . '/oauth2/jwks',
+                    clock: static fn (): int => $now,
+                ))->verifySet($token)->jti !== '',
+            };
+        } catch (AuthError | SetVerificationError) {
+            $accepted = false;
+        }
+
+        self::assertSame(
+            match ($case['expect']) {
+                'accept' => true,
+                'refuse' => false,
+            },
+            $accepted,
+        );
+        if (str_contains((string) ($case['why'] ?? ''), 'no JWKS fetch')) {
+            self::assertSame([], $routes->requests);
+        }
+    }
+
+    private static function configuration(string $issuer): OidcConfiguration
+    {
+        return new OidcConfiguration(
+            issuer: $issuer,
+            authorization_endpoint: $issuer . '/oauth2/authorize',
+            token_endpoint: $issuer . '/oauth2/token',
+            userinfo_endpoint: $issuer . '/oauth2/userinfo',
+            jwks_uri: $issuer . '/oauth2/jwks',
+            revocation_endpoint: $issuer . '/oauth2/revoke',
+            introspection_endpoint: $issuer . '/oauth2/introspect',
+            response_types_supported: ['code'],
+            subject_types_supported: ['public'],
+            id_token_signing_alg_values_supported: ['EdDSA'],
+            scopes_supported: ['openid'],
+            token_endpoint_auth_methods_supported: ['client_secret_post'],
+            claims_supported: ['sub'],
+            grant_types_supported: [],
+        );
+    }
+
+    // -- dpop_algorithms (CONTRACT.md §21.7.2) -------------------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function dpopCases(): iterable
+    {
+        foreach (self::group('dpop_algorithms')['cases'] as $case) {
+            yield $case['name'] => [$case];
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider dpopCases
+     */
+    public function testDpopAlgorithms(array $case): void
+    {
+        $group = self::group('dpop_algorithms');
+        try {
+            $jkt = DpopVerifier::verifyProof(
+                (string) $case['proof'],
+                new DpopRequest(
+                    (string) $group['method'],
+                    (string) $group['url'],
+                    (string) $group['access_token'],
+                    nowUnix: (int) $group['now'],
+                ),
+                new InMemoryJtiStore(),
+            );
+        } catch (AuthError) {
+            $jkt = null;
+        }
+
+        match ($case['expect']) {
+            'accept' => self::assertSame($case['jkt'], $jkt),
+            'refuse' => self::assertNull($jkt),
+        };
     }
 }

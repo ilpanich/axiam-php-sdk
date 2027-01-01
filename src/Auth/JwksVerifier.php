@@ -20,7 +20,7 @@ use Psr\Log\NullLogger;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * Local EdDSA/Ed25519 JWKS verification (CONTRACT.md D-08).
+ * Local JWKS verification of `EdDSA` (Ed25519) and `ES384` (P-384) tokens (CONTRACT.md D-08).
  *
  * Keys are sourced via OIDC discovery (`GET /.well-known/openid-configuration` ->
  * `jwks_uri`, falling back to `{baseUrl}/oauth2/jwks` if discovery is unavailable or
@@ -31,7 +31,8 @@ use Psr\Http\Message\ResponseInterface;
  * local-verification set", every rule of which fails closed:
  *
  *  1. **signature** — Pitfall 5 / T-alg-confusion: the header `alg` is pinned to
- *     `EdDSA` BEFORE any key lookup is attempted, so `alg: none` and HS-family
+ *     `EdDSA` or `ES384` BEFORE any key lookup is attempted (and must then fit the key's
+ *     type), so `alg: none` and HS-family
  *     confusion are rejected without ever consulting a key. A token never gets to
  *     choose its own verification algorithm.
  *  2. **`exp` — REQUIRED.** A token with no `exp`, or an `exp` that is not a JSON
@@ -252,6 +253,15 @@ final class JwksVerifier
         private readonly bool $acceptPermissionTokens = false,
         /** Debug line for a refused token, warning for a failed key fetch. Never a token. */
         private readonly LoggerInterface $logger = new NullLogger(),
+        /**
+         * The time the `exp` and `nbf` of an access token are judged against; `time()` when
+         * omitted. Exists for the fixed-instant conformance vectors.
+         *
+         * @internal
+         *
+         * @var (\Closure(): int)|null
+         */
+        private readonly ?\Closure $wallClock = null,
     ) {
         $this->audiences = self::normalizeAudiences($expectedAudience);
         $this->clock = $clock ?? static fn (): int => time();
@@ -426,7 +436,7 @@ final class JwksVerifier
         }
 
         $header = $this->decodeHeader($parts[0]);
-        if ($header === null || ($header['alg'] ?? null) !== 'EdDSA') {
+        if ($header === null || !in_array($header['alg'] ?? null, VerificationJwk::ALGORITHMS, true)) {
             // Alg-pin BEFORE key lookup (Pitfall 5) — never trust the token to select
             // its own verifier, and never attempt a key lookup for a rejected alg.
             return null;
@@ -459,13 +469,16 @@ final class JwksVerifier
         // Left alone, any code in the process could set it to an unbounded value and
         // silently widen this SDK's exp/nbf window — exactly what §10.1 rule 7 forbids.
         $originalLeeway = JWT::$leeway;
+        $originalTimestamp = JWT::$timestamp;
         JWT::$leeway = self::CLOCK_SKEW_LEEWAY_SECONDS;
+        JWT::$timestamp = $this->wallClock !== null ? ($this->wallClock)() : null;
         try {
             $decoded = JWT::decode($jwt, $keys);
         } catch (\Throwable) {
             return null;
         } finally {
             JWT::$leeway = $originalLeeway;
+            JWT::$timestamp = $originalTimestamp;
         }
         $claims = (array) $decoded;
 
@@ -556,7 +569,7 @@ final class JwksVerifier
             return false;
         }
 
-        $now = time();
+        $now = $this->wallClock !== null ? ($this->wallClock)() : time();
 
         // Rule 2 — exp: REQUIRED. Absent, or present but not a JSON number, is a
         // rejection. An absent exp is a permanent credential, not an absent constraint.
@@ -832,9 +845,9 @@ final class JwksVerifier
         // §12.4 rule 1: the alg check is read from the header and enforced BEFORE any
         // key lookup — `none` is rejected by this SAME equality test as every other
         // non-EdDSA value, with no special case and no separate code path.
-        if ($alg !== 'EdDSA') {
+        if (!in_array($alg, VerificationJwk::ALGORITHMS, true)) {
             throw new AuthError(
-                sprintf('expected alg "EdDSA", got %s', is_string($alg) ? sprintf('"%s"', $alg) : 'no alg header'),
+                sprintf('expected alg "EdDSA" or "ES384", got %s', is_string($alg) ? sprintf('"%s"', $alg) : 'no alg header'),
                 reason: 'invalid_alg',
             );
         }
@@ -1180,12 +1193,13 @@ final class JwksVerifier
             }
             $holdsAKey = true;
             // §10.1 rule 12: a key is chosen by `kid`; one without it can never be selected.
-            if (!is_string($entry['kid'] ?? null) || $entry['kid'] === '' || !Ed25519Jwk::isUsable($entry)) {
+            $algorithm = VerificationJwk::algorithmOf($entry);
+            if (!is_string($entry['kid'] ?? null) || $entry['kid'] === '' || $algorithm === null) {
                 continue;
             }
             try {
                 // `+=`: the FIRST entry for a duplicate `kid` wins.
-                $key = JWK::parseKey($entry, Ed25519Jwk::ALGORITHM);
+                $key = JWK::parseKey($entry, $algorithm);
                 if ($key !== null) {
                     $keys += [$entry['kid'] => $key];
                 }

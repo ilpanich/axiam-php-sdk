@@ -83,7 +83,7 @@ use Psr\Log\NullLogger;
  * Composition, not reimplementation: this class wires together the already-built wave-2/3
  * pieces — {@see Session} (CookieJar + CSRF + single-flight refresh promise, D-06),
  * {@see AuthMiddleware}/{@see RefreshMiddleware} (the `HandlerStack` auth/refresh mechanism),
- * {@see JwksVerifier} (local EdDSA/JWKS verification), and {@see AuthzDispatcher}
+ * {@see JwksVerifier} (local JWKS verification), and {@see AuthzDispatcher}
  * (REST-default, gRPC-when-available authz, D-03) — it does not reimplement any of their
  * internal mechanisms.
  *

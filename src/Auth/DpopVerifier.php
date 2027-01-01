@@ -50,7 +50,7 @@ use Firebase\JWT\JWT;
  *
  * `firebase/php-jwt` implements RSASSA-PSS through `phpseclib/phpseclib`, because
  * PHP's own `openssl_verify()` has no PSS padding. phpseclib is already in this
- * SDK's dependency graph, so all three permitted algorithms work out of the box; on
+ * SDK's dependency graph, so all four permitted algorithms work out of the box; on
  * an installation where it is somehow absent, a PS256 proof fails closed (rejected)
  * rather than being waved through.
  */
@@ -64,6 +64,12 @@ final class DpopVerifier
      * frames deep is a number nobody ever revisits.
      */
     public const IAT_LEEWAY_SECONDS = 60;
+
+    /** The longest `jti` accepted, in bytes (contract 1.77). */
+    private const MAX_JTI_BYTES = 256;
+
+    /** How much longer than the freshness window a used `jti` is kept. */
+    private const REPLAY_MARGIN_SECONDS = 5;
 
     /**
      * RFC 9449 §4.3 — private key material that must never appear in a proof's
@@ -241,8 +247,12 @@ final class DpopVerifier
         if (!is_string($jti) || $jti === '') {
             throw new AuthError('DPoP proof is missing a non-empty jti');
         }
-        // One second past the window, which includes its far end.
-        if (!$store->claim($jti, (int) ceil($iat) + $request->leewaySeconds + 1)) {
+        if (strlen($jti) > self::MAX_JTI_BYTES) {
+            throw new AuthError('DPoP proof jti is longer than ' . self::MAX_JTI_BYTES . ' bytes');
+        }
+        // The record outlives the window, which includes its far end, whatever the store's
+        // own clock says.
+        if (!$store->claim($jti, (int) ceil($iat) + $request->leewaySeconds + self::REPLAY_MARGIN_SECONDS)) {
             throw new AuthError('DPoP proof jti has already been used (replay)');
         }
 
@@ -345,7 +355,7 @@ final class DpopVerifier
      *
      * @param array<string,mixed> $jwk The embedded public key.
      *
-     * @throws AuthError If the key type is outside the three permitted algorithms.
+     * @throws AuthError If the key type is outside the four permitted algorithms.
      *
      * @return string The JWS algorithm name.
      */
@@ -360,13 +370,16 @@ final class DpopVerifier
         if ($kty === 'EC' && $crv === 'P-256') {
             return 'ES256';
         }
+        if ($kty === 'EC' && $crv === 'P-384') {
+            return 'ES384';
+        }
         if ($kty === 'OKP' && $crv === 'Ed25519') {
             return 'EdDSA';
         }
 
         throw new AuthError(
             'DPoP proof key type is not permitted by CONTRACT.md §21.7.2 '
-            . '(permitted: ES256, EdDSA, PS256)'
+            . '(permitted: ES256, ES384, EdDSA, PS256)'
         );
     }
 

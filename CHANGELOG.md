@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   set ages out after the document's `ttl`, no second fetch starts while one runs, and three
   failures in a row are reported once to an optional logger (new fourth constructor argument)
   (CONTRACT §10.4 rule 2).
+- Local verification of access, ID, logout and security event tokens accepts `ES384` (P-384)
+  beside `EdDSA`, each only with its own key type (CONTRACT §10.1, §12.4, §32.7). The DPoP
+  verifier accepts `ES384` proofs, refuses a `jti` longer than 256 bytes and keeps a used `jti`
+  for 5 s past the freshness window (§21.7.2).
 
 ### Changed
 

@@ -147,6 +147,8 @@ final class OidcClient
         private readonly bool $retryEnabled = true,
         /** §19, notified before a retry wait; inert when omitted. */
         private readonly ?TelemetryDispatcher $telemetry = null,
+        /** The current time in seconds, for the logout token's time claims; `time()` when omitted. */
+        private readonly ?\Closure $clock = null,
     ) {
         $this->discoveryTtlSeconds = max($discoveryTtlSeconds, self::MIN_DISCOVERY_TTL_SECONDS);
         $this->clockSkewSec = IdTokenValidator::resolveClockSkewSec($clockSkewSec);
@@ -1509,7 +1511,7 @@ final class OidcClient
      * Every check exists because skipping it has a name:
      *
      * 1. **Signature**, through the same §12.4 JWKS verifier the ID-token path uses — no
-     *    second key-fetching path — which already pins EdDSA and requires a `kid`.
+     *    second key-fetching path — which already pins the algorithm and requires a `kid`.
      * 2. **`iss`/`aud`**: a token minted for another RP is not accepted here.
      * 3. **`events` carries the back-channel-logout key.** This is what distinguishes a
      *    logout token from an ID token; skipping it means accepting a replayed ID token
@@ -1532,7 +1534,7 @@ final class OidcClient
         $clientId = $this->requireClientId('verifyLogoutToken');
         $configuration ??= $this->oidcDiscover();
 
-        // Same JWKS path — and therefore the same EdDSA pinning and kid discipline — as
+        // Same JWKS path — and therefore the same algorithm pinning and kid discipline — as
         // §12.4. No second key-fetching route. The error it raises never embeds the
         // token: an unverifiable logout token is exactly the case a naive implementation
         // logs verbatim.
@@ -1571,7 +1573,7 @@ final class OidcClient
             throw new AuthError('logout token names neither sid nor sub, so it identifies no session');
         }
 
-        $now = time();
+        $now = $this->clock !== null ? ($this->clock)() : time();
         // Non-nullable and already clamped by resolveClockSkewSec() in the constructor,
         // so there is nothing to coalesce — the same allowance §12.4 rule 5 applies.
         $skew = $this->clockSkewSec;

@@ -777,7 +777,7 @@ unparseable, or of the wrong JSON type is a rejection, never a skipped check.
 
 | # | Claim | What the verifier does |
 |---|---|---|
-| 1 | signature | Verified against the org-wide JWKS with `alg` pinned to `EdDSA` **before** any `kid` lookup, so `alg: none` and HS-family confusion are rejected without ever consulting a key. Only an `OKP` / `Ed25519` key whose `alg` is absent or `EdDSA` is used. |
+| 1 | signature | Verified against the org-wide JWKS with `alg` pinned to `EdDSA` or `ES384` **before** any `kid` lookup, so `alg: none` and HS-family confusion are rejected without ever consulting a key. Each algorithm is bound to its key type: `EdDSA` to an `OKP` / `Ed25519` key, `ES384` to an `EC` / `P-384` key, whose `alg` is absent or the same. Other entries of the set are skipped. |
 | 2 | `exp` | **Required.** No `exp`, or an `exp` that is not a JSON number, is rejected, and `exp`, `nbf` or `iat` outside `0` to the year 9999 is refused on every signed token. An absent `exp` is a permanent credential, not an absent constraint. |
 | 3 | `nbf` | Honoured when present; an `nbf` in the future is rejected. An absent `nbf` is valid. |
 | 4 | `tenant_id` | **Required and asserted** against the **configured** tenant. An absent claim — or an empty configured tenant — is rejected. |
@@ -1480,7 +1480,7 @@ the person "Do you want to sign out?". They may stay signed in, so your
 `post_logout_redirect_uri` is not certain to be called.
 
 The verifier is where the security weight sits — the input arrives unsolicited and instructs
-you to terminate a session. It checks the signature (same JWKS path and same EdDSA/`kid`
+you to terminate a session. It checks the signature (same JWKS path and same algorithm and `kid`
 discipline as §12.4), `iss`, `aud`, that `events` carries the back-channel-logout key (**the
 only thing separating a logout token from an ID token**), that `nonce` is *absent* (its
 presence is how an ID token gets replayed as one), that something is named, and freshness.
@@ -2923,7 +2923,7 @@ forgets on restart and is not shared between processes**, so a SET can be accept
 production (PHP-FPM always) pass your own persistent, shared `ReplayStore`.
 
 The verification order and the reason codes (`SetFailureReason`) are the contract's; `alg`
-is pinned to `EdDSA` before any key is looked up, and keys come only from the configured JWKS
+is pinned to `EdDSA` or `ES384`, each bound to its key type, before any key is looked up, and keys come only from the configured JWKS
 (never a `jwk`/`x5c` header). An unknown `kid` costs **one** forced JWKS refetch, at most once
 a minute. A JWKS fetch failure is a `NetworkError`, not a verdict on the SET, and it counts toward
 the same once-a-minute limit: for a minute after a failed fetch no SET triggers another, each
