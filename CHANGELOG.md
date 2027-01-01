@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -149,6 +153,10 @@ Contract 1.76, the client side of AXIAM 1.9.0.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -210,6 +218,10 @@ Contract 1.76, the client side of AXIAM 1.9.0.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -735,6 +747,10 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -757,6 +773,10 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -850,6 +870,10 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -861,6 +885,10 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -872,6 +900,10 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -883,6 +915,10 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -908,6 +944,10 @@ long-running server. A plain synchronous script sees only the `logout()` and tim
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -932,6 +972,10 @@ states conformance to contract 1.71 §34.15.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -955,6 +999,10 @@ states conformance to contract 1.71 §34.15.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -1029,6 +1077,10 @@ conformance to 1.69.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -1234,6 +1286,10 @@ notes below before upgrading.** This is a minor release: no class, method or par
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -1245,6 +1301,10 @@ notes below before upgrading.** This is a minor release: no class, method or par
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -1256,6 +1316,10 @@ notes below before upgrading.** This is a minor release: no class, method or par
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -1308,6 +1372,10 @@ byte-identical at that commit. No release number is chosen here: it is the maint
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -1364,6 +1432,10 @@ byte-identical at that commit. No release number is chosen here: it is the maint
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -1492,6 +1564,10 @@ conformance at contract 1.64.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -1828,6 +1904,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2050,6 +2130,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2370,6 +2454,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2507,6 +2595,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2552,6 +2644,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2659,6 +2755,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2723,6 +2823,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2749,6 +2853,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2760,6 +2868,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2820,6 +2932,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2850,6 +2966,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -2907,6 +3027,10 @@ Since `v1.0.0-beta17`:
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3006,6 +3130,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3141,6 +3269,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3215,6 +3347,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3291,6 +3427,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3323,6 +3463,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3335,6 +3479,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3346,6 +3494,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3359,6 +3511,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3371,6 +3527,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3419,6 +3579,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3584,6 +3748,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3595,6 +3763,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3612,6 +3784,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3627,6 +3803,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -3843,6 +4023,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -4010,6 +4194,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -4090,6 +4278,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -4105,6 +4297,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -4163,6 +4359,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -4180,6 +4380,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -4192,6 +4396,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -4209,6 +4417,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 
@@ -4250,6 +4462,10 @@ contract re-vendor.
   longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
   and settles a delivery whose processing throws instead of letting the exception leave the loop
   (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
 
 ### Changed
 

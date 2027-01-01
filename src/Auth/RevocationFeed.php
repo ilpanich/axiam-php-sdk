@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Auth;
 
 use GuzzleHttp\ClientInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * The optional session-revocation feed poller (CONTRACT.md §10.4, contract 1.44 — AXIAM
@@ -26,8 +28,11 @@ use GuzzleHttp\ClientInterface;
  * It is NOT a control, and every rule below follows from that:
  *
  * - DEFAULT OFF. Nothing polls unless a caller constructs one and passes it.
- * - NEVER ON THE REQUEST PATH. {@see isRevoked()} answers from the cached set and, at most,
- *   refreshes a set the NEXT caller sees.
+ * - ONE FETCH AT A TIME. PHP has no background of its own: the check that finds the set due
+ *   runs the fetch, to its end and within {@see self::FETCH_TIMEOUT_SECONDS}. The attempt is
+ *   stamped first, so a check that arrives meanwhile (a Fiber, say) is answered from the
+ *   held set and starts none.
+ * - THE HELD SET AGES OUT after the document's `ttl`, counted from the last good fetch.
  * - NEVER FAIL CLOSED. An unreachable feed, a non-200, a body that does not parse, an `alg`
  *   this build does not know — every one of them behaves exactly as no feed at all. Not as
  *   an empty list: an empty list asserts that nothing has been revoked, which is a guard
@@ -85,6 +90,15 @@ final class RevocationFeed
      */
     private const MAX_BODY_BYTES = 8 << 20;
 
+    /** The fetch's own timeout, over connect, headers and body (§10.4 rule 2). */
+    private const FETCH_TIMEOUT_SECONDS = 5.0;
+
+    /** Used when a good document states no usable `ttl`: one access-token lifetime. */
+    private const DEFAULT_TTL_SECONDS = 900;
+
+    /** This many failed fetches in a row are reported, once. */
+    private const REPORTED_FAILURES = 3;
+
     private readonly string $feedUrl;
 
     private readonly int $pollIntervalSeconds;
@@ -98,6 +112,12 @@ final class RevocationFeed
     private ?array $entries = null;
 
     private ?float $lastAttempt = null;
+
+    private float $expiresAt = 0.0;
+
+    private bool $fetching = false;
+
+    private int $failures = 0;
 
     /**
      * A testing seam only; null means the real clock. Not reachable from configuration.
@@ -117,11 +137,14 @@ final class RevocationFeed
      * @param int|null        $pollIntervalSeconds how long a fetched set is served before a
      *                                 refetch is attempted; clamped UP to
      *                                 MIN_POLL_INTERVAL_SECONDS rather than refused
+     * @param LoggerInterface|null $logger told once when three fetches in a row have failed,
+     *                                 and once when the next one succeeds; never a token
      */
     public function __construct(
         private readonly ClientInterface $http,
         string $baseUrl,
         ?int $pollIntervalSeconds = null,
+        private readonly ?LoggerInterface $logger = null,
     ) {
         $this->feedUrl = rtrim($baseUrl, '/') . self::FEED_PATH;
         $interval = $pollIntervalSeconds ?? self::DEFAULT_POLL_INTERVAL_SECONDS;
@@ -183,7 +206,7 @@ final class RevocationFeed
 
         $this->refreshIfStale();
 
-        if ($this->entries === null) {
+        if ($this->entries === null || $this->now() >= $this->expiresAt) {
             return false;
         }
 
@@ -192,17 +215,40 @@ final class RevocationFeed
 
     /**
      * Fetches now, whatever the interval says. For tests, and for a caller that wants the
-     * first poll to have happened before it starts serving.
+     * first poll to have happened before it starts serving. Does nothing while a fetch is
+     * already running.
      */
     public function refresh(): void
     {
-        $fetched = $this->fetch();
-        $this->lastAttempt = $this->now();
-        if ($fetched !== null) {
-            $this->entries = $fetched;
+        if ($this->fetching) {
+            return;
         }
-        // On failure the previous set is deliberately left in place: a blip must not
-        // un-revoke a session the guard already knows about.
+        $this->fetching = true;
+        $this->lastAttempt = $this->now();
+
+        try {
+            $fetched = $this->fetch();
+        } finally {
+            $this->fetching = false;
+        }
+
+        // On failure the previous set is deliberately left in place, until its `ttl`: a blip
+        // must not un-revoke a session the guard already knows about.
+        if (is_string($fetched)) {
+            if (++$this->failures === self::REPORTED_FAILURES) {
+                ($this->logger ?? new NullLogger())->warning(
+                    'axiam_sdk: the revocation feed failed three times in a row: ' . $fetched,
+                );
+            }
+
+            return;
+        }
+        if ($this->failures >= self::REPORTED_FAILURES) {
+            ($this->logger ?? new NullLogger())->info('axiam_sdk: the revocation feed answers again');
+        }
+        $this->failures = 0;
+        [$this->entries, $ttl] = $fetched;
+        $this->expiresAt = $this->now() + $ttl;
     }
 
     private function now(): float
@@ -228,64 +274,70 @@ final class RevocationFeed
     }
 
     /**
-     * Performs one fetch. Null for every kind of failure, which the caller treats
-     * identically — see the class docblock on why "unusable" must not collapse into
-     * "empty".
+     * Performs one fetch. A string for every kind of failure, naming it without any value of
+     * the answer; the caller treats all of them alike — see the class docblock on why
+     * "unusable" must not collapse into "empty".
      *
-     * @return array<string,true>|null
+     * @return array{array<string,true>,int}|string the entries and their `ttl`, or why not
      */
-    private function fetch(): ?array
+    private function fetch(): array|string
     {
         try {
-            $response = $this->http->request('GET', $this->feedUrl);
-        } catch (\Throwable) {
-            return null;
+            $response = $this->http->request('GET', $this->feedUrl, [
+                'timeout' => self::FETCH_TIMEOUT_SECONDS,
+                'connect_timeout' => self::FETCH_TIMEOUT_SECONDS,
+                'allow_redirects' => false,
+            ]);
+        } catch (\Throwable $e) {
+            return 'no answer (' . $e::class . ')';
         }
 
         if ($response->getStatusCode() !== 200) {
-            return null;
+            return 'status ' . $response->getStatusCode();
         }
 
         $body = (string) $response->getBody();
         if (strlen($body) > self::MAX_BODY_BYTES) {
-            return null;
+            return 'the document is too large';
         }
 
         try {
             $document = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            return null;
+            return 'the body is not JSON';
         }
 
         if (!is_array($document)) {
-            return null;
+            return 'the body is not a feed document';
         }
 
         $alg = $document['alg'] ?? null;
         if (!is_string($alg) || $alg !== self::SUPPORTED_ALG) {
-            return null;
+            return 'the alg is not SHA-256';
         }
 
         $revoked = $document['revoked'] ?? null;
         if (!is_array($revoked)) {
-            return null;
+            return 'no revoked list';
         }
 
         if (count($revoked) > self::MAX_ENTRIES) {
             // The WHOLE set, not a truncation — see MAX_ENTRIES.
-            return null;
+            return 'the list is too long';
         }
 
         $entries = [];
         foreach ($revoked as $entry) {
             if (!is_string($entry)) {
-                return null;
+                return 'an entry is not a string';
             }
             if ($entry !== '') {
                 $entries[$entry] = true;
             }
         }
 
-        return $entries;
+        $ttl = $document['ttl'] ?? null;
+
+        return [$entries, is_int($ttl) && $ttl > 0 ? $ttl : self::DEFAULT_TTL_SECONDS];
     }
 }

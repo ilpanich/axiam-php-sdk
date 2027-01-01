@@ -396,4 +396,86 @@ final class RevocationFeedTest extends TestCase
 
         self::assertSame('https://api.test/oauth2/revocations', $feed->feedUrl());
     }
+
+    // -- contract 1.77: one flight, a timeout, ageing, reporting ------------
+
+    public function testTheFetchHasItsOwnTimeout(): void
+    {
+        $seen = [];
+        $stack = HandlerStack::create(new MockHandler([new Response(200, [], $this->feedBody([]))]));
+        $stack->push(Middleware::tap(static function (RequestInterface $r, array $options) use (&$seen): void {
+            $seen = $options;
+        }));
+
+        (new RevocationFeed(new Client(['handler' => $stack]), self::BASE_URL))->refresh();
+
+        self::assertSame(5.0, $seen['timeout']);
+        self::assertSame(5.0, $seen['connect_timeout']);
+    }
+
+    public function testAChecksArrivingDuringAFetchStartsNoSecondOne(): void
+    {
+        $fetches = 0;
+        $feed = null;
+        $stack = HandlerStack::create(function () use (&$fetches, &$feed) {
+            if (++$fetches === 1) {
+                self::assertNotNull($feed);
+                self::assertFalse($feed->isRevoked(self::PINNED_SID));
+                $feed->refresh();
+            }
+
+            return \GuzzleHttp\Promise\Create::promiseFor(new Response(200, [], $this->feedBody([])));
+        });
+        $feed = new RevocationFeed(new Client(['handler' => $stack]), self::BASE_URL);
+
+        $feed->refresh();
+
+        self::assertSame(1, $fetches);
+    }
+
+    public function testTheHeldSetAgesOutAfterItsTtl(): void
+    {
+        $now = 1000.0;
+        $feed = new RevocationFeed($this->http([
+            new Response(200, [], (string) json_encode(['alg' => 'SHA-256', 'ttl' => 60, 'revoked' => [self::PINNED_ENTRY]])),
+            new Response(500),
+            new Response(500),
+        ]), self::BASE_URL);
+        $feed->setClock(static function () use (&$now): float {
+            return $now;
+        });
+
+        self::assertTrue($feed->isRevoked(self::PINNED_SID));
+        $now += 59;
+        self::assertTrue($feed->isRevoked(self::PINNED_SID));
+        $now += 1;
+        self::assertFalse($feed->isRevoked(self::PINNED_SID));
+    }
+
+    public function testThreeFailuresInARowAndTheNextSuccessAreEachReportedOnce(): void
+    {
+        $logger = new class extends \Psr\Log\AbstractLogger {
+            /** @var list<string> */
+            public array $lines = [];
+
+            public function log($level, $message, array $context = []): void
+            {
+                $this->lines[] = (string) $level;
+            }
+        };
+        $feed = new RevocationFeed($this->http([
+            new Response(500),
+            new Response(500),
+            new Response(500),
+            new Response(500),
+            new Response(200, [], $this->feedBody([])),
+            new Response(200, [], $this->feedBody([])),
+        ]), self::BASE_URL, null, $logger);
+
+        for ($i = 0; $i < 6; ++$i) {
+            $feed->refresh();
+        }
+
+        self::assertSame(['warning', 'info'], $logger->lines);
+    }
 }

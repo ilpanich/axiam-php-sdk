@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Tests;
 
+use Axiam\Sdk\Auth\RevocationFeed;
 use Axiam\Sdk\AxiamClient;
 use Axiam\Sdk\Core\Sensitive;
 use Axiam\Sdk\Management\Manifest\ChangeAction;
@@ -203,6 +204,49 @@ final class ConformanceVectorsTest extends TestCase
                 'refuse' => [$before, 0, 1],
             };
             self::assertSame($want, [$after, $delivery->acks, $delivery->nacks], (string) $case['name']);
+        }
+    }
+
+    // -- revocation_feed (CONTRACT.md §10.4 rule 3) --------------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function revocationFeedCases(): iterable
+    {
+        foreach (self::group('revocation_feed')['cases'] as $case) {
+            yield $case['name'] => [$case];
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider revocationFeedCases
+     */
+    public function testRevocationFeed(array $case): void
+    {
+        $held = (string) self::group('revocation_feed')['held_sid'];
+        $routes = (new RoutedHandler())->on(
+            'GET',
+            RevocationFeed::FEED_PATH,
+            RoutedHandler::json(200, ['alg' => 'SHA-256', 'ttl' => 900, 'revoked' => [RevocationFeed::entryFor($held)]]),
+            new \GuzzleHttp\Psr7\Response((int) $case['status'], [], (string) $case['body']),
+        );
+        $feed = new RevocationFeed(
+            new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create($routes)]),
+            self::BASE,
+        );
+        $feed->refresh();
+        $feed->refresh();
+
+        $revoked = match ($case['set']) {
+            'replaced' => $case['revoked'],
+            'kept' => [$held, ...array_diff($case['revoked'], [$held])],
+        };
+        foreach ($revoked as $sid) {
+            self::assertTrue($feed->isRevoked($sid), 'revoked ' . $sid);
+        }
+        foreach (array_diff($case['admitted'], $revoked) as $sid) {
+            self::assertFalse($feed->isRevoked($sid), 'admitted ' . $sid);
         }
     }
 }

@@ -3194,7 +3194,7 @@ Five properties, each of which is a test in `tests/RevocationFeedTest.php`:
 | Rule | What it means here |
 |---|---|
 | **Default off** | The parameter is optional and defaults to `null`. Every existing call site keeps working and fetches nothing — asserted by counting requests on the wire, not by reading a flag. |
-| **Never on the request path** | `verify()` answers from the cached set and refreshes at most once per interval. A revoked session is rejected *after one poll and not before*. |
+| **One fetch per interval** | `verify()` answers from the cached set. PHP has no background of its own, so the check that finds the set due runs the fetch, to its end and within its own 5 s timeout; the attempt is stamped first, so no second fetch starts meanwhile. The held set ages out after the document's `ttl`. Three failures in a row, and the next success, are reported to the logger you pass as the fourth argument. |
 | **Never fails closed** | Unreachable, non-`200`, unparseable, unknown `alg`, or more than `MAX_ENTRIES` entries — every one behaves exactly as no feed at all, and specifically **not** as an empty list, which would assert that nothing has been revoked. A failed poll leaves the last good set in place. |
 | **Only ever rejects** | Every §10.1 rule runs first and still decides. A token that fails one is rejected whatever the feed says, and the feed is not consulted — nor fetched — for it. |
 | **No `sid`, never matched** | A client-credentials token, an RPT or a token exchange has no session behind it. There is no `jti` fallback: hashing `jti` would match nothing while looking like it worked. |
