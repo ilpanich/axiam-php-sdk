@@ -131,7 +131,7 @@ use Psr\Log\NullLogger;
 final class AxiamClient
 {
     /** RFC 4122 UUID, case-insensitive — CONTRACT.md §5.2 rule 1's client-side check. */
-    private const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+    private const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
 
     /** CONTRACT.md §6.1 rules 6-10: the mTLS device login. */
     private const DEVICE_AUTH_PATH = '/api/v1/auth/device';

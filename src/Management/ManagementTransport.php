@@ -53,6 +53,12 @@ final class ManagementTransport
      * @param TelemetryDispatcher $telemetry §19 dispatcher; one event pair per attempt.
      * @param bool                $retryEnabled §16.1 disable switch, honoured as-is.
      */
+    /**
+     * The path parameters `openapi.json` declares as text; every other one is a UUID
+     * (§27.4 rule 2).
+     */
+    private const TEXT_PATH_PARAMETERS = ['client_id', 'kind', 'method_id', 'token'];
+
     public function __construct(
         private readonly Client $http,
         private readonly Session $session,
@@ -502,7 +508,10 @@ final class ManagementTransport
     {
         $path = $template;
         foreach ($values as $name => $value) {
-            $path = str_replace('{' . $name . '}', PathSegment::encode($value, $operation), $path);
+            $segment = in_array($name, self::TEXT_PATH_PARAMETERS, true)
+                ? PathSegment::encode($value, $operation)
+                : PathSegment::uuid($value, $operation);
+            $path = str_replace('{' . $name . '}', $segment, $path);
         }
 
         return $path;

@@ -29,4 +29,19 @@ final class PathSegment
 
         return rawurlencode($value);
     }
+
+    /**
+     * An identifier in a path: the whole value is the hyphenated form `8-4-4-4-12` of
+     * hexadecimal digits, as given (§27.4 rule 2). Nothing is trimmed or repaired.
+     *
+     * @throws ValidationError
+     */
+    public static function uuid(#[\SensitiveParameter] string $value, string $operation): string
+    {
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $value) !== 1) {
+            throw new ValidationError(sprintf('%s: a path identifier must be a UUID', $operation));
+        }
+
+        return $value;
+    }
 }

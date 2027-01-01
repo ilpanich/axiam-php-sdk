@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A batch answer with another number of results than checks is refused.
 - **Breaking.** `resourceMetadataUrl` must point under `/.well-known/oauth-protected-resource`;
   any other path was exempted from authentication.
+- An identifier in a management or UMA path that is not a UUID is refused before any request
+  (CONTRACT §27.4 rule 2).
 
 ### Changed
 

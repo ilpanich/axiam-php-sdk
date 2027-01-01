@@ -98,7 +98,7 @@ final class OidcClient
     private const IDP_HINT_MAX_BYTES = 256;
 
     /** Shape of a UUID, used to reject a slug where §12.3 rule 4 requires a UUID. */
-    private const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+    private const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
 
     /** @var array<string, array{document: OidcConfiguration, expiresAt: int}> */
     private array $discoveryCache = [];
@@ -1888,7 +1888,7 @@ final class OidcClient
     {
         $response = $this->umaProtectionRequest(
             'GET',
-            self::RREG_PATH . '/' . PathSegment::encode($id, 'uma read resource'),
+            self::RREG_PATH . '/' . PathSegment::uuid($id, 'uma read resource'),
             $pat,
             'uma read resource failed',
         );
@@ -1915,7 +1915,7 @@ final class OidcClient
     ): ResourceSet {
         $response = $this->umaProtectionRequest(
             'PUT',
-            self::RREG_PATH . '/' . PathSegment::encode($id, 'uma update resource'),
+            self::RREG_PATH . '/' . PathSegment::uuid($id, 'uma update resource'),
             $pat,
             'uma update resource failed',
             self::resourceSetWire($name, $type, $resourceScopes),
@@ -1929,7 +1929,7 @@ final class OidcClient
     {
         $this->umaProtectionRequest(
             'DELETE',
-            self::RREG_PATH . '/' . PathSegment::encode($id, 'uma delete resource'),
+            self::RREG_PATH . '/' . PathSegment::uuid($id, 'uma delete resource'),
             $pat,
             'uma delete resource failed',
         );

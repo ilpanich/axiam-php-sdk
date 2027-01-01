@@ -76,7 +76,7 @@ final class AuthzRequester
 
     private const SIGNATURE_MEMBER = ',"hmac_signature":"';
 
-    private const UUID_PATTERN = '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/';
+    private const UUID_PATTERN = '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/D';
 
     /**
      * Outstanding requests, keyed by `correlation_id`: the `nonce` that was sent and, once a

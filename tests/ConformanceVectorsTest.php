@@ -563,4 +563,52 @@ final class ConformanceVectorsTest extends TestCase
             self::assertSame($case['expect'] === 'refuse', $refused, $helper::class);
         }
     }
+
+    // -- management_ids (§27.4 rule 2) -------------------------------------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function managementIdCases(): iterable
+    {
+        foreach (self::group('management_ids')['cases'] as $case) {
+            yield (string) var_export($case['value'], true) => [$case];
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider managementIdCases
+     */
+    public function testManagementIds(array $case): void
+    {
+        $value = (string) $case['value'];
+        $routes = new RoutedHandler();
+        $client = self::signedIn($routes);
+        if ($case['expect'] === 'accept') {
+            $gone = new \GuzzleHttp\Psr7\Response(404, [], '{"error":"not_found"}');
+            $routes->on('GET', '/api/v1/users/' . $value, $gone)
+                ->on('DELETE', '/api/v1/users/' . $value, $gone)
+                ->on('GET', '/uma2/rreg/resource_set/' . $value, $gone);
+        }
+        $before = count($routes->requests);
+
+        $calls = [
+            'users.get' => static fn () => $client->users()->get($value),
+            'users.delete' => static fn () => $client->users()->delete($value),
+            'uma read' => static fn () => $client->umaReadResource('pat', $value),
+        ];
+        foreach ($calls as $name => $call) {
+            $refused = false;
+            $sent = count($routes->requests);
+            try {
+                $call();
+            } catch (\Axiam\Sdk\Core\AxiamException) {
+                $refused = count($routes->requests) === $sent;
+            }
+            self::assertSame($case['expect'] === 'refuse', $refused, $name);
+        }
+        if ($case['expect'] === 'refuse') {
+            self::assertCount($before, $routes->requests);
+        }
+    }
 }
