@@ -369,17 +369,19 @@ final class SymfonyAccessAttributeListenerTest extends TestCase
         self::assertNull($this->reflectController($listener, 'strlen'));
     }
 
-    public function testReflectControllerReturnsNullWhenClassDoesNotExist(): void
+    public function testReflectControllerRefusesAClassThatDoesNotExist(): void
     {
         $listener = $this->listenerWith([]);
 
-        self::assertNull($this->reflectController($listener, 'Some\\Nonexistent\\Controller::show'));
+        $this->expectException(\ReflectionException::class);
+        $this->reflectController($listener, 'Some\\Nonexistent\\Controller::show');
     }
 
-    public function testReflectControllerReturnsNullWhenMethodDoesNotExistOnClass(): void
+    public function testReflectControllerRefusesAMethodThatDoesNotExist(): void
     {
         $listener = $this->listenerWith([]);
 
-        self::assertNull($this->reflectController($listener, AccessAttributeFixtureController::class . '::noSuchMethod'));
+        $this->expectException(\ReflectionException::class);
+        $this->reflectController($listener, AccessAttributeFixtureController::class . '::noSuchMethod');
     }
 }

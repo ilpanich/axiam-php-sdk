@@ -346,4 +346,21 @@ final class SymfonyAuthSubscriberTest extends TestCase
 
         return $requests;
     }
+
+    public function testAMethodOverrideDoesNotMakeAPostSafe(): void
+    {
+        $client = $this->clientWith([]);
+        $subscriber = new AxiamAuthSubscriber($client, self::FIXTURE_TENANT);
+
+        $request = Request::create('/documents/1', 'POST');
+        $request->headers->set('X-HTTP-Method-Override', 'GET');
+        self::assertSame('GET', $request->getMethod());
+        $request->cookies->set('axiam_access', $this->fixtureJwt());
+        $event = $this->requestEvent($request);
+        $subscriber->onKernelRequest($event);
+        $response = $event->getResponse();
+
+        self::assertNotNull($response);
+        self::assertSame(403, $response->getStatusCode());
+    }
 }

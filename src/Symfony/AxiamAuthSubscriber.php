@@ -195,7 +195,7 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
 
             if (
                 $credential['fromCookie']
-                && !in_array(strtoupper($request->getMethod()), self::SAFE_METHODS, true)
+                && !$this->isSafeRequest($request)
                 && !$this->isCsrfValid($request)
             ) {
                 return $this->csrfValidationFailed();
@@ -251,6 +251,17 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             $request->attributes->set('axiam_user', $identity);
 
             return null;
+        }
+
+        /**
+         * True when the method is safe both as routed and as received: `getMethod()` honours a
+         * `_method` or `X-HTTP-Method-Override` override, which must not turn off the CSRF check
+         * of a `POST`.
+         */
+        private function isSafeRequest(\Symfony\Component\HttpFoundation\Request $request): bool
+        {
+            return in_array(strtoupper($request->getMethod()), self::SAFE_METHODS, true)
+                && in_array(strtoupper($request->getRealMethod()), self::SAFE_METHODS, true);
         }
 
         /**

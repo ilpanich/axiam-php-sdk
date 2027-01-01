@@ -242,4 +242,19 @@ final class LaravelMiddlewareTest extends TestCase
         self::assertInstanceOf(JsonResponse::class, $response);
         self::assertSame(200, $response->getStatusCode(), 'a safe method never requires CSRF validation');
     }
+
+    public function testAMethodOverrideDoesNotMakeAPostSafe(): void
+    {
+        $client = $this->clientWith([]);
+        $middleware = new AxiamMiddleware($client, self::FIXTURE_TENANT);
+
+        $request = Request::create('/documents/1', 'POST');
+        $request->headers->set('X-HTTP-Method-Override', 'GET');
+        self::assertSame('GET', $request->getMethod());
+        $request->cookies->set('axiam_access', $this->fixtureJwt());
+        $response = $middleware->handle($request, $this->passthroughNext());
+
+        self::assertNotNull($response);
+        self::assertSame(403, $response->getStatusCode());
+    }
 }

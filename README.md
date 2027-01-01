@@ -857,6 +857,15 @@ final class DocumentController
   `resourceParam`, defaulting to `'id'`) — see
   [`examples/laravel_app/routes.php`](examples/laravel_app/routes.php).
 
+**A guard on a type is inherited** (contract 1.77, §11.2 rule 14). An attribute on a class
+also holds for its sub-classes; one on a base class, a trait or an implemented interface holds
+for the controller that extends, uses or implements it; one on an overridden or implemented
+method holds for the method. The nearest declaration of each attribute decides: the method,
+then the method it overrides, then the class, then its ancestors. A controller that cannot be
+reflected is refused with `403`. Routes that were open because such a declaration was ignored
+now refuse. A cookie-authenticated request passes without `X-CSRF-Token` only when both the
+routed and the received method are `GET`, `HEAD` or `OPTIONS`.
+
 Semantics (identical in both bridges, CONTRACT.md §11.2): `require_access` runs
 strictly AFTER authentication — a missing identity is 401, never a second token
 verification. The resource id is a UUID resolved from (in order) a static literal, a

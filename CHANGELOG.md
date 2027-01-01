@@ -27,6 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   beside `EdDSA`, each only with its own key type (CONTRACT §10.1, §12.4, §32.7). The DPoP
   verifier accepts `ES384` proofs, refuses a `jti` longer than 256 bytes and keeps a used `jti`
   for 5 s past the freshness window (§21.7.2).
+- **Breaking.** Guard attributes declared on a parent class, trait, interface or overridden
+  method were ignored, so the route was open. They are now enforced (CONTRACT §11.2 rule 14).
+  The Symfony listener refuses a controller it cannot reflect, as the Laravel middleware did.
+- The CSRF check of both guards also looks at the received method, so a `POST` with a method
+  override to `GET` no longer skips it. A resource id with a trailing newline is refused.
 
 ### Changed
 
