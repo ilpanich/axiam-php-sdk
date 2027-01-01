@@ -719,4 +719,66 @@ final class ConformanceVectorsTest extends TestCase
             self::assertCount($sent, $routes->requests);
         }
     }
+
+    // -- guard_input (§11.2 rule 16) ---------------------------------------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function guardInputCases(): iterable
+    {
+        yield from self::named('guard_input');
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider guardInputCases
+     */
+    public function testGuardInput(array $case): void
+    {
+        $value = (string) base64_decode((string) $case['value_b64'], true);
+        $routes = (new RoutedHandler())->on('GET', '/oauth2/jwks', RoutedHandler::json(200, ['keys' => [[
+            'kty' => 'OKP',
+            'crv' => 'Ed25519',
+            'kid' => 'ed',
+            'x' => rtrim(strtr(base64_encode(sodium_crypto_sign_publickey(sodium_crypto_sign_keypair())), '+/', '-_'), '='),
+        ]]]));
+        $client = new AxiamClient(self::BASE, self::ID, transportHandler: $routes, expectedAudience: 'axiam:user');
+        $responses = [];
+
+        if ($case['where'] === 'resource_id') {
+            $responses['enforcer'] = (new \Axiam\Sdk\AccessEnforcer($client))->enforceAccess(
+                ['user_id' => self::ID, 'tenant_id' => self::ID, 'roles' => [], 'scopes' => []],
+                new \Axiam\Sdk\Attributes\RequireAccess(action: 'read', resourceParam: 'id'),
+                ['id' => $value],
+            );
+        } else {
+            $request = \Symfony\Component\HttpFoundation\Request::create('/documents');
+            if ($case['where'] === 'bearer_token') {
+                $request->headers->set('Authorization', 'Bearer ' . $value);
+            } else {
+                $request->cookies->set('axiam_access', $value);
+            }
+            $responses['laravel'] = (new \Axiam\Sdk\Laravel\AxiamMiddleware($client, self::ID))
+                ->handle(clone $request, static fn () => self::fail('admitted'));
+            $kernel = new class implements \Symfony\Component\HttpKernel\HttpKernelInterface {
+                public function handle(
+                    \Symfony\Component\HttpFoundation\Request $request,
+                    int $type = self::MAIN_REQUEST,
+                    bool $catch = true,
+                ): \Symfony\Component\HttpFoundation\Response {
+                    return new \Symfony\Component\HttpFoundation\Response();
+                }
+            };
+            $event = new \Symfony\Component\HttpKernel\Event\RequestEvent($kernel, clone $request, 1);
+            (new \Axiam\Sdk\Symfony\AxiamAuthSubscriber($client, self::ID))->onKernelRequest($event);
+            $responses['symfony'] = $event->getResponse();
+        }
+
+        foreach ($responses as $name => $response) {
+            self::assertNotNull($response, $name);
+            self::assertSame($case['status'], $response->getStatusCode(), $name);
+            $body = json_decode((string) $response->getContent(), true);
+            self::assertSame($case['error'], $body['error'] ?? null, $name);
+        }
+    }
 }

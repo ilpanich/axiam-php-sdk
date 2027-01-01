@@ -49,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `factorProof` arguments, and `webauthnStepUpStart()`.
 - More than 100 checks in a batch, or an action or scope over 256 bytes, is refused before any
   request (CONTRACT §11.2 rule 15).
+- **Breaking.** The `401` body of `AxiamMiddleware` and `AxiamAuthSubscriber` names the error
+  `authentication_failed` (it was `AuthError`), as the access helpers do (CONTRACT §11.2 rules 5
+  and 16).
 
 ### Changed
 

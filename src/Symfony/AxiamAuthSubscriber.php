@@ -293,7 +293,7 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             // 4) — only a header is added, and only when this subscriber was
             // configured for it.
             $response = new \Symfony\Component\HttpFoundation\JsonResponse(
-                ['error' => 'AuthError', 'message' => $message],
+                ['error' => 'authentication_failed', 'message' => $message],
                 401,
             );
             if ($this->mcp !== null) {

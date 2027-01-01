@@ -244,7 +244,7 @@ final class AxiamMiddleware
         // raw token value is ever included in the response (mirrors every sibling SDK).
         // The JSON body is UNCHANGED by CONTRACT.md §28 (§28.5 rule 4) — only a header
         // is added, and only when this middleware was configured for it.
-        $response = new JsonResponse(['error' => 'AuthError', 'message' => $message], 401);
+        $response = new JsonResponse(['error' => 'authentication_failed', 'message' => $message], 401);
         if ($this->mcp !== null) {
             $response->headers->set('WWW-Authenticate', $this->mcp->challengeFor401($credentialPresented));
         }

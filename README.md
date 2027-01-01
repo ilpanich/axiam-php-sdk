@@ -2680,7 +2680,7 @@ HTTP/1.1 401 Unauthorized
 WWW-Authenticate: Bearer resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource/mcp"
 Content-Type: application/json
 
-{"error":"AuthError","message":"missing authentication credentials"}
+{"error":"authentication_failed","message":"missing authentication credentials"}
 ```
 
 and the document it points at answers without a credential:

@@ -172,7 +172,7 @@ final class SymfonyAuthSubscriberTest extends TestCase
         self::assertNotNull($response);
         self::assertSame(401, $response->getStatusCode());
         $body = json_decode((string) $response->getContent(), true);
-        self::assertSame('AuthError', $body['error']);
+        self::assertSame('authentication_failed', $body['error']);
         self::assertNull($request->attributes->get('axiam_user'));
     }
 
