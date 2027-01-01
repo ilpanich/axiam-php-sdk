@@ -317,7 +317,7 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 ## Contract conformance
 
 This SDK conforms to **contract 1.77** (§34.21, the SDK clauses of the AXIAM 1.10.0 security round; see
-the change log). It conforms to **contract 1.76** (§34.20, the client side of AXIAM 1.9.0: see the list below this
+[Contract 1.77](#contract-177--what-changed-here) below). It conforms to **contract 1.76** (§34.20, the client side of AXIAM 1.9.0: see the list below this
 paragraph). It conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
 `204`, the webhook header rules, `clientIp` on a token exchange, `revokeRegistrationToken()` and
 managed provider links). It conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
@@ -429,6 +429,22 @@ This SDK conforms to **contract 1.73 §6.3** (TLS 1.3 minimum): the REST transpo
 option that lowers the floor. The gRPC transport is the one exception, because `ext-grpc` has no minimum-version
 setting — see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63) below. The table headed "Contract 1.73" below says
 what 1.73 changed here.
+
+### Contract 1.77 — what changed here
+
+| Clause (§34.21) | Here |
+|---|---|
+| (a), (b) `ES384`, DPoP algorithms | Tokens and proofs verify with `EdDSA` or `ES384`, bound to the JWK's key type; a proof's `jti` is at most 256 bytes and its replay record outlives the window |
+| (c) `https` only | See [HTTPS only, custom CA and caller-supplied clients](#https-only-custom-ca-and-caller-supplied-clients) |
+| (d) limits of a check | A batch over 100 checks and a name over 256 bytes are refused; see [Limits of a check](#limits-of-a-check-contract-177) |
+| (e), (f) guards | Inherited from base classes, traits, interfaces and overridden methods; a refused credential is `401` `authentication_failed`; the received method decides the CSRF check |
+| (g), (h) revocation feed | PHP has no background task and no cancellation: the fetch runs in the request that finds the set stale, bounded to 5 seconds, once per interval, over the transport you pass (which therefore carries your CA). A set older than its `ttl` is dropped |
+| (i) possession | `verifyPossession()` refuses a token that is not valid |
+| (j), (k) reactors | Limits before the signature, which is checked over the received bytes; the sample handler denies an unknown `grantee_kind` |
+| (l) grant drift | A grant held with another `effect` is revoked and granted again (manifest grants have no scopes here) |
+| (m), (n), (p), (q), (r), (t), (w), (z) | UUID path ids; `SecondFactorRequired` and `FactorProof`; `cnf`, `aud`, `permissions` on `IntrospectionResult`; `callbackConfigId` and `iss`; `UserInfo::$emailVerified`; the PAT alone on UMA calls; `MailedLink`; `expectedIssuer` held against discovery |
+| (x) AMQP body | `AuthzRequester` refuses a request larger than the server reads |
+| Vectors | `tests/ConformanceVectorsTest.php` runs every group of `conformance-vectors.json` |
 
 ### Contract 1.74 — what changed here
 
