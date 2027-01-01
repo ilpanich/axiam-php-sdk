@@ -34,11 +34,11 @@ final class HardeningTest extends TestCase
     public function testTheMcpGuardExemptsOnlyAWellKnownDocumentPath(): void
     {
         foreach (['https://h.example/admin/users', 'https://h.example', 'https://h.example/.well-known/oauth-protected-resource-x'] as $url) {
-            try {
-                McpGuardOptions::build('test', $url, 'https://h.example/mcp');
-                self::fail($url . ' must not become an unauthenticated path');
-            } catch (ValidationError $e) {
-                self::assertStringContainsString('resourceMetadataUrl', $e->getMessage());
+            $options = McpGuardOptions::build('test', $url, 'https://h.example/mcp');
+            self::assertSame($url, $options->resourceMetadataUrl);
+            $path = parse_url($url, PHP_URL_PATH) ?? '/';
+            foreach ([$path, '', '/'] as $requested) {
+                self::assertFalse($options->isMetadataDocumentRequest('GET', $requested), $url);
             }
         }
     }

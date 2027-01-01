@@ -647,7 +647,8 @@ def externally_tagged(schema: Any) -> list[tuple[str, Any]] | None:
 
 def sensitive_map() -> dict[str, set[str]]:
     """Which fields of which schemas carry a secret, per the registry."""
-    out: dict[str, set[str]] = {}
+    # Nested in a request, so no operation of the registry names them (§5.2 rule 4).
+    out: dict[str, set[str]] = {"FactorProof": {"state_token", "totp_code"}}
     for ns in REGISTRY["namespaces"].values():
         for op in ns["operations"].values():
             if op["request_schema"] and op["sensitive_request_fields"]:

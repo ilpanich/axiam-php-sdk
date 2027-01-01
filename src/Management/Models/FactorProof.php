@@ -21,15 +21,15 @@ final class FactorProof implements \JsonSerializable
      * Constructs a FactorProof.
      * @param array<string,mixed>|null $response The authenticator's answer to that challenge.
      *     (optional)
-     * @param string|null $stateToken The `state_token` of `POST
+     * @param \Axiam\Sdk\Core\Sensitive|null $stateToken The `state_token` of `POST
      *     /api/v1/auth/webauthn/step-up/start`. (optional)
-     * @param string|null $totpCode A code of the account's authenticator app. Each works once,
-     *     so the one used to sign in does not. (optional)
+     * @param \Axiam\Sdk\Core\Sensitive|null $totpCode A code of the account's authenticator
+     *     app. Each works once, so the one used to sign in does not. (optional)
      */
     public function __construct(
         public readonly ?array $response = null,
-        public readonly ?string $stateToken = null,
-        public readonly ?string $totpCode = null,
+        public readonly ?\Axiam\Sdk\Core\Sensitive $stateToken = null,
+        public readonly ?\Axiam\Sdk\Core\Sensitive $totpCode = null,
     ) {
     }
 
@@ -41,8 +41,8 @@ final class FactorProof implements \JsonSerializable
     {
         return new self(
             isset($data['response']) ? (array) $data['response'] : null,
-            isset($data['state_token']) ? (string) $data['state_token'] : null,
-            isset($data['totp_code']) ? (string) $data['totp_code'] : null,
+            isset($data['state_token']) ? new \Axiam\Sdk\Core\Sensitive((string) $data['state_token']) : null,
+            isset($data['totp_code']) ? new \Axiam\Sdk\Core\Sensitive((string) $data['totp_code']) : null,
         );
     }
 

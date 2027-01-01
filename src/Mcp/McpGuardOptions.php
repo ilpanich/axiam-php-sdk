@@ -31,7 +31,7 @@ final class McpGuardOptions
      *        presented and rejected. The only thing a 401 this SDK emits ever says about
      *        why (expired, wrong tenant, wrong audience, bad signature — all of them).
      * @param string $metadataPath The document's path, exempted from authentication by
-     *        the guard itself (CONTRACT.md §28.3 rule 2).
+     *        the guard itself (CONTRACT.md §28.3 rule 2); empty when it exempts none.
      */
     private function __construct(
         public readonly string $resourceMetadataUrl,
@@ -83,13 +83,12 @@ final class McpGuardOptions
         $noCredential = Mcp::bearerChallenge($resourceMetadataUrl);
         $invalidToken = Mcp::bearerChallenge($resourceMetadataUrl, error: BearerChallengeError::INVALID_TOKEN);
 
-        // The guards admit the document's path without a credential, so it must be the
-        // RFC 9728 document's and nothing else.
+        // The guards admit the document's path without a credential. That holds for the well-known
+        // path alone: a document elsewhere, on another host say, is announced and exempts nothing.
         $metadataPath = Mcp::pathOf($resourceMetadataUrl);
         $prefix = Mcp::PROTECTED_RESOURCE_METADATA_PREFIX;
         if ($metadataPath !== $prefix && !str_starts_with($metadataPath, $prefix . '/')) {
-            $message = 'resourceMetadataUrl must point under ' . $prefix . ' (CONTRACT.md §28.3)';
-            throw new ValidationError($message, [new FieldError('resourceMetadataUrl', $message)]);
+            $metadataPath = '';
         }
 
         return new self(
@@ -145,6 +144,6 @@ final class McpGuardOptions
     {
         $verb = strtoupper($method);
 
-        return ($verb === 'GET' || $verb === 'HEAD') && $path === $this->metadataPath;
+        return ($verb === 'GET' || $verb === 'HEAD') && $path !== '' && $path === $this->metadataPath;
     }
 }
