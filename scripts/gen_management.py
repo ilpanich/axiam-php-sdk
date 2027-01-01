@@ -1866,8 +1866,20 @@ def operation_params(namespace: str, op: dict[str, Any]) -> list[dict[str, str]]
             "name": "currentPassword", "decl": "?\\Axiam\\Sdk\\Core\\Sensitive",
             "doc": "\\Axiam\\Sdk\\Core\\Sensitive|null", "kind": "stepup", "wire": "current_password",
             "required": "",
-            "text": "the caller's own current password (§5.2 rule 4); sent as the body "
-                    "`{\"current_password\": ...}` only when given, otherwise no body at all",
+            "text": "the caller's own current password (§5.2 rule 4); sent in the body only "
+                    "when given",
+        })
+        params.append({
+            "name": "stepUpToken", "decl": "?\\Axiam\\Sdk\\Core\\Sensitive",
+            "doc": "\\Axiam\\Sdk\\Core\\Sensitive|null", "kind": "stepup", "wire": "step_up_token",
+            "required": "",
+            "text": "a step-up token, instead of the password (§5.2 rule 4)",
+        })
+        params.append({
+            "name": "factorProof", "decl": "?\\Axiam\\Sdk\\Account\\FactorProof",
+            "doc": "\\Axiam\\Sdk\\Account\\FactorProof|null", "kind": "stepup", "wire": "factor_proof",
+            "required": "",
+            "text": "proof of the account's second factor (§5.2 rule 4)",
         })
 
     if op["paginated"]:
@@ -2041,7 +2053,11 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         f"            {qv},",
     ]
     if canonical in STEP_UP_OPERATIONS:
-        call.append("            $currentPassword === null ? null : ['current_password' => $currentPassword],")
+        call.append("            array_filter([")
+        call.append("                'current_password' => $currentPassword,")
+        call.append("                'step_up_token' => $stepUpToken,")
+        call.append("                'factor_proof' => $factorProof?->toWire(),")
+        call.append("            ]) ?: null,")
     else:
         call.append(f"            ${body_param['name']}->toArray()," if body_param else "            null,")
     if not op.get("authenticated", True):

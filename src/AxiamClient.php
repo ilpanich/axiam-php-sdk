@@ -14,6 +14,7 @@ use Axiam\Sdk\Account\MfaEnrollment;
 use Axiam\Sdk\Account\PasswordResetConfirmation;
 use Axiam\Sdk\Account\PasswordResetContext;
 use Axiam\Sdk\Account\PasswordResetRequest;
+use Axiam\Sdk\Account\FactorProof;
 use Axiam\Sdk\Account\LinkProof;
 use Axiam\Sdk\Account\MyProviderLinks;
 use Axiam\Sdk\Account\ProviderLinkOffer;
@@ -145,6 +146,7 @@ final class AxiamClient
     private const REFRESH_PATH = '/api/v1/auth/refresh';
     private const LOGOUT_PATH = '/api/v1/auth/logout';
 
+    private const WEBAUTHN_STEP_UP_START_PATH = '/api/v1/auth/webauthn/step-up/start';
     private const WEBAUTHN_REGISTER_START_PATH = '/api/v1/auth/webauthn/register/start';
     private const WEBAUTHN_REGISTER_FINISH_PATH = '/api/v1/auth/webauthn/register/finish';
     private const WEBAUTHN_AUTH_START_PATH = '/api/v1/auth/webauthn/authenticate/start';
@@ -3351,14 +3353,19 @@ final class AxiamClient
      * confirmed factor (`400 validation_error` without it, `401` when wrong — and a wrong one
      * counts toward lockout). This request is never re-sent after that `401`.
      */
-    public function mfaConfirm(string $totpCode, Sensitive|string|null $currentPassword = null): bool
-    {
+    public function mfaConfirm(
+        string $totpCode,
+        #[\SensitiveParameter] Sensitive|string|null $currentPassword = null,
+        #[\SensitiveParameter] Sensitive|string|null $stepUpToken = null,
+        ?FactorProof $factorProof = null,
+    ): bool {
         $this->ensureOpen();
         $this->requireNotSignedOut('mfaConfirm');
         $body = ['totp_code' => $totpCode];
         if ($currentPassword !== null) {
             $body['current_password'] = $this->reveal($currentPassword);
         }
+        $body += $this->secondProofMembers($stepUpToken, $factorProof);
         $http = $this->postAllowingErrorStatus(self::MFA_CONFIRM_PATH, $body);
         if ($http->getStatusCode() !== 200) {
             throw ErrorMapper::fromResponse($http, 'mfaConfirm failed');
@@ -3420,6 +3427,7 @@ final class AxiamClient
         string $redirectUri,
         Sensitive|string $currentPassword,
         Sensitive|string|null $invitationToken = null,
+        ?FactorProof $factorProof = null,
     ): ProviderLinkStart {
         $this->ensureOpen();
         $this->requireLinkSession('startProviderLink');
@@ -3432,6 +3440,7 @@ final class AxiamClient
         if ($invitationToken !== null) {
             $body['invitation_token'] = $this->reveal($invitationToken);
         }
+        $body += $this->secondProofMembers(null, $factorProof);
 
         return ProviderLinkStart::fromWire(
             $this->federationLinkCall('POST', self::FEDERATION_LINKS_PATH . '/start', $body, 'startProviderLink'),
@@ -3474,8 +3483,11 @@ final class AxiamClient
      * @throws AuthError `401` (wrong password)
      * @throws \Axiam\Sdk\Core\AuthzError `403` or `409`; `404` is a {@see \Axiam\Sdk\Management\NotFoundError}
      */
-    public function unlinkProvider(string $linkId, Sensitive|string $currentPassword): void
-    {
+    public function unlinkProvider(
+        string $linkId,
+        Sensitive|string $currentPassword,
+        ?FactorProof $factorProof = null,
+    ): void {
         $this->ensureOpen();
         $this->requireLinkSession('unlinkProvider');
         if (preg_match(self::UUID_RE, $linkId) !== 1) {
@@ -3485,7 +3497,7 @@ final class AxiamClient
         $this->federationLinkCall(
             'DELETE',
             self::FEDERATION_LINKS_PATH . '/' . $linkId,
-            ['current_password' => $this->reveal($currentPassword)],
+            ['current_password' => $this->reveal($currentPassword)] + $this->secondProofMembers(null, $factorProof),
             'unlinkProvider',
         );
     }
@@ -3539,12 +3551,13 @@ final class AxiamClient
         string $redirectUri,
         LinkProof $proof,
         #[\SensitiveParameter] Sensitive|string|null $invitationToken = null,
+        ?FactorProof $factorProof = null,
     ): ProviderLinkStart {
         $this->ensureOpen();
         $this->requireLinkSession('startProviderLinkWithProof');
 
         $body = ['federation_config_id' => $federationConfigId, 'redirect_uri' => $redirectUri]
-            + $proof->toBody();
+            + $proof->toBody() + $this->secondProofMembers(null, $factorProof);
         if ($invitationToken !== null) {
             $body['invitation_token'] = $this->reveal($invitationToken);
         }
@@ -3561,7 +3574,7 @@ final class AxiamClient
      * {@see self::unlinkProvider()} with a {@see LinkProof} in place of the password
      * (contract 1.75). Sent once.
      */
-    public function unlinkProviderWithProof(string $linkId, LinkProof $proof): void
+    public function unlinkProviderWithProof(string $linkId, LinkProof $proof, ?FactorProof $factorProof = null): void
     {
         $this->ensureOpen();
         $this->requireLinkSession('unlinkProviderWithProof');
@@ -3572,7 +3585,7 @@ final class AxiamClient
         $this->federationLinkCall(
             'DELETE',
             self::FEDERATION_LINKS_PATH . '/' . $linkId,
-            $proof->toBody(),
+            $proof->toBody() + $this->secondProofMembers(null, $factorProof),
             'unlinkProviderWithProof',
         );
     }
@@ -3624,6 +3637,7 @@ final class AxiamClient
     public function acceptProviderLinkOffer(
         #[\SensitiveParameter] Sensitive|string $offer,
         ?LinkProof $proof = null,
+        ?FactorProof $factorProof = null,
     ): ProviderLinkResult {
         $this->ensureOpen();
         $this->requireLinkSession('acceptProviderLinkOffer');
@@ -3631,7 +3645,8 @@ final class AxiamClient
         return ProviderLinkResult::fromWire($this->federationLinkCall(
             'POST',
             self::FEDERATION_LINKS_PATH . '/offer/complete',
-            ['offer' => $this->reveal($offer)] + ($proof?->toBody() ?? []),
+            ['offer' => $this->reveal($offer)] + ($proof?->toBody() ?? [])
+                + $this->secondProofMembers(null, $factorProof),
             'acceptProviderLinkOffer',
         ));
     }
@@ -3668,6 +3683,27 @@ final class AxiamClient
         $wire = json_decode((string) $http->getBody(), true);
 
         return is_array($wire) ? $wire : [];
+    }
+
+    /**
+     * `step_up_token` and `factor_proof` of a change to the caller's own factors or links, each
+     * sent only when given (§5.2 rule 4, §38.1 rule 20).
+     *
+     * @return array<string,mixed>
+     */
+    private function secondProofMembers(
+        #[\SensitiveParameter] Sensitive|string|null $stepUpToken,
+        ?FactorProof $factorProof,
+    ): array {
+        $members = [];
+        if ($stepUpToken !== null) {
+            $members['step_up_token'] = $this->reveal($stepUpToken);
+        }
+        if ($factorProof !== null) {
+            $members['factor_proof'] = $factorProof->toWire();
+        }
+
+        return $members;
     }
 
     /** §38: every operation needs a signed-in caller; refused client-side, with no wire call, without one. */
@@ -3959,6 +3995,23 @@ final class AxiamClient
     }
 
     /**
+     * `POST /api/v1/auth/webauthn/step-up/start` (CONTRACT.md §24.1, contract 1.77) — a challenge
+     * for a passkey or security key of the signed-in account. It proves a factor and signs nobody
+     * in: pass the signed response, with this `stateToken`, to {@see FactorProof::webauthn()} for
+     * the next change.
+     *
+     * @throws AuthError `401` (no session, or the account has no passkey or security key)
+     * @throws \Axiam\Sdk\Core\AuthzError `403` for a token minted for an OAuth2 client
+     */
+    public function webauthnStepUpStart(): WebauthnChallenge
+    {
+        $this->ensureOpen();
+        $this->requireWebauthnSession('webauthnStepUpStart');
+
+        return $this->webauthnStart(self::WEBAUTHN_STEP_UP_START_PATH, '');
+    }
+
+    /**
      * `POST /api/v1/auth/webauthn/register/finish` (CONTRACT.md §24.1) — hand the
      * authenticator's answer back and store the credential.
      *
@@ -3978,6 +4031,8 @@ final class AxiamClient
         string $credentialName,
         string $response,
         Sensitive|string|null $currentPassword = null,
+        #[\SensitiveParameter] Sensitive|string|null $stepUpToken = null,
+        ?FactorProof $factorProof = null,
     ): WebauthnCredential {
         $this->ensureOpen();
         $this->requireWebauthnSession('webauthnRegisterFinish');
@@ -3986,6 +4041,7 @@ final class AxiamClient
         if ($currentPassword !== null) {
             $extra['current_password'] = $this->reveal($currentPassword);
         }
+        $extra += $this->secondProofMembers($stepUpToken, $factorProof);
         $body = $this->webauthnFinishBody(
             $stateToken,
             $response,
@@ -4172,7 +4228,7 @@ final class AxiamClient
     {
         $http = $withoutSessionCredentials
             ? $this->postWithoutSessionCredentials($path, $body)
-            : ($path === self::WEBAUTHN_REGISTER_START_PATH
+            : ($path === self::WEBAUTHN_REGISTER_START_PATH || $path === self::WEBAUTHN_STEP_UP_START_PATH
                 ? $this->postRefreshing($path, $body)
                 : $this->postRawJson($path, $body));
         if ($http->getStatusCode() !== 200) {
@@ -4232,7 +4288,7 @@ final class AxiamClient
      * never signed. The one thing this does check is that the string IS a JSON object — the
      * SDK will not POST a body it already knows the server cannot verify.
      *
-     * @param array<string,string> $extraFields
+     * @param array<string,mixed> $extraFields
      */
     private function webauthnFinishBody(
         Sensitive|string $stateToken,

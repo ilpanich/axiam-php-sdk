@@ -44,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   any other path was exempted from authentication.
 - An identifier in a management or UMA path that is not a UUID is refused before any request
   (CONTRACT §27.4 rule 2).
+- Added for accounts with a second factor (CONTRACT §5.2 rule 4): the error
+  `SecondFactorRequired` (a sub-type of `AuthzError`), `FactorProof`, the optional `stepUpToken`
+  and `factorProof` arguments, and `webauthnStepUpStart()`.
 
 ### Changed
 

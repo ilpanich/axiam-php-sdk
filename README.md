@@ -1261,6 +1261,18 @@ try {
 - If the provider returns the browser to your own callback page, read `axiam_link_offer` beside
   `error=account_exists`, and only after comparing `state`.
 
+### The second factor (contract 1.77)
+
+An account with an authenticator app, a passkey or a security key proves it for every change of its
+factors and provider links: `mfaConfirm`, `webauthnRegisterFinish`, `users()->deleteMfaMethod()`,
+`users()->resetMfa()` and the link operations above. Without the proof they raise
+`SecondFactorRequired` (a sub-type of `AuthzError`); you stay signed in. Repeat the call with the
+password or step-up token **and** a `FactorProof`: `FactorProof::totp($code)`, or
+`FactorProof::webauthn($challenge->stateToken, $responseJson)` after `webauthnStepUpStart()`.
+
+An account whose password a directory (LDAP, Active Directory) holds sends that password as
+`currentPassword` for **every** factor, the first included.
+
 ## Device authorization grant (CONTRACT.md §14)
 
 RFC 8628 — signing in a device that cannot show a browser: a TV, a CLI, a headless

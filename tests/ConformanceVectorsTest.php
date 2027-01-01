@@ -611,4 +611,52 @@ final class ConformanceVectorsTest extends TestCase
             self::assertCount($before, $routes->requests);
         }
     }
+
+    // -- second_factor (§2, §5.2 rule 4, §38.1 rule 20) --------------------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function secondFactorCases(): iterable
+    {
+        yield from self::named('second_factor');
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider secondFactorCases
+     */
+    public function testSecondFactor(array $case): void
+    {
+        $answer = RoutedHandler::json((int) $case['status'], $case['body']);
+        $reset = '/api/v1/users/' . self::ID . '/reset-mfa';
+        $routes = (new RoutedHandler())
+            ->on('POST', '/api/v1/auth/mfa/confirm', $answer)
+            ->on('POST', $reset, $answer)
+            ->on('POST', '/api/v1/users/me/federation-links/start', $answer)
+            ->on('POST', '/api/v1/auth/refresh', new \GuzzleHttp\Psr7\Response(401));
+        $client = self::signedIn($routes);
+
+        $calls = [
+            'mfaConfirm' => static fn () => $client->mfaConfirm('123456', 'pw'),
+            'users.reset_mfa' => static fn () => $client->users()->resetMfa(self::ID, new Sensitive('pw')),
+            'startProviderLink' => static fn () => $client->startProviderLink(self::ID, self::BASE . '/cb', 'pw'),
+        ];
+        foreach ($calls as $name => $call) {
+            $sent = count($routes->requests);
+            $thrown = null;
+            try {
+                $call();
+            } catch (\Axiam\Sdk\Core\AxiamException $e) {
+                $thrown = $e;
+            }
+            $short = $thrown === null ? 'none' : substr((string) strrchr($thrown::class, '\\'), 1);
+            $expected = (string) $case['expect'];
+            self::assertTrue(
+                $expected === 'AuthzError' ? $thrown instanceof \Axiam\Sdk\Core\AuthzError
+                    && $short !== 'SecondFactorRequired' : $short === $expected,
+                $name . ' threw ' . $short,
+            );
+            self::assertCount($sent + 1, $routes->requests, $name . ': sent once, no refresh');
+        }
+    }
 }

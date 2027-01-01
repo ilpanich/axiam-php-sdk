@@ -100,7 +100,7 @@ final class ManagementErrorMapper
         if ($status === 403 && $error instanceof AuthzError) {
             $message = self::withServerMessage($error->getMessage(), json_decode((string) $response->getBody(), true));
             if ($message !== $error->getMessage()) {
-                return (new AuthzError($message, $error->getAction(), $error->getResourceId()))
+                return (new ($error::class)($message, $error->getAction(), $error->getResourceId()))
                     ->attachErrorBody(json_decode((string) $response->getBody(), true));
             }
         }
