@@ -2462,9 +2462,13 @@ Four properties are worth knowing before you run one against production:
   writes exactly when the server is telling you something is wrong.
 - **Ordering is derived, not declared.** By kind, then dependency, then key. The tie-break
   on key is what makes a plan stable across runs.
-- **Omission never deletes an entity**, and grants are **additive**: a permission granted by hand
-  is left alone. Reconciliation runs for every role the manifest grants something to, whether or not
-  the role's own fields changed.
+- **Omission never deletes an entity**, and a permission granted by hand and not listed is left
+  alone. A listed grant that the role holds with another **effect** is replaced (contract 1.77):
+  `plan()` reports the role as an `Update`, and `apply()` revokes the grant and then grants it with
+  the stated effect, keeping its scopes (this manifest states none). Between the two calls the role
+  holds neither; if the grant fails, the report says so. An effect of `null` is not stated and
+  changes nothing on a held grant. Reconciliation runs for every role the manifest grants something
+  to, whether or not the role's own fields changed.
 - **Role bindings are complete per subject and role.** For a role a group or service account
   names, the listed scopes are the whole list: `apply()` **removes** an assignment of that role on
   any other scope, one made by hand included (`ChangeAction::Remove`). Run `plan()` first. A role it

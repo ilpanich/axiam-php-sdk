@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - `SECURITY.md` states how to report a vulnerability and which releases are supported.
+- The management manifest reported success and changed nothing when a role already held a listed
+  permission with another effect. `plan()` now reports it and `apply()` replaces the grant: revoke,
+  then grant with the held scopes (CONTRACT §27.6.1 item 5). A grant effect other than `'allow'`,
+  `'deny'` or `null` is refused; it was read as allow.
 
 ### Changed
 

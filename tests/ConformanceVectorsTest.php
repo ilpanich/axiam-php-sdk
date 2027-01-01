@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Axiam\Sdk\Tests;
+
+use Axiam\Sdk\AxiamClient;
+use Axiam\Sdk\Management\Manifest\ChangeAction;
+use Axiam\Sdk\Management\Manifest\ManagementManifest;
+use Axiam\Sdk\Tests\Fixtures\RoutedHandler;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
+
+/**
+ * The conformance vectors of contract 1.77 (`tests/Fixtures/conformance-vectors.json`), run
+ * through the SDK's public entry points. A group or an `expect` this file does not know fails.
+ */
+final class ConformanceVectorsTest extends TestCase
+{
+    private const BASE = 'https://axiam.test';
+    private const ID = '11111111-1111-4111-8111-111111111111';
+
+    /** @return array<string,mixed> */
+    private static function vectors(): array
+    {
+        /** @var array<string,mixed> */
+        return json_decode(
+            (string) file_get_contents(__DIR__ . '/Fixtures/conformance-vectors.json'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private static function group(string $name): array
+    {
+        /** @var array<string,mixed> */
+        return self::vectors()['groups'][$name];
+    }
+
+    /** A signed-in client over `$routes`. */
+    private static function signedIn(RoutedHandler $routes): AxiamClient
+    {
+        $routes->on('POST', '/api/v1/auth/login', new \GuzzleHttp\Psr7\Response(
+            200,
+            ['Set-Cookie' => 'axiam_access=t0ken; Path=/'],
+            (string) json_encode(['user' => ['id' => self::ID]]),
+        ));
+        $client = new AxiamClient(
+            self::BASE,
+            'acme',
+            orgId: self::ID,
+            oidcTenantId: self::ID,
+            transportHandler: $routes,
+            retryEnabled: false,
+        );
+        $client->login('admin@axiam.test', 'pw');
+
+        return $client;
+    }
+
+    // -- manifest_grants (CONTRACT.md §27.6.1 item 5) ----------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function manifestGrantCases(): iterable
+    {
+        foreach (self::group('manifest_grants')['cases'] as $case) {
+            // This SDK's manifest states no scopes.
+            if (!isset($case['needs'])) {
+                yield $case['name'] => [$case];
+            }
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider manifestGrantCases
+     */
+    public function testManifestGrants(array $case): void
+    {
+        $group = self::group('manifest_grants');
+        $roleId = (string) $group['role_id'];
+        $permissionId = (string) $group['permission_id'];
+        $stamp = ['created_at' => 'x', 'updated_at' => 'x', 'tenant_id' => self::ID];
+        $permission = ['id' => $permissionId, 'action' => 'documents:read', 'description' => 'Read'] + $stamp;
+        $role = ['id' => $roleId, 'name' => 'auditor', 'description' => 'Auditor', 'is_global' => false] + $stamp;
+        $page = static fn (array $items): \GuzzleHttp\Psr7\Response => RoutedHandler::json(
+            200,
+            ['items' => $items, 'total' => count($items), 'offset' => 0, 'limit' => 50],
+        );
+        $held = $case['held'] === null ? [] : [[
+            'effect' => $case['held']['effect'],
+            'permission' => $permission,
+            'scope_ids' => $case['held']['scope_ids'],
+            'scopes' => [],
+        ]];
+
+        $routes = (new RoutedHandler())
+            ->on('GET', '/api/v1/permissions', $page([$permission]))
+            ->on('GET', '/api/v1/roles', $page([$role]))
+            ->on('GET', "/api/v1/roles/{$roleId}/permissions", RoutedHandler::json(200, $held));
+        foreach ($case['requests'] as $request) {
+            $routes->on($request['method'], $request['path'], match ($request['answer']) {
+                204 => new \GuzzleHttp\Psr7\Response(204),
+                404 => RoutedHandler::json(404, ['error' => 'not_found', 'message' => 'gone']),
+                403 => RoutedHandler::json(403, ['error' => 'authorization_denied', 'message' => 'no']),
+            });
+        }
+
+        $client = self::signedIn($routes);
+        $manifest = ManagementManifest::builder()
+            ->permission('read', 'documents:read', 'Read')
+            ->role('auditor', 'auditor', 'Auditor', grants: ['read' => $case['stated']['effect'] ?? null])
+            ->build();
+
+        $planned = null;
+        foreach ($client->management()->manifest()->plan($manifest)->changes as $change) {
+            if ($change->entity->key === 'auditor') {
+                $planned = $change->action;
+            }
+        }
+        $expected = match ($case['plan']) {
+            'NoChange' => ChangeAction::Unchanged,
+            'Update', 'Create' => ChangeAction::Update,
+        };
+        self::assertSame($expected, $planned, 'plan');
+
+        $report = $client->management()->manifest()->apply($manifest);
+
+        $writes = array_values(array_filter(
+            $routes->requests,
+            static fn (RequestInterface $r): bool => $r->getMethod() !== 'GET'
+                && $r->getUri()->getPath() !== '/api/v1/auth/login',
+        ));
+        self::assertSame(
+            array_map(static fn (array $r): string => $r['method'] . ' ' . $r['path'], $case['requests']),
+            array_map(static fn (RequestInterface $r): string => $r->getMethod() . ' ' . $r->getUri()->getPath(), $writes),
+        );
+        foreach ($case['requests'] as $index => $request) {
+            if (!isset($request['body'])) {
+                continue;
+            }
+            $sent = json_decode((string) $writes[$index]->getBody(), true);
+            $sent += ['effect' => 'allow', 'scope_ids' => []];
+            sort($sent['scope_ids']);
+            ksort($sent);
+            $want = $request['body'];
+            sort($want['scope_ids']);
+            ksort($want);
+            self::assertSame($want, $sent);
+        }
+
+        $last = $case['requests'] === [] ? 204 : $case['requests'][count($case['requests']) - 1]['answer'];
+        self::assertSame($last === 204 || $last === 404, $report->isComplete(), 'outcome');
+        if ($case['role_holds'] === 'neither') {
+            self::assertStringContainsString('holds neither', (string) $report->failure?->getMessage());
+        }
+    }
+}

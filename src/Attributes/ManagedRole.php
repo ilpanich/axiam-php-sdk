@@ -28,7 +28,7 @@ final class ManagedRole
      * @param string $name        The role's name on the server.
      * @param string $description Human-readable description.
      * @param bool   $isGlobal    Whether the role applies tenant-wide.
-     * @param array<string,string> $grants Permission KEY => `allow` | `deny`. AXIAM's RBAC
+     * @param array<string,?string> $grants Permission KEY => `allow` | `deny` | `null` (not stated). AXIAM's RBAC
      *        is deny-override: an explicit `deny` beats every allow at any depth, so it is
      *        a strong statement rather than a default a narrower allow can reverse.
      */
