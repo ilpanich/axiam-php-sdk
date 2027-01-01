@@ -30,6 +30,10 @@ final class FederationConfigResponse implements \JsonSerializable
      *     resolves to. Returned so the admin UI can show what will actually be requested without
      *     duplicating the table.
      * @param bool $enabled the server's `enabled` field
+     * @param bool $enforceIdpIssuer SAML only: whether a response with another issuer is
+     *     refused. `false` for a provider from before 1.10.0 until it is turned on.
+     * @param list<string> $extraAcsUrls SAML only: the ACS URLs outside AXIAM the signed-in
+     *     link may use.
      * @param bool $hasBundledMark Whether AXIAM ships this provider's own mark. When true the
      *     button uses it and `button_icon` is refused; when false the button reads "Sign in with
      *     <provider>" and may carry a custom icon.
@@ -48,6 +52,9 @@ final class FederationConfigResponse implements \JsonSerializable
      *     written before the field existed.
      * @param list<string> $scopes Scopes as stored. Empty means "use the per-kind default";
      *     see `effective_scopes`.
+     * @param bool $sharedCallbackUrl Whether the provider returns the browser to the callback
+     *     URL that providers from before 1.10.0 share, instead of to its own.
+     * @param bool $sharedCallbackUrlAvailable Whether `shared_callback_url` may be turned on.
      * @param string $tenantId the server's `tenant_id` field
      * @param TokenExchangeTrustResponse $tokenExchange X4 external token-exchange trust.
      * @param string $updatedAt the server's `updated_at` field
@@ -57,6 +64,8 @@ final class FederationConfigResponse implements \JsonSerializable
      * @param string|null $authorizationEndpoint OAuth2-variant authorization endpoint.
      *     (optional)
      * @param string|null $buttonIcon Custom sign-in-button icon, when one is set. (optional)
+     * @param string|null $idpEntityId SAML only: the IdP's entity ID; `null` until the
+     *     metadata was fetched. (optional)
      * @param string|null $idpMetadataSigningCertPem SAML only: the certificate the IdP's
      *     metadata must be signed with (#530); `null` when the metadata is not signature-checked.
      *     (optional)
@@ -76,6 +85,8 @@ final class FederationConfigResponse implements \JsonSerializable
         public readonly string $createdAt,
         public readonly array $effectiveScopes,
         public readonly bool $enabled,
+        public readonly bool $enforceIdpIssuer,
+        public readonly array $extraAcsUrls,
         public readonly bool $hasBundledMark,
         public readonly string $id,
         public readonly bool $managesAccounts,
@@ -86,6 +97,8 @@ final class FederationConfigResponse implements \JsonSerializable
         public readonly string $provider,
         public readonly string $providerKind,
         public readonly array $scopes,
+        public readonly bool $sharedCallbackUrl,
+        public readonly bool $sharedCallbackUrlAvailable,
         public readonly string $tenantId,
         public readonly TokenExchangeTrustResponse $tokenExchange,
         public readonly string $updatedAt,
@@ -93,6 +106,7 @@ final class FederationConfigResponse implements \JsonSerializable
         public readonly ?string $appleTeamId = null,
         public readonly ?string $authorizationEndpoint = null,
         public readonly ?string $buttonIcon = null,
+        public readonly ?string $idpEntityId = null,
         public readonly ?string $idpMetadataSigningCertPem = null,
         public readonly ?string $metadataUrl = null,
         public readonly ?string $providerSlug = null,
@@ -117,6 +131,8 @@ final class FederationConfigResponse implements \JsonSerializable
             (string) ModelDecode::need($data, 'created_at', self::class),
             array_values(array_map(static fn (mixed $v): string => (string) $v, (array) ModelDecode::need($data, 'effective_scopes', self::class))),
             (bool) ModelDecode::need($data, 'enabled', self::class),
+            isset($data['enforce_idp_issuer']) ? (bool) $data['enforce_idp_issuer'] : false,
+            isset($data['extra_acs_urls']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['extra_acs_urls'])) : [],
             (bool) ModelDecode::need($data, 'has_bundled_mark', self::class),
             (string) ModelDecode::need($data, 'id', self::class),
             isset($data['manages_accounts']) ? (bool) $data['manages_accounts'] : false,
@@ -127,6 +143,8 @@ final class FederationConfigResponse implements \JsonSerializable
             (string) ModelDecode::need($data, 'provider', self::class),
             (string) ModelDecode::need($data, 'provider_kind', self::class),
             array_values(array_map(static fn (mixed $v): string => (string) $v, (array) ModelDecode::need($data, 'scopes', self::class))),
+            isset($data['shared_callback_url']) ? (bool) $data['shared_callback_url'] : true,
+            isset($data['shared_callback_url_available']) ? (bool) $data['shared_callback_url_available'] : false,
             (string) ModelDecode::need($data, 'tenant_id', self::class),
             TokenExchangeTrustResponse::fromArray((array) ModelDecode::need($data, 'token_exchange', self::class)),
             (string) ModelDecode::need($data, 'updated_at', self::class),
@@ -134,6 +152,7 @@ final class FederationConfigResponse implements \JsonSerializable
             isset($data['apple_team_id']) ? (string) $data['apple_team_id'] : null,
             isset($data['authorization_endpoint']) ? (string) $data['authorization_endpoint'] : null,
             isset($data['button_icon']) ? (string) $data['button_icon'] : null,
+            isset($data['idp_entity_id']) ? (string) $data['idp_entity_id'] : null,
             isset($data['idp_metadata_signing_cert_pem']) ? (string) $data['idp_metadata_signing_cert_pem'] : null,
             isset($data['metadata_url']) ? (string) $data['metadata_url'] : null,
             isset($data['provider_slug']) ? (string) $data['provider_slug'] : null,
@@ -192,6 +211,8 @@ final class FederationConfigResponse implements \JsonSerializable
         $out['created_at'] = $this->createdAt;
         $out['effective_scopes'] = $this->effectiveScopes;
         $out['enabled'] = $this->enabled;
+        $out['enforce_idp_issuer'] = $this->enforceIdpIssuer;
+        $out['extra_acs_urls'] = $this->extraAcsUrls;
         $out['has_bundled_mark'] = $this->hasBundledMark;
         $out['id'] = $this->id;
         $out['manages_accounts'] = $this->managesAccounts;
@@ -202,6 +223,8 @@ final class FederationConfigResponse implements \JsonSerializable
         $out['provider'] = $this->provider;
         $out['provider_kind'] = $this->providerKind;
         $out['scopes'] = $this->scopes;
+        $out['shared_callback_url'] = $this->sharedCallbackUrl;
+        $out['shared_callback_url_available'] = $this->sharedCallbackUrlAvailable;
         $out['tenant_id'] = $this->tenantId;
         $out['token_exchange'] = ($log ? $this->tokenExchange->jsonSerialize() : $this->tokenExchange->toArray());
         $out['updated_at'] = $this->updatedAt;
@@ -216,6 +239,9 @@ final class FederationConfigResponse implements \JsonSerializable
         }
         if ($this->buttonIcon !== null) {
             $out['button_icon'] = $this->buttonIcon;
+        }
+        if ($this->idpEntityId !== null) {
+            $out['idp_entity_id'] = $this->idpEntityId;
         }
         if ($this->idpMetadataSigningCertPem !== null) {
             $out['idp_metadata_signing_cert_pem'] = $this->idpMetadataSigningCertPem;

@@ -316,7 +316,8 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.76** (§34.20, the client side of AXIAM 1.9.0: see the list below this
+This SDK conforms to **contract 1.77** (§34.21, the SDK clauses of the AXIAM 1.10.0 security round; see
+the change log). It conforms to **contract 1.76** (§34.20, the client side of AXIAM 1.9.0: see the list below this
 paragraph). It conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
 `204`, the webhook header rules, `clientIp` on a token exchange, `revokeRegistrationToken()` and
 managed provider links). It conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,

@@ -106,11 +106,11 @@ final class EcdsaKeyAlgorithmTest extends ManagementRouteTestCase
 
         foreach ([Models\KeyAlgorithm::EcdsaP384, Models\KeyAlgorithm::EcdsaP521] as $algorithm) {
             $certificates->generate(new Models\CreateCertificateRequest(
-                Models\CertificateType::Server,
-                self::uuid(),
-                $algorithm,
-                'example',
-                365,
+                certType: Models\CertificateType::Server,
+                issuerCaId: self::uuid(),
+                keyAlgorithm: $algorithm,
+                subject: 'example',
+                validityDays: 365,
             ));
         }
 
@@ -128,11 +128,11 @@ final class EcdsaKeyAlgorithmTest extends ManagementRouteTestCase
 
         try {
             $this->client()->management()->certificates()->generate(new Models\CreateCertificateRequest(
-                Models\CertificateType::Server,
-                self::uuid(),
-                $decoded->keyAlgorithm,
-                'example',
-                365,
+                certType: Models\CertificateType::Server,
+                issuerCaId: self::uuid(),
+                keyAlgorithm: $decoded->keyAlgorithm,
+                subject: 'example',
+                validityDays: 365,
             ));
             self::fail('an Unknown key algorithm must be refused before any request is made');
         } catch (ValidationError) {

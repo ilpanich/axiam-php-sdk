@@ -716,10 +716,10 @@ final class ManagementSemanticsTest extends ManagementTestCase
         $client = $this->signedInClient(200, self::certificate(null));
 
         $result = $client->management()->certificates()->signCsr(new Models\SignCertificateCsrRequest(
-            Models\CertificateType::Device,
-            '-----BEGIN CERTIFICATE REQUEST-----',
-            self::ORG_ID,
-            90,
+            certType: Models\CertificateType::Device,
+            csrPem: '-----BEGIN CERTIFICATE REQUEST-----',
+            issuerCaId: self::ORG_ID,
+            validityDays: 90,
         ));
 
         self::assertInstanceOf(Models\Certificate::class, $result);

@@ -122,6 +122,12 @@ DEFAULT_WHEN_ABSENT: dict[str, str] = {
     "manages_accounts": "false",
     "single_use": "false",
     "allowed_client_ids": "[]",
+    # Contract 1.77 (§27.19): a server up to 1.9.x sends none of these. It has neither the
+    # issuer check nor the extra ACS URLs, and its browser returns to the shared callback.
+    "enforce_idp_issuer": "false",
+    "extra_acs_urls": "[]",
+    "shared_callback_url": "true",
+    "shared_callback_url_available": "false",
 }
 
 # `type`-tagged unions that are OPEN: an unrecognised tag decodes to a `<Name>Unknown`

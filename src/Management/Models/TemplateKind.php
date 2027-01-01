@@ -55,6 +55,9 @@ enum TemplateKind: string
     /** The wire value `password_changed`. */
     case PasswordChanged = 'password_changed';
 
+    /** The wire value `sign_in_factor_changed`. */
+    case SignInFactorChanged = 'sign_in_factor_changed';
+
     /** A value this SDK's copy of the spec does not list; see the type's summary. */
     case Unknown = '';
 

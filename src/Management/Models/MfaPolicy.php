@@ -15,8 +15,8 @@ final class MfaPolicy implements \JsonSerializable
 {
     /**
      * Constructs a MfaPolicy.
-     * @param int $mfaChallengeLifetimeSecs Stored and returned by the settings API, but not
-     *     read by the server: the deployment's `AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS` applies.
+     * @param int $mfaChallengeLifetimeSecs Lifetime of MFA and WebAuthn challenges, at least
+     *     60 seconds and never above the deployment's `AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS`.
      * @param bool $mfaEnforced the server's `mfa_enforced` field
      */
     public function __construct(

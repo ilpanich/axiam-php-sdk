@@ -133,7 +133,7 @@ final class NetworkManagementTest extends ManagementRouteTestCase
             $paths[] = $operation['method'] . ' ' . $operation['path'];
         }
         self::assertCount(12, $paths);
-        self::assertSame(216, $registry['operation_count']);
+        self::assertSame(218, $registry['operation_count']);
         self::assertSame(30, $registry['namespace_count']);
         self::assertNotContains('POST /api/v1/network/decide', $paths);
         self::assertArrayHasKey('POST /api/v1/network/decide', $registry['excluded_operations']);

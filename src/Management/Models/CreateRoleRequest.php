@@ -16,7 +16,9 @@ final class CreateRoleRequest implements \JsonSerializable
     /**
      * Constructs a CreateRoleRequest.
      * @param string $description the server's `description` field
-     * @param bool $isGlobal the server's `is_global` field
+     * @param bool $isGlobal A global role applies to every resource, whatever resource its
+     *     assignment names: in the tenant it is assigned in and, assigned in the organization
+     *     scope, in every tenant of the organization that the assignment's `tenant_scope` admits.
      * @param string $name the server's `name` field
      */
     public function __construct(

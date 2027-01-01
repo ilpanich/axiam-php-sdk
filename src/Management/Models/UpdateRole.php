@@ -20,7 +20,9 @@ final class UpdateRole implements \JsonSerializable
     /**
      * Constructs a UpdateRole.
      * @param string|null $description the server's `description` field (optional)
-     * @param bool|null $isGlobal the server's `is_global` field (optional)
+     * @param bool|null $isGlobal Whether the role is global: see [`Role::is_global`]. It
+     *     reaches every tenant of the organization when assigned in the organization scope.
+     *     (optional)
      * @param string|null $name the server's `name` field (optional)
      */
     public function __construct(

@@ -24,6 +24,7 @@ final class OidcAuthorizeRequest implements \JsonSerializable
      * @param \Axiam\Sdk\Core\Sensitive|null $currentPassword U-2b — the caller's current
      *     password (step-up). Required: linking a provider adds a way to sign in to the caller's
      *     account. (optional)
+     * @param FactorProof|null $factorProof the server's `factor_proof` field (optional)
      * @param string|null $state Accepted for compatibility and **ignored** (U-bundle review
      *     L4): the server generates the `state`, writes it into the authorization URL and returns
      *     it in the response. A caller-chosen value would let whoever chose it plant a link
@@ -34,6 +35,7 @@ final class OidcAuthorizeRequest implements \JsonSerializable
         public readonly string $nonce,
         public readonly string $redirectUri,
         public readonly ?\Axiam\Sdk\Core\Sensitive $currentPassword = null,
+        public readonly ?FactorProof $factorProof = null,
         public readonly ?string $state = null,
     ) {
     }
@@ -49,6 +51,7 @@ final class OidcAuthorizeRequest implements \JsonSerializable
             (string) ModelDecode::need($data, 'nonce', self::class),
             (string) ModelDecode::need($data, 'redirect_uri', self::class),
             isset($data['current_password']) ? new \Axiam\Sdk\Core\Sensitive((string) $data['current_password']) : null,
+            isset($data['factor_proof']) ? FactorProof::fromArray((array) $data['factor_proof']) : null,
             isset($data['state']) ? (string) $data['state'] : null,
         );
     }
@@ -63,18 +66,7 @@ final class OidcAuthorizeRequest implements \JsonSerializable
      */
     public function toArray(): array
     {
-        $out = [];
-        $out['config_id'] = $this->configId;
-        $out['nonce'] = $this->nonce;
-        $out['redirect_uri'] = $this->redirectUri;
-        if ($this->currentPassword !== null) {
-            $out['current_password'] = $this->currentPassword;
-        }
-        if ($this->state !== null) {
-            $out['state'] = $this->state;
-        }
-
-        return $out;
+        return $this->render(false);
     }
 
     /**
@@ -84,10 +76,40 @@ final class OidcAuthorizeRequest implements \JsonSerializable
      * `json_encode($model)` in application code prints `[SENSITIVE]`. The one place a secret
      * is revealed is {@see \Axiam\Sdk\Management\ManagementTransport}, on the way to the wire
      * and nowhere else (§27.5).
+     *
+     * Rendering for a log line never fails: an unknown union arm renders its discriminator and
+     * an unrecognised enum value its empty `Unknown` spelling here, and only {@see
+     * self::toArray()} -- the request path -- refuses to send it (CONTRACT.md §31.2, §34.2
+     * P12.2).
      * @return array<string,mixed>
      */
     public function jsonSerialize(): array
     {
-        return $this->toArray();
+        return $this->render(true);
+    }
+
+    /**
+     * The one renderer behind {@see self::toArray()} (`$log` false: refuses an unknown
+     * enum value or union arm) and {@see self::jsonSerialize()} (`$log` true: never throws).
+     *
+     * @return array<string,mixed>
+     */
+    private function render(bool $log): array
+    {
+        $out = [];
+        $out['config_id'] = $this->configId;
+        $out['nonce'] = $this->nonce;
+        $out['redirect_uri'] = $this->redirectUri;
+        if ($this->currentPassword !== null) {
+            $out['current_password'] = $this->currentPassword;
+        }
+        if ($this->factorProof !== null) {
+            $out['factor_proof'] = ($log ? $this->factorProof->jsonSerialize() : $this->factorProof->toArray());
+        }
+        if ($this->state !== null) {
+            $out['state'] = $this->state;
+        }
+
+        return $out;
     }
 }

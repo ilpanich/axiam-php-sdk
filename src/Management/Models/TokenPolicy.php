@@ -15,10 +15,11 @@ final class TokenPolicy implements \JsonSerializable
 {
     /**
      * Constructs a TokenPolicy.
-     * @param int $accessTokenLifetimeSecs Stored and returned by the settings API, but not
-     *     read by the server: the deployment's `AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS` applies.
-     * @param int $refreshTokenLifetimeSecs Stored and returned by the settings API, but not
-     *     read by the server: the deployment's `AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS` applies.
+     * @param int $accessTokenLifetimeSecs Lifetime of new access tokens, at least 60 seconds
+     *     and never above the deployment's `AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS`.
+     * @param int $refreshTokenLifetimeSecs Lifetime of new refresh tokens and sessions, at
+     *     least 60 seconds and never above the deployment's
+     *     `AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS`.
      */
     public function __construct(
         public readonly int $accessTokenLifetimeSecs,

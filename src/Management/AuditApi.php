@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Axiam\Sdk\Management;
 
 use Axiam\Sdk\Management\Models\AuditLogEntry;
+use Axiam\Sdk\Management\Models\AuditVerification;
 
 /**
  * Append-only audit log, read-only by construction.
@@ -84,5 +85,53 @@ final class AuditApi extends ManagementSupport
             $page ?? new PageRequest(),
             static fn (array $item): AuditLogEntry => AuditLogEntry::fromArray($item),
         );
+    }
+
+    /**
+     * `GET /api/v1/audit-logs/verify`
+     * @param string|null $from the optional `from` query parameter
+     * @param string|null $to the optional `to` query parameter
+     * @param string|null $cursor the optional `cursor` query parameter
+     * @return AuditVerification
+     */
+    public function verify(
+        ?string $from = null,
+        ?string $to = null,
+        ?string $cursor = null,
+    ): AuditVerification {
+        $decoded = $this->transport->send(
+            'audit.verify',
+            'GET',
+            '/api/v1/audit-logs/verify',
+            [],
+            ['from' => $from, 'to' => $to, 'cursor' => $cursor],
+            null,
+        );
+
+        return AuditVerification::fromArray($decoded ?? []);
+    }
+
+    /**
+     * `GET /api/v1/audit-logs/system/verify`
+     * @param string|null $from the optional `from` query parameter
+     * @param string|null $to the optional `to` query parameter
+     * @param string|null $cursor the optional `cursor` query parameter
+     * @return AuditVerification
+     */
+    public function verifySystem(
+        ?string $from = null,
+        ?string $to = null,
+        ?string $cursor = null,
+    ): AuditVerification {
+        $decoded = $this->transport->send(
+            'audit.verify_system',
+            'GET',
+            '/api/v1/audit-logs/system/verify',
+            [],
+            ['from' => $from, 'to' => $to, 'cursor' => $cursor],
+            null,
+        );
+
+        return AuditVerification::fromArray($decoded ?? []);
     }
 }

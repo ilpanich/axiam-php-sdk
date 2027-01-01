@@ -49,6 +49,14 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
      * @param \Axiam\Sdk\Core\Sensitive|null $clientSecret the server's `client_secret` field —
      *     a one-time secret (§27.5) (optional)
      * @param bool|null $enabled the server's `enabled` field (optional)
+     * @param bool|null $enforceIdpIssuer SAML only: `true` refuses responses with another
+     *     issuer than `idp_entity_id`, for a provider from before 1.10.0. It cannot be turned off
+     *     again. (optional)
+     * @param list<string>|null $extraAcsUrls SAML only: replaces the extra ACS URLs; see the
+     *     create request. (optional)
+     * @param string|null $idpEntityId SAML only: the IdP's entity ID. Explicit `null` clears
+     *     it, and the next fetch of the metadata fills it again; omitted leaves it. A change is
+     *     audited (`federation.identity_source_changed`). (optional)
      * @param string|\Axiam\Sdk\Management\JsonNull|null $idpMetadataSigningCertPem SAML only:
      *     the IdP metadata signing certificate (#530). Explicit `null` clears it; omitted leaves
      *     it. Clearing it is audited (`federation.metadata_signing_cert_cleared`), and so is
@@ -76,6 +84,11 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
      * @param bool|null $requirePkce Send PKCE on the authorization request. (optional)
      * @param list<string>|null $scopes Scopes to request. Replaced wholesale; empty restores
      *     the per-kind default. (optional)
+     * @param bool|null $sharedCallbackUrl Migration flag for a provider from before 1.10.0:
+     *     `true` keeps the callback URL such providers share, `false` moves this one to its own,
+     *     which has to be registered at the provider first. `true` is refused for a provider
+     *     created since. A change is audited (`federation.shared_callback_url_changed`).
+     *     (optional)
      * @param string|\Axiam\Sdk\Management\JsonNull|null $tokenEndpoint OAuth2-variant token
      *     endpoint. Explicit `null` clears it. `null` leaves the member ABSENT; {@see
      *     \Axiam\Sdk\Management\JsonNull::Null} is an explicit JSON `null`, which is not the same
@@ -100,6 +113,9 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
         public readonly ?string $clientId = null,
         public readonly ?\Axiam\Sdk\Core\Sensitive $clientSecret = null,
         public readonly ?bool $enabled = null,
+        public readonly ?bool $enforceIdpIssuer = null,
+        public readonly ?array $extraAcsUrls = null,
+        public readonly ?string $idpEntityId = null,
         public readonly string|\Axiam\Sdk\Management\JsonNull|null $idpMetadataSigningCertPem = null,
         public readonly string|\Axiam\Sdk\Management\JsonNull|null $idpSigningCertPem = null,
         public readonly ?bool $managesAccounts = null,
@@ -109,6 +125,7 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
         public readonly string|\Axiam\Sdk\Management\JsonNull|null $providerSlug = null,
         public readonly ?bool $requirePkce = null,
         public readonly ?array $scopes = null,
+        public readonly ?bool $sharedCallbackUrl = null,
         public readonly string|\Axiam\Sdk\Management\JsonNull|null $tokenEndpoint = null,
         public readonly ?TokenExchangeTrustRequest $tokenExchange = null,
         public readonly string|\Axiam\Sdk\Management\JsonNull|null $userinfoEndpoint = null,
@@ -134,6 +151,9 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
             isset($data['client_id']) ? (string) $data['client_id'] : null,
             isset($data['client_secret']) ? new \Axiam\Sdk\Core\Sensitive((string) $data['client_secret']) : null,
             isset($data['enabled']) ? (bool) $data['enabled'] : null,
+            isset($data['enforce_idp_issuer']) ? (bool) $data['enforce_idp_issuer'] : null,
+            isset($data['extra_acs_urls']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['extra_acs_urls'])) : null,
+            isset($data['idp_entity_id']) ? (string) $data['idp_entity_id'] : null,
             array_key_exists('idp_metadata_signing_cert_pem', $data) ? ($data['idp_metadata_signing_cert_pem'] === null ? \Axiam\Sdk\Management\JsonNull::Null : (string) $data['idp_metadata_signing_cert_pem']) : null,
             array_key_exists('idp_signing_cert_pem', $data) ? ($data['idp_signing_cert_pem'] === null ? \Axiam\Sdk\Management\JsonNull::Null : (string) $data['idp_signing_cert_pem']) : null,
             isset($data['manages_accounts']) ? (bool) $data['manages_accounts'] : null,
@@ -143,6 +163,7 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
             array_key_exists('provider_slug', $data) ? ($data['provider_slug'] === null ? \Axiam\Sdk\Management\JsonNull::Null : (string) $data['provider_slug']) : null,
             isset($data['require_pkce']) ? (bool) $data['require_pkce'] : null,
             isset($data['scopes']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['scopes'])) : null,
+            isset($data['shared_callback_url']) ? (bool) $data['shared_callback_url'] : null,
             array_key_exists('token_endpoint', $data) ? ($data['token_endpoint'] === null ? \Axiam\Sdk\Management\JsonNull::Null : (string) $data['token_endpoint']) : null,
             isset($data['token_exchange']) ? TokenExchangeTrustRequest::fromArray((array) $data['token_exchange']) : null,
             array_key_exists('userinfo_endpoint', $data) ? ($data['userinfo_endpoint'] === null ? \Axiam\Sdk\Management\JsonNull::Null : (string) $data['userinfo_endpoint']) : null,
@@ -226,6 +247,15 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
         if ($this->enabled !== null) {
             $out['enabled'] = $this->enabled;
         }
+        if ($this->enforceIdpIssuer !== null) {
+            $out['enforce_idp_issuer'] = $this->enforceIdpIssuer;
+        }
+        if ($this->extraAcsUrls !== null) {
+            $out['extra_acs_urls'] = $this->extraAcsUrls;
+        }
+        if ($this->idpEntityId !== null) {
+            $out['idp_entity_id'] = $this->idpEntityId;
+        }
         if ($this->idpMetadataSigningCertPem !== null) {
             $out['idp_metadata_signing_cert_pem'] = $this->idpMetadataSigningCertPem instanceof \Axiam\Sdk\Management\JsonNull ? null : $this->idpMetadataSigningCertPem;
         }
@@ -252,6 +282,9 @@ final class UpdateFederationConfigRequest implements \JsonSerializable
         }
         if ($this->scopes !== null) {
             $out['scopes'] = $this->scopes;
+        }
+        if ($this->sharedCallbackUrl !== null) {
+            $out['shared_callback_url'] = $this->sharedCallbackUrl;
         }
         if ($this->tokenEndpoint !== null) {
             $out['token_endpoint'] = $this->tokenEndpoint instanceof \Axiam\Sdk\Management\JsonNull ? null : $this->tokenEndpoint;

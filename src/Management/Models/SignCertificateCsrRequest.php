@@ -35,7 +35,6 @@ final class SignCertificateCsrRequest implements \JsonSerializable
      * @param string $csrPem PEM-encoded PKCS#10 request — a `BEGIN CERTIFICATE REQUEST` block.
      *     The legacy OpenSSL `BEGIN NEW CERTIFICATE REQUEST` header is not accepted.
      * @param string $issuerCaId the server's `issuer_ca_id` field
-     * @param int $validityDays Validity duration in days.
      * @param mixed $metadata the server's `metadata` field (optional)
      * @param list<SubjectAltNameVariant>|null $subjectAltNames See
      *     [`CreateCertificateRequest::subject_alt_names`]. Stated here and never in the CSR, which
@@ -43,15 +42,17 @@ final class SignCertificateCsrRequest implements \JsonSerializable
      *     `vault_pki` a `Server` request on this path is refused; use `POST /api/v1/certificates`.
      *     (optional)
      * @param string|null $userId See [`CreateCertificateRequest::user_id`]. (optional)
+     * @param int|null $validityDays See [`CreateCertificateRequest::validity_days`].
+     *     (optional)
      */
     public function __construct(
         public readonly CertificateType $certType,
         public readonly string $csrPem,
         public readonly string $issuerCaId,
-        public readonly int $validityDays,
         public readonly mixed $metadata = null,
         public readonly ?array $subjectAltNames = null,
         public readonly ?string $userId = null,
+        public readonly ?int $validityDays = null,
     ) {
     }
 
@@ -65,10 +66,10 @@ final class SignCertificateCsrRequest implements \JsonSerializable
             CertificateType::fromWire((string) ModelDecode::need($data, 'cert_type', self::class)),
             (string) ModelDecode::need($data, 'csr_pem', self::class),
             (string) ModelDecode::need($data, 'issuer_ca_id', self::class),
-            (int) ModelDecode::need($data, 'validity_days', self::class),
             isset($data['metadata']) ? $data['metadata'] : null,
             isset($data['subject_alt_names']) ? array_values(array_map(static fn (mixed $v): SubjectAltNameVariant => SubjectAltName::fromArray((array) $v), (array) $data['subject_alt_names'])) : null,
             isset($data['user_id']) ? (string) $data['user_id'] : null,
+            isset($data['validity_days']) ? (int) $data['validity_days'] : null,
         );
         if ($model->certType === CertificateType::Unknown) {
             $model->unknownEnumValues['cert_type'] = (string) $data['cert_type'];
@@ -136,7 +137,6 @@ final class SignCertificateCsrRequest implements \JsonSerializable
         $out['cert_type'] = ($log ? $this->certType->value : $this->certType->toWire());
         $out['csr_pem'] = $this->csrPem;
         $out['issuer_ca_id'] = $this->issuerCaId;
-        $out['validity_days'] = $this->validityDays;
         if ($this->metadata !== null) {
             $out['metadata'] = $this->metadata;
         }
@@ -145,6 +145,9 @@ final class SignCertificateCsrRequest implements \JsonSerializable
         }
         if ($this->userId !== null) {
             $out['user_id'] = $this->userId;
+        }
+        if ($this->validityDays !== null) {
+            $out['validity_days'] = $this->validityDays;
         }
 
         return $out;

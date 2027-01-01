@@ -73,6 +73,9 @@ enum NotificationEventType: string
     /** The wire value `scim_delivery_failed`. */
     case ScimDeliveryFailed = 'scim_delivery_failed';
 
+    /** The wire value `audit_signing_failed`. */
+    case AuditSigningFailed = 'audit_signing_failed';
+
     /** A value this SDK's copy of the spec does not list; see the type's summary. */
     case Unknown = '';
 

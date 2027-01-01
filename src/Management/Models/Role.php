@@ -18,7 +18,9 @@ final class Role implements \JsonSerializable
      * @param string $createdAt the server's `created_at` field
      * @param string $description the server's `description` field
      * @param string $id the server's `id` field
-     * @param bool $isGlobal Global roles grant permissions across all resources.
+     * @param bool $isGlobal A global role applies to every resource, whatever resource its
+     *     assignment names: in the tenant it is assigned in and, assigned in the organization
+     *     scope, in every tenant of the organization that the assignment's `tenant_scope` admits.
      * @param string $name the server's `name` field
      * @param string $tenantId the server's `tenant_id` field
      * @param string $updatedAt the server's `updated_at` field

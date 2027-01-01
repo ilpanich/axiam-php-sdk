@@ -29,30 +29,30 @@ final class SetOrgSettings implements \JsonSerializable
 
     /**
      * Constructs a SetOrgSettings.
-     * @param int $accessTokenLifetimeSecs Stored and returned by the settings API, but not
-     *     read by the server: the deployment's `AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS` applies.
-     * @param bool $adminNotificationsEnabled Stored and returned by the settings API, but not
-     *     read by the server: the tenant's notification rules decide what is mailed.
+     * @param int $accessTokenLifetimeSecs Lifetime of new access tokens, at least 60 seconds
+     *     and never above the deployment's `AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS`.
+     * @param bool $adminNotificationsEnabled Whether the tenant's notification rules send
+     *     mail.
      * @param int $defaultCertValidityDays the server's `default_cert_validity_days` field
-     * @param int $emailVerificationGracePeriodHours Stored and returned by the settings API,
-     *     but not read by the server: the deployment's
-     *     `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS` applies.
-     * @param bool $emailVerificationRequired Stored and returned by the settings API, but not
-     *     read by the server: password sign-in refuses an unverified account after the
-     *     deployment's `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS`, whatever this says.
+     * @param int $emailVerificationGracePeriodHours Hours an unverified account may still sign
+     *     in with a password, never above the deployment's
+     *     `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS`.
+     * @param bool $emailVerificationRequired Whether password sign-in refuses an unverified
+     *     account once the grace period has passed.
      * @param bool $hibpCheckEnabled the server's `hibp_check_enabled` field
      * @param float $lockoutBackoffMultiplier the server's `lockout_backoff_multiplier` field
      * @param int $lockoutDurationSecs the server's `lockout_duration_secs` field
      * @param int $maxCertValidityDays the server's `max_cert_validity_days` field
      * @param int $maxFailedLoginAttempts the server's `max_failed_login_attempts` field
      * @param int $maxLockoutDurationSecs the server's `max_lockout_duration_secs` field
-     * @param int $mfaChallengeLifetimeSecs Stored and returned by the settings API, but not
-     *     read by the server: the deployment's `AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS` applies.
+     * @param int $mfaChallengeLifetimeSecs Lifetime of MFA and WebAuthn challenges, at least
+     *     60 seconds and never above the deployment's `AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS`.
      * @param bool $mfaEnforced the server's `mfa_enforced` field
      * @param int $minLength the server's `min_length` field
      * @param int $passwordHistoryCount the server's `password_history_count` field
-     * @param int $refreshTokenLifetimeSecs Stored and returned by the settings API, but not
-     *     read by the server: the deployment's `AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS` applies.
+     * @param int $refreshTokenLifetimeSecs Lifetime of new refresh tokens and sessions, at
+     *     least 60 seconds and never above the deployment's
+     *     `AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS`.
      * @param bool $requireDigits the server's `require_digits` field
      * @param bool $requireLowercase the server's `require_lowercase` field
      * @param bool $requireSymbols the server's `require_symbols` field

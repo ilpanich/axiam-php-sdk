@@ -46,6 +46,12 @@ final class CreateFederationConfigRequest implements \JsonSerializable
      *     Apple and Microsoft all publish sign-in-button rules that require their own mark, so
      *     substituting a picture would produce a button that breaks the guidelines it exists to
      *     follow. (optional)
+     * @param list<string>|null $extraAcsUrls SAML only: Assertion Consumer Service URLs
+     *     outside AXIAM that the signed-in link (`/api/v1/federation/saml/authn-request`) may use,
+     *     compared exactly. The server's own ACS URL needs no entry. (optional)
+     * @param string|null $idpEntityId SAML only: the IdP's entity ID, which the `Issuer` of
+     *     its responses has to equal. Omitted, it is taken from the metadata at the first sign-in.
+     *     (optional)
      * @param string|null $idpMetadataSigningCertPem SAML only: the PEM certificate the IdP
      *     signs its metadata document with (#530). When set, the metadata must carry one SHA-2
      *     signature on its `EntityDescriptor` root that verifies against it, or no sign-in starts.
@@ -93,6 +99,8 @@ final class CreateFederationConfigRequest implements \JsonSerializable
         public readonly mixed $attributeMap = null,
         public readonly ?string $authorizationEndpoint = null,
         public readonly ?string $buttonIcon = null,
+        public readonly ?array $extraAcsUrls = null,
+        public readonly ?string $idpEntityId = null,
         public readonly ?string $idpMetadataSigningCertPem = null,
         public readonly ?string $idpSigningCertPem = null,
         public readonly ?bool $managesAccounts = null,
@@ -128,6 +136,8 @@ final class CreateFederationConfigRequest implements \JsonSerializable
             isset($data['attribute_map']) ? $data['attribute_map'] : null,
             isset($data['authorization_endpoint']) ? (string) $data['authorization_endpoint'] : null,
             isset($data['button_icon']) ? (string) $data['button_icon'] : null,
+            isset($data['extra_acs_urls']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['extra_acs_urls'])) : null,
+            isset($data['idp_entity_id']) ? (string) $data['idp_entity_id'] : null,
             isset($data['idp_metadata_signing_cert_pem']) ? (string) $data['idp_metadata_signing_cert_pem'] : null,
             isset($data['idp_signing_cert_pem']) ? (string) $data['idp_signing_cert_pem'] : null,
             isset($data['manages_accounts']) ? (bool) $data['manages_accounts'] : null,
@@ -214,6 +224,12 @@ final class CreateFederationConfigRequest implements \JsonSerializable
         }
         if ($this->buttonIcon !== null) {
             $out['button_icon'] = $this->buttonIcon;
+        }
+        if ($this->extraAcsUrls !== null) {
+            $out['extra_acs_urls'] = $this->extraAcsUrls;
+        }
+        if ($this->idpEntityId !== null) {
+            $out['idp_entity_id'] = $this->idpEntityId;
         }
         if ($this->idpMetadataSigningCertPem !== null) {
             $out['idp_metadata_signing_cert_pem'] = $this->idpMetadataSigningCertPem;

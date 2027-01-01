@@ -16,7 +16,7 @@ final class CreateScopeRequest implements \JsonSerializable
     /**
      * Constructs a CreateScopeRequest.
      * @param string $description the server's `description` field
-     * @param string $name the server's `name` field
+     * @param string $name At most 256 bytes of UTF-8.
      */
     public function __construct(
         public readonly string $description,

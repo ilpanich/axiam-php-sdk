@@ -19,7 +19,7 @@ final class UpdatePermissionRequest implements \JsonSerializable
 {
     /**
      * Constructs a UpdatePermissionRequest.
-     * @param string|null $action the server's `action` field (optional)
+     * @param string|null $action At most 256 bytes of UTF-8. (optional)
      * @param string|null $description the server's `description` field (optional)
      */
     public function __construct(

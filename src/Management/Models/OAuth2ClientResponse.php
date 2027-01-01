@@ -71,6 +71,8 @@ final class OAuth2ClientResponse implements \JsonSerializable
      *     starts with when a request carries no hint; absent for none. Echoed as stored: a value
      *     whose provider has since been disabled is shown, and ignored at the authorization
      *     endpoint. (optional)
+     * @param TokenSigningAlg|null $idTokenSignedResponseAlg the server's
+     *     `id_token_signed_response_alg` field (optional)
      * @param string|null $jwks X5.1 — echoed so an operator can confirm which key source is
      *     registered. The document itself is public key material, so returning it leaks nothing; a
      *     `jwks_uri` is likewise public by construction. (optional)
@@ -113,6 +115,7 @@ final class OAuth2ClientResponse implements \JsonSerializable
         public readonly ?string $backchannelClientNotificationEndpoint = null,
         public readonly ?CibaDeliveryMode $backchannelTokenDeliveryMode = null,
         public readonly ?string $defaultIdp = null,
+        public readonly ?TokenSigningAlg $idTokenSignedResponseAlg = null,
         public readonly ?string $jwks = null,
         public readonly ?string $jwksUri = null,
         public readonly ?string $lastAuthorizedAt = null,
@@ -153,6 +156,7 @@ final class OAuth2ClientResponse implements \JsonSerializable
             isset($data['backchannel_client_notification_endpoint']) ? (string) $data['backchannel_client_notification_endpoint'] : null,
             isset($data['backchannel_token_delivery_mode']) ? CibaDeliveryMode::fromWire((string) $data['backchannel_token_delivery_mode']) : null,
             isset($data['default_idp']) ? (string) $data['default_idp'] : null,
+            isset($data['id_token_signed_response_alg']) ? TokenSigningAlg::fromWire((string) $data['id_token_signed_response_alg']) : null,
             isset($data['jwks']) ? (string) $data['jwks'] : null,
             isset($data['jwks_uri']) ? (string) $data['jwks_uri'] : null,
             isset($data['last_authorized_at']) ? (string) $data['last_authorized_at'] : null,
@@ -177,6 +181,9 @@ final class OAuth2ClientResponse implements \JsonSerializable
         }
         if ($model->backchannelTokenDeliveryMode === CibaDeliveryMode::Unknown) {
             $model->unknownEnumValues['backchannel_token_delivery_mode'] = (string) $data['backchannel_token_delivery_mode'];
+        }
+        if ($model->idTokenSignedResponseAlg === TokenSigningAlg::Unknown) {
+            $model->unknownEnumValues['id_token_signed_response_alg'] = (string) $data['id_token_signed_response_alg'];
         }
 
         return $model;
@@ -269,6 +276,9 @@ final class OAuth2ClientResponse implements \JsonSerializable
         }
         if ($this->defaultIdp !== null) {
             $out['default_idp'] = $this->defaultIdp;
+        }
+        if ($this->idTokenSignedResponseAlg !== null) {
+            $out['id_token_signed_response_alg'] = ($log ? $this->idTokenSignedResponseAlg->value : $this->idTokenSignedResponseAlg->toWire());
         }
         if ($this->jwks !== null) {
             $out['jwks'] = $this->jwks;

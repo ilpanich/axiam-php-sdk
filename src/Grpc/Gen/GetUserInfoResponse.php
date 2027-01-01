@@ -43,6 +43,15 @@ class GetUserInfoResponse extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>optional string preferred_username = 5;</code>
      */
     protected $preferred_username = null;
+    /**
+     * Whether `email` is verified: the `email_verified` claim of the REST
+     * endpoint. Present together with `email`. False, and absent (an older
+     * server), both mean that the address may be no more than what the account's
+     * holder entered: never identify a person by it then.
+     *
+     * Generated from protobuf field <code>optional bool email_verified = 6;</code>
+     */
+    protected $email_verified = null;
 
     /**
      * Constructor.
@@ -60,6 +69,11 @@ class GetUserInfoResponse extends \Google\Protobuf\Internal\Message
      *           User email. Present only when the token carries the "email" scope.
      *     @type string $preferred_username
      *           Preferred username. Present only when the token carries the "profile" scope.
+     *     @type bool $email_verified
+     *           Whether `email` is verified: the `email_verified` claim of the REST
+     *           endpoint. Present together with `email`. False, and absent (an older
+     *           server), both mean that the address may be no more than what the account's
+     *           holder entered: never identify a person by it then.
      * }
      */
     public function __construct($data = NULL) {
@@ -213,6 +227,48 @@ class GetUserInfoResponse extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkString($var, True);
         $this->preferred_username = $var;
+
+        return $this;
+    }
+
+    /**
+     * Whether `email` is verified: the `email_verified` claim of the REST
+     * endpoint. Present together with `email`. False, and absent (an older
+     * server), both mean that the address may be no more than what the account's
+     * holder entered: never identify a person by it then.
+     *
+     * Generated from protobuf field <code>optional bool email_verified = 6;</code>
+     * @return bool
+     */
+    public function getEmailVerified()
+    {
+        return isset($this->email_verified) ? $this->email_verified : false;
+    }
+
+    public function hasEmailVerified()
+    {
+        return isset($this->email_verified);
+    }
+
+    public function clearEmailVerified()
+    {
+        unset($this->email_verified);
+    }
+
+    /**
+     * Whether `email` is verified: the `email_verified` claim of the REST
+     * endpoint. Present together with `email`. False, and absent (an older
+     * server), both mean that the address may be no more than what the account's
+     * holder entered: never identify a person by it then.
+     *
+     * Generated from protobuf field <code>optional bool email_verified = 6;</code>
+     * @param bool $var
+     * @return $this
+     */
+    public function setEmailVerified($var)
+    {
+        GPBUtil::checkBool($var);
+        $this->email_verified = $var;
 
         return $this;
     }

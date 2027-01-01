@@ -25,16 +25,17 @@ final class CreatePgpKeyRequest implements \JsonSerializable
 
     /**
      * Constructs a CreatePgpKeyRequest.
-     * @param PgpKeyAlgorithm $algorithm the server's `algorithm` field
      * @param string $email Email for the OpenPGP User ID.
      * @param string $name the server's `name` field
      * @param PgpKeyPurpose $purpose the server's `purpose` field
+     * @param PgpKeyAlgorithm|null $algorithm `Rsa4096` when omitted. `Ed25519` can still be
+     *     chosen, but NIST disallows it for new signatures after 2027-12-31. (optional)
      */
     public function __construct(
-        public readonly PgpKeyAlgorithm $algorithm,
         public readonly string $email,
         public readonly string $name,
         public readonly PgpKeyPurpose $purpose,
+        public readonly ?PgpKeyAlgorithm $algorithm = null,
     ) {
     }
 
@@ -45,16 +46,16 @@ final class CreatePgpKeyRequest implements \JsonSerializable
     public static function fromArray(array $data): self
     {
         $model = new self(
-            PgpKeyAlgorithm::fromWire((string) ModelDecode::need($data, 'algorithm', self::class)),
             (string) ModelDecode::need($data, 'email', self::class),
             (string) ModelDecode::need($data, 'name', self::class),
             PgpKeyPurpose::fromWire((string) ModelDecode::need($data, 'purpose', self::class)),
+            isset($data['algorithm']) ? PgpKeyAlgorithm::fromWire((string) $data['algorithm']) : null,
         );
-        if ($model->algorithm === PgpKeyAlgorithm::Unknown) {
-            $model->unknownEnumValues['algorithm'] = (string) $data['algorithm'];
-        }
         if ($model->purpose === PgpKeyPurpose::Unknown) {
             $model->unknownEnumValues['purpose'] = (string) $data['purpose'];
+        }
+        if ($model->algorithm === PgpKeyAlgorithm::Unknown) {
+            $model->unknownEnumValues['algorithm'] = (string) $data['algorithm'];
         }
 
         return $model;
@@ -116,10 +117,12 @@ final class CreatePgpKeyRequest implements \JsonSerializable
     private function render(bool $log): array
     {
         $out = [];
-        $out['algorithm'] = ($log ? $this->algorithm->value : $this->algorithm->toWire());
         $out['email'] = $this->email;
         $out['name'] = $this->name;
         $out['purpose'] = ($log ? $this->purpose->value : $this->purpose->toWire());
+        if ($this->algorithm !== null) {
+            $out['algorithm'] = ($log ? $this->algorithm->value : $this->algorithm->toWire());
+        }
 
         return $out;
     }

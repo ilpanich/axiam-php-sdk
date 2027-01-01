@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `SECURITY.md` states how to report a vulnerability and which releases are supported.
 
+### Changed
+
+- Vendored contract 1.77 and regenerated the §27 layer (218 operations): `audit()->verify()` and
+  `verifySystem()`, the new federation, OAuth2 client and certificate members. Response members new
+  in 1.77 are optional when decoding, so a server up to 1.9.x still decodes.
+- **Breaking** (positional construction only): generated request and response models gained members,
+  and `keyAlgorithm`, `validityDays` and the PGP `algorithm` are now optional. Construct models with
+  named arguments.
+
 ## [1.9.0] - 2026-12-31
 
 ### Fixed
