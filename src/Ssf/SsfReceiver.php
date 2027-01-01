@@ -6,6 +6,7 @@ namespace Axiam\Sdk\Ssf;
 
 use Axiam\Sdk\Auth\NumericDate;
 use Axiam\Sdk\Auth\VerificationJwk;
+use Axiam\Sdk\Core\UrlPolicy;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AxiamException;
 use Axiam\Sdk\Core\ErrorMapper;
@@ -165,6 +166,11 @@ final class SsfReceiver
         }
         if (($jwksUri === null) === ($discoveryUrl === null)) {
             throw self::refuseConfig('jwks_uri', 'give exactly one of jwks_uri and discovery_url');
+        }
+        foreach (['baseUrl' => $baseUrl, 'jwksUri' => $jwksUri, 'discoveryUrl' => $discoveryUrl] as $option => $url) {
+            if ($url !== null) {
+                UrlPolicy::requireConfigured($url, $option);
+            }
         }
         $this->accessTokenProvider = $accessTokenProvider;
         $this->replayStore = $replayStore ?? new InMemoryReplayStore($clock);
@@ -621,10 +627,10 @@ final class SsfReceiver
     private function jwksUri(): string
     {
         if ($this->jwksUri !== null) {
-            return self::secureUrl($this->jwksUri, 'jwks_uri');
+            return $this->jwksUri;
         }
         if ($this->resolvedJwksUri === null) {
-            $response = $this->get(self::secureUrl((string) $this->discoveryUrl, 'discovery_url'), 'SSF configuration fetch');
+            $response = $this->get((string) $this->discoveryUrl, 'SSF configuration fetch');
             $document = json_decode((string) $response->getBody(), true);
             if (!is_array($document) || ($document['issuer'] ?? null) !== $this->issuer) {
                 throw NetworkError::fromMessage('the SSF configuration\'s issuer is not the configured issuer');
@@ -659,17 +665,10 @@ final class SsfReceiver
         return $response;
     }
 
-    /**
-     * Keys are fetched over `https` only — `http` solely for a loopback host, a local test
-     * transmitter — and never from a relative URL.
-     */
+    /** A discovered address is held to the §6 rule before the first request to it. */
     private static function secureUrl(string $url, string $label): string
     {
-        $parts = parse_url($url);
-        $scheme = is_array($parts) ? strtolower($parts['scheme'] ?? '') : '';
-        $host = is_array($parts) ? strtolower(trim($parts['host'] ?? '', '[]')) : '';
-        $loopback = in_array($host, ['localhost', '127.0.0.1', '::1'], true);
-        if ($host === '' || !($scheme === 'https' || ($scheme === 'http' && $loopback))) {
+        if (!UrlPolicy::allows($url)) {
             throw NetworkError::fromMessage(sprintf('%s must be an absolute https URL (CONTRACT.md §32.7, §6)', $label));
         }
 

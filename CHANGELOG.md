@@ -32,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The Symfony listener refuses a controller it cannot reflect, as the Laravel middleware did.
 - The CSRF check of both guards also looks at the received method, so a `POST` with a method
   override to `GET` no longer skips it. A resource id with a trailing newline is refused.
+- **Breaking.** A non-loopback `http` address is refused: base URL, gRPC target, revocation feed,
+  SSF and JWKS addresses at construction, and discovered endpoints before the first request
+  (CONTRACT §6).
+- `customCa` now works on gRPC (the file path was passed where PEM text is expected) and adds to the
+  system roots there too.
 
 ### Changed
 

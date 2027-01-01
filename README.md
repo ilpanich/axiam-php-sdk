@@ -823,6 +823,24 @@ return [
 
 With `acceptPermissionTokens`, `AxiamGate` and `AxiamVoter` also stay within the token's own list.
 
+## HTTPS only, custom CA and caller-supplied clients
+
+Contract 1.77 (§6). Every address the SDK sends a request to is `https`: `baseUrl`, `grpcTarget`,
+the `RevocationFeed`, `SsfReceiver` and `JwksVerifier` addresses, and every endpoint a discovery
+document names. `http` is accepted only for a loopback host (`localhost`, `127.0.0.0/8`, `[::1]`);
+there is no option for anything else. A configured address is refused with
+`\InvalidArgumentException` when the object is built, a discovered one with the operation's error
+before any request. AMQP is `amqps://` only. **Breaking** for a non-loopback `http` address.
+
+`customCa` adds to the system roots. libcurl (REST) keeps its system CA directory where its build
+has one, and the SDK prepends the system bundle PHP knows to the gRPC roots. On a platform with
+neither, the given bundle is the only trust, so include every root you need there. Hostname
+verification stays on.
+
+If you supply your own transport (`transportHandler`, or the `ClientInterface` of
+`RevocationFeed`, `SsfReceiver` and `JwksVerifier`), you then answer for certificate and host name
+verification and for the TLS 1.3 floor: the SDK cannot enforce either inside it.
+
 ## Declarative authorization helpers
 
 CONTRACT.md §11 adds a per-endpoint authorization layer on top of the §10

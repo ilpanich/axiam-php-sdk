@@ -16,11 +16,11 @@ final class UpgradeOriginTest extends TestCase
     {
         $handler = new MockHandler([
             new Response(200, ['Set-Cookie' => 'axiam_access=t0ken; Path=/'], '{"user":{"id":"u"}}'),
-            new Response(301, ['Location' => 'https://axiam.test/api/v1/users']),
+            new Response(301, ['Location' => 'https://localhost/api/v1/users']),
             new Response(200, [], '{"items":[],"total":0}'),
         ]);
         $client = new AxiamClient(
-            'http://axiam.test',
+            'http://localhost',
             'acme',
             orgId: '11111111-1111-4111-8111-111111111111',
             transportHandler: $handler,

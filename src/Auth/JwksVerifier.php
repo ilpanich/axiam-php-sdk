@@ -263,6 +263,7 @@ final class JwksVerifier
          */
         private readonly ?\Closure $wallClock = null,
     ) {
+        \Axiam\Sdk\Core\UrlPolicy::requireConfigured($baseUrl, 'baseUrl');
         $this->audiences = self::normalizeAudiences($expectedAudience);
         $this->clock = $clock ?? static fn (): int => time();
         self::requireDeadlineCapableTransport($this->http);

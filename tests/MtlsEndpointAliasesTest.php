@@ -482,13 +482,13 @@ final class MtlsEndpointAliasesTest extends TestCase
         // The top-level token_endpoint is rewritten to http so the comparison is
         // like-with-like, which is the whole point of the rule.
         $client = $this->clientWithTopLevelTokenEndpoint(
-            ['token_endpoint' => 'http://dev.api.test/oauth2/token'],
-            'http://dev.api.test/oauth2/token',
+            ['token_endpoint' => 'http://127.0.0.2/oauth2/token'],
+            'http://127.0.0.2/oauth2/token',
         );
 
         $client->loginClientCredentials();
 
-        $this->assertOnly('/oauth2/token', 'http://dev.api.test');
+        $this->assertOnly('/oauth2/token', 'http://127.0.0.2');
     }
 
     public function testAMalformedAliasIsInertForAClientNotDoingMtls(): void

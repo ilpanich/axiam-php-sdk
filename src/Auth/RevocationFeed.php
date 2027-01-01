@@ -146,6 +146,7 @@ final class RevocationFeed
         ?int $pollIntervalSeconds = null,
         private readonly ?LoggerInterface $logger = null,
     ) {
+        \Axiam\Sdk\Core\UrlPolicy::requireConfigured($baseUrl, 'baseUrl');
         $this->feedUrl = rtrim($baseUrl, '/') . self::FEED_PATH;
         $interval = $pollIntervalSeconds ?? self::DEFAULT_POLL_INTERVAL_SECONDS;
         $this->pollIntervalSeconds = max($interval, self::MIN_POLL_INTERVAL_SECONDS);

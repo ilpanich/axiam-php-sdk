@@ -339,12 +339,12 @@ final class ConformanceVectorsTest extends TestCase
         }
     }
 
-    private static function configuration(string $issuer): OidcConfiguration
+    private static function configuration(string $issuer, ?string $tokenEndpoint = null): OidcConfiguration
     {
         return new OidcConfiguration(
             issuer: $issuer,
             authorization_endpoint: $issuer . '/oauth2/authorize',
-            token_endpoint: $issuer . '/oauth2/token',
+            token_endpoint: $tokenEndpoint ?? $issuer . '/oauth2/token',
             userinfo_endpoint: $issuer . '/oauth2/userinfo',
             jwks_uri: $issuer . '/oauth2/jwks',
             revocation_endpoint: $issuer . '/oauth2/revoke',
@@ -396,5 +396,75 @@ final class ConformanceVectorsTest extends TestCase
             'accept' => self::assertSame($case['jkt'], $jkt),
             'refuse' => self::assertNull($jkt),
         };
+    }
+
+    // -- url_policy (§6) -------------------------------------------------------------
+
+    /** @return iterable<string,array{string,array<string,mixed>}> */
+    public static function urlPolicyCases(): iterable
+    {
+        $options = [
+            'baseUrl', 'grpcTarget', 'revocationFeed', 'jwksVerifier', 'ssfBaseUrl', 'ssfJwksUri',
+            'ssfDiscoveryUrl', 'discovered token_endpoint',
+        ];
+        foreach (self::group('url_policy')['cases'] as $case) {
+            foreach ($options as $option) {
+                // A scheme-less value is no URL; as a gRPC target it is opened with TLS.
+                if ($option === 'grpcTarget' && ($case['scheme_less'] ?? false) === true) {
+                    continue;
+                }
+                yield $option . ': ' . var_export($case['url'], true) => [$option, $case];
+            }
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider urlPolicyCases
+     */
+    public function testUrlPolicy(string $option, array $case): void
+    {
+        $url = (string) $case['url'];
+        $requests = [];
+        $handler = static function (RequestInterface $request) use (&$requests) {
+            $requests[] = $request;
+
+            return \GuzzleHttp\Promise\Create::promiseFor(
+                new \GuzzleHttp\Psr7\Response(400, [], '{"error":"invalid_client"}')
+            );
+        };
+        $http = new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create($handler)]);
+
+        $refused = false;
+        try {
+            match ($option) {
+                'baseUrl' => new AxiamClient($url, 'acme', transportHandler: $handler),
+                'grpcTarget' => new AxiamClient(self::BASE, 'acme', grpcTarget: $url, transportHandler: $handler),
+                'revocationFeed' => new RevocationFeed($http, $url),
+                'jwksVerifier' => new JwksVerifier($http, $url),
+                'ssfBaseUrl' => new SsfReceiver($http, $url, 'i', 'a', jwksUri: self::BASE . '/jwks'),
+                'ssfJwksUri' => new SsfReceiver($http, self::BASE, 'i', 'a', jwksUri: $url),
+                'ssfDiscoveryUrl' => new SsfReceiver($http, self::BASE, 'i', 'a', discoveryUrl: $url),
+                'discovered token_endpoint' => (new AxiamClient(
+                    self::BASE,
+                    'acme',
+                    oidcClientId: 'c',
+                    oidcClientSecret: 's',
+                    oidcTenantId: self::ID,
+                    transportHandler: $handler,
+                ))->loginClientCredentials(configuration: self::configuration(self::BASE, $url)),
+            };
+        } catch (\InvalidArgumentException) {
+            $refused = true;
+        } catch (\Axiam\Sdk\Core\AxiamException $e) {
+            // The stub's answer, or the refusal of a discovered endpoint before any request.
+            $refused = $requests === [];
+        }
+
+        self::assertSame($case['expect'] === 'refuse', $refused);
+        if ($refused) {
+            self::assertSame([], $requests, 'a refused address gets no request');
+        }
     }
 }

@@ -125,7 +125,8 @@ use Psr\Log\NullLogger;
  * `crypto_method` option set to `STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT`, so a peer that offers
  * only TLS 1.2 or older fails the handshake (surfaced as {@see NetworkError}). There is no
  * option that lowers the floor. A caller-supplied `transportHandler` that is neither Guzzle's
- * cURL nor its stream handler owns its own TLS and is outside this guarantee.
+ * cURL nor its stream handler owns its own TLS: the caller then answers for certificate and host
+ * name verification and for the TLS 1.3 floor.
  */
 final class AxiamClient
 {
@@ -414,6 +415,19 @@ final class AxiamClient
             );
         }
 
+        // §6 (contract 1.77): https only, checked before anything is built or sent.
+        \Axiam\Sdk\Core\UrlPolicy::requireConfigured($baseUrl, 'baseUrl');
+        // A gRPC target is `host:port` (or `dns:///host:port`) and is always opened with TLS.
+        // One written as a URL is held to the same rule, and reduced to its authority.
+        if ($grpcTarget !== null && !str_starts_with($grpcTarget, 'dns:///')
+            && ($grpcTarget === '' || str_contains($grpcTarget, '://') || str_starts_with($grpcTarget, '//'))
+        ) {
+            \Axiam\Sdk\Core\UrlPolicy::requireConfigured($grpcTarget, 'grpcTarget');
+            $target = (array) parse_url($grpcTarget);
+            $defaultPort = strcasecmp((string) ($target['scheme'] ?? ''), 'http') === 0 ? 80 : 443;
+            $grpcTarget = ($target['host'] ?? '') . ':' . ($target['port'] ?? $defaultPort);
+        }
+
         $this->tenant = $tenant;
         $this->orgSlug = $orgSlug;
         $this->orgId = $orgId;
@@ -563,7 +577,7 @@ final class AxiamClient
             tenantId: $tenant,
             tokenAccessor: fn (): ?string => $this->session->accessToken(),
             subjectIdAccessor: fn (): string => $this->currentSubjectId(),
-            customCaPem: $customCa,
+            customCaPem: self::grpcRootCerts($customCa),
             clientCertPem: $clientCert,
             clientKey: $clientKeySensitive,
             // §1.1.4: getUserInfo's gRPC UNAUTHENTICATED retry drives the SAME single-flight
@@ -1197,6 +1211,24 @@ final class AxiamClient
                 @unlink($file);
             }
         }
+    }
+
+    /**
+     * The roots for the gRPC channel when a `customCa` is given: the system bundle, where PHP
+     * knows one, followed by the custom certificates. gRPC takes PEM text, not a path, and
+     * uses only what it is given (§6: a custom CA adds to the system roots).
+     */
+    private static function grpcRootCerts(?string $customCaFile): ?string
+    {
+        if ($customCaFile === null) {
+            return null;
+        }
+        $custom = is_file($customCaFile) ? (string) file_get_contents($customCaFile) : '';
+        $systemFile = openssl_get_cert_locations()['default_cert_file'];
+        $system = is_file($systemFile) && is_readable($systemFile) ? (string) file_get_contents($systemFile) : '';
+
+        // An unreadable customCa must not quietly become "system roots only".
+        return $custom === '' ? '' : ltrim($system . "\n" . $custom);
     }
 
     /**

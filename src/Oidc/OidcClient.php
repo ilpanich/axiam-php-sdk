@@ -7,6 +7,7 @@ namespace Axiam\Sdk\Oidc;
 use Axiam\Sdk\Auth\JwksVerifier;
 use Axiam\Sdk\Auth\RefreshGuard;
 use Axiam\Sdk\Auth\SignIn;
+use Axiam\Sdk\Core\UrlPolicy;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AuthzError;
 use Axiam\Sdk\Core\ErrorMapper;
@@ -304,6 +305,7 @@ final class OidcClient
             $query[self::IDP_HINT_PARAM] = $idpHint;
         }
 
+        self::assertDiscoveredUrl($configuration->authorization_endpoint, 'authorization_endpoint');
         $url = self::withQuery($configuration->authorization_endpoint, $query);
 
         return new AuthorizationRequest($url, $state, $nonce, $codeVerifier, $idpHint);
@@ -452,6 +454,7 @@ final class OidcClient
             $configuration,
             static fn (MtlsEndpointAliases $a): ?string => $a->pushed_authorization_request_endpoint,
             $configuration->pushed_authorization_request_endpoint,
+            'pushed_authorization_request_endpoint',
         );
         if ($endpoint === null || $endpoint === '') {
             throw new AuthError(
@@ -510,6 +513,7 @@ final class OidcClient
         // pushed copy satisfy whichever check reads the other one. Re-adding them "for
         // compatibility" restores the attack — which is why any query the discovered
         // endpoint already carried is dropped here rather than merged.
+        self::assertDiscoveredUrl($configuration->authorization_endpoint, 'authorization_endpoint');
         $authorizationUrl = self::withQuery(
             self::stripQuery($configuration->authorization_endpoint),
             ['client_id' => $clientId, 'request_uri' => $requestUri],
@@ -959,6 +963,7 @@ final class OidcClient
             $configuration,
             static fn (MtlsEndpointAliases $a): ?string => $a->device_authorization_endpoint,
             $configuration->device_authorization_endpoint,
+            'device_authorization_endpoint',
         );
         if ($endpoint === null) {
             throw new AuthError(
@@ -1086,6 +1091,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -1428,6 +1434,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -1492,6 +1499,7 @@ final class OidcClient
                 . '(CONTRACT.md §12.7.2 rule 1)'
             );
         }
+        self::assertDiscoveredUrl($endpoint, 'end_session_endpoint');
 
         $query = ['id_token_hint' => self::exposeSecret($idToken)];
         if ($postLogoutRedirectUri !== null) {
@@ -1688,6 +1696,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->introspection_endpoint,
                 $configuration->introspection_endpoint,
+                'introspection_endpoint',
             ),
             $tenantId,
         );
@@ -1751,6 +1760,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->revocation_endpoint,
                 $configuration->revocation_endpoint,
+                'revocation_endpoint',
             ),
             $tenantId,
         );
@@ -2025,6 +2035,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -2218,6 +2229,7 @@ final class OidcClient
             $configuration,
             static fn (MtlsEndpointAliases $a): ?string => $a->backchannel_authentication_endpoint,
             $configuration->backchannel_authentication_endpoint,
+            'backchannel_authentication_endpoint',
         );
         if ($endpoint === null) {
             throw new AuthError(
@@ -2499,6 +2511,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -2662,6 +2675,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -2706,6 +2720,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -2800,17 +2815,39 @@ final class OidcClient
         OidcConfiguration $configuration,
         callable $pick,
         ?string $topLevel,
+        string $member,
     ): ?string {
         if ($this->presentsClientCertificate && $configuration->mtls_endpoint_aliases !== null) {
             $alias = $pick($configuration->mtls_endpoint_aliases);
             if ($alias !== null && $alias !== '') {
                 self::assertUsableMtlsAlias($alias, $topLevel);
+                self::assertDiscoveredUrl($alias, 'mtls_endpoint_aliases.' . $member);
 
                 return $alias;
             }
         }
+        if ($topLevel !== null) {
+            self::assertDiscoveredUrl($topLevel, $member);
+        }
 
         return $topLevel;
+    }
+
+    /**
+     * §6 rule 2: a discovered address is judged by itself, before the first request to it.
+     * Only the operation that needs it fails.
+     *
+     * @throws AuthError
+     */
+    private static function assertDiscoveredUrl(string $url, string $member): void
+    {
+        if (!UrlPolicy::allows($url)) {
+            throw new AuthError(sprintf(
+                'the discovery document\'s %s is not an https URL; http is accepted only for a loopback '
+                . 'host (CONTRACT.md §6). No request was sent.',
+                $member,
+            ));
+        }
     }
 
     /**

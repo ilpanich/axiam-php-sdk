@@ -140,9 +140,9 @@ final class ClientRegistrationTest extends TestCase
         }
         self::assertCount(3, $this->routes->requests);
 
-        $this->expectException(ValidationError::class);
-        $this->client('http://iam.internal:8080')
-            ->readClientRegistration('http://iam.internal:8080' . self::PATH, new Sensitive(self::token()));
+        // §6 (contract 1.77): such a base URL is refused before a client exists.
+        $this->expectException(\InvalidArgumentException::class);
+        $this->client('http://iam.internal:8080');
     }
 
     // -- 2. Header only ------------------------------------------------------------------

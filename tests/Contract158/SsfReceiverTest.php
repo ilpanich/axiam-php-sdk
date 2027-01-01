@@ -366,13 +366,10 @@ final class SsfReceiverTest extends TestCase
         ]]));
         self::assertSame(SetFailureReason::InvalidKey, self::reason($this->receiver(), self::signSet($key, self::claims())));
 
-        try {
-            $this->client()->ssfReceiver(self::ISSUER, self::AUDIENCE, jwksUri: 'http://iam.example.test/oauth2/jwks')
-                ->verifySet(self::signSet($key, self::claims()));
-            self::fail('a plaintext JWKS URL is refused');
-        } catch (NetworkError $e) {
-            self::assertStringContainsString('https', $e->getMessage());
-        }
+        // §6 (contract 1.77): a plaintext JWKS URL is refused when the receiver is built.
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('jwksUri');
+        $this->client()->ssfReceiver(self::ISSUER, self::AUDIENCE, jwksUri: 'http://iam.example.test/oauth2/jwks');
     }
 
     // -- 8 -------------------------------------------------------------------------------

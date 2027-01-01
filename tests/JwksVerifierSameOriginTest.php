@@ -47,8 +47,10 @@ final class JwksVerifierSameOriginTest extends TestCase
     {
         self::assertFalse(parse_url('http:///x'), 'non-vacuousness: parse_url must genuinely reject this');
 
-        // The verifier's OWN baseUrl is the malformed one this time.
-        self::assertFalse($this->isSameOriginHttps($this->verifier('http:///x'), 'https://api.axiam.test/jwks'));
+        // The verifier's OWN baseUrl is the malformed one this time: since §6 of contract
+        // 1.77 no verifier can be built on it.
+        $this->expectException(\InvalidArgumentException::class);
+        $this->verifier('http:///x');
     }
 
     public function testHttpsCandidateWithNoHostIsNotSameOrigin(): void
