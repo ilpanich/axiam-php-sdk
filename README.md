@@ -1536,6 +1536,12 @@ end. **Dedup on `jti` yourself** — delivery is at-least-once, so a valid token
 arrives twice; the SDK has no durable store and an in-memory guard would silently drop a
 real second logout after a restart.
 
+## Limits of a check (contract 1.77)
+
+`batchCheck` takes at most 100 checks; a longer list is **refused** before any request, not split.
+An `action` or `scope` of more than 256 bytes of UTF-8 is refused too. Both raise
+`Axiam\Sdk\Management\ValidationError`.
+
 ## Decision reason codes (CONTRACT.md §11 rule 9)
 
 `AccessDecision::$reasonCode` distinguishes `no_grant` ("ask an admin for access") from

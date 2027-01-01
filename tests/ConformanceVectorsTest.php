@@ -659,4 +659,64 @@ final class ConformanceVectorsTest extends TestCase
             self::assertCount($sent + 1, $routes->requests, $name . ': sent once, no refresh');
         }
     }
+
+    // -- authz_limits (§11.2 rule 15) --------------------------------------------------
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function authzLimitCases(): iterable
+    {
+        yield from self::named('authz_limits');
+    }
+
+    /**
+     * @param array<string,mixed> $case
+     *
+     * @dataProvider authzLimitCases
+     */
+    public function testAuthzLimits(array $case): void
+    {
+        $value = (string) $case['value'];
+        self::assertSame($case['utf8_bytes'], strlen($value));
+        $routes = (new RoutedHandler())
+            ->on('POST', '/api/v1/authz/check', RoutedHandler::json(200, ['allowed' => true]))
+            ->on('POST', '/api/v1/authz/check/batch', RoutedHandler::json(200, ['results' => [['allowed' => true]]]));
+        $client = self::signedIn($routes);
+        $calls = [
+            'action' => static fn () => $client->checkAccess($value, self::ID),
+            'scope' => static fn () => $client->checkAccess('read', self::ID, $value),
+            'batch action' => static fn () => $client->batchCheck([['action' => $value, 'resourceId' => self::ID]]),
+        ];
+        foreach ($calls as $name => $call) {
+            $sent = count($routes->requests);
+            try {
+                $call();
+                $refused = false;
+            } catch (\Axiam\Sdk\Management\ValidationError) {
+                $refused = true;
+            }
+            self::assertSame($case['expect'] === 'refuse', $refused, $name);
+            self::assertCount($sent + ($refused ? 0 : 1), $routes->requests, $name);
+        }
+    }
+
+    public function testAuthzBatchLimit(): void
+    {
+        $max = (int) self::group('authz_limits')['max_items'];
+        $routes = (new RoutedHandler())->on(
+            'POST',
+            '/api/v1/authz/check/batch',
+            RoutedHandler::json(200, ['results' => array_fill(0, $max, ['allowed' => true])]),
+        );
+        $client = self::signedIn($routes);
+        $check = ['action' => 'read', 'resourceId' => self::ID];
+        self::assertCount($max, $client->batchCheck(array_fill(0, $max, $check)));
+
+        $sent = count($routes->requests);
+        try {
+            $client->batchCheck(array_fill(0, $max + 1, $check));
+            self::fail('one check too many');
+        } catch (\Axiam\Sdk\Management\ValidationError) {
+            self::assertCount($sent, $routes->requests);
+        }
+    }
 }

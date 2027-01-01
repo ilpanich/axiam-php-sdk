@@ -180,6 +180,7 @@ final class AuthzRestClient
         ?string $scope = null,
         ?string $subjectId = null,
     ): AccessDecision {
+        \Axiam\Sdk\Core\AuthzLimits::check($action, $scope);
         // §17: consult the memo first. Disabled by default, in which case this is
         // one array lookup that always misses.
         $actingTenant = $this->actingTenantAccessor !== null ? ($this->actingTenantAccessor)() : null;
@@ -287,6 +288,7 @@ final class AuthzRestClient
      */
     public function batchCheckDecisions(array $checks): array
     {
+        \Axiam\Sdk\Core\AuthzLimits::checkBatch($checks);
         // §16.2 names batch_check as retry-eligible alongside check_access — it is the
         // same side-effect-free POST, just plural. Deliberately NOT memoized: the §17
         // key is per-check, so a batch would have to split into n entries with n keys,

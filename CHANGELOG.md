@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added for accounts with a second factor (CONTRACT §5.2 rule 4): the error
   `SecondFactorRequired` (a sub-type of `AuthzError`), `FactorProof`, the optional `stepUpToken`
   and `factorProof` arguments, and `webauthnStepUpStart()`.
+- More than 100 checks in a batch, or an action or scope over 256 bytes, is refused before any
+  request (CONTRACT §11.2 rule 15).
 
 ### Changed
 

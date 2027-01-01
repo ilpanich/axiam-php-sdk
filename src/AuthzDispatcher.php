@@ -8,6 +8,7 @@ use Axiam\Sdk\Auth\TokenIntrospection;
 use Axiam\Sdk\Auth\TokenValidation;
 use Axiam\Sdk\Auth\UserInfo;
 use Axiam\Sdk\Core\AuthError;
+use Axiam\Sdk\Core\AuthzLimits;
 use Axiam\Sdk\Core\NetworkError;
 use Axiam\Sdk\Core\Sensitive;
 use Axiam\Sdk\Grpc\Gen\CheckAccessResponse;
@@ -130,6 +131,7 @@ final class AuthzDispatcher
      */
     public function checkAccessDecision(string $action, string $resourceId, ?string $scope = null, ?string $subjectId = null): AccessDecision
     {
+        AuthzLimits::check($action, $scope);
         if (!$this->restOnly && extension_loaded('grpc')) {
             // Class referenced ONLY inside this guarded branch (Pitfall 4 / T-22-16) —
             // on a runtime without the grpc PECL extension, this line never executes,
@@ -183,6 +185,7 @@ final class AuthzDispatcher
      */
     public function batchCheck(array $checks): array
     {
+        AuthzLimits::checkBatch($checks);
         if (!$this->restOnly && extension_loaded('grpc')) {
             // Class referenced ONLY inside this guarded branch (Pitfall 4 / T-22-16).
             $request = new \Axiam\Sdk\Grpc\Gen\BatchCheckAccessRequest();
