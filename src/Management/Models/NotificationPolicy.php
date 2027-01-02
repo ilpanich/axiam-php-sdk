@@ -15,8 +15,8 @@ final class NotificationPolicy implements \JsonSerializable
 {
     /**
      * Constructs a NotificationPolicy.
-     * @param bool $adminNotificationsEnabled Stored and returned by the settings API, but not
-     *     read by the server: the tenant's notification rules decide what is mailed.
+     * @param bool $adminNotificationsEnabled Whether the tenant's notification rules send
+     *     mail.
      */
     public function __construct(
         public readonly bool $adminNotificationsEnabled,

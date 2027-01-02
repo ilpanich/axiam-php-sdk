@@ -151,7 +151,7 @@ final class AxiamMiddleware
 
         if (
             $credential['fromCookie']
-            && !in_array(strtoupper($request->getMethod()), self::SAFE_METHODS, true)
+            && !$this->isSafeRequest($request)
             && !$this->isCsrfValid($request)
         ) {
             return $this->csrfValidationFailed();
@@ -208,6 +208,17 @@ final class AxiamMiddleware
     }
 
     /**
+     * True when the method is safe both as routed and as received: `getMethod()` honours a
+     * `_method` or `X-HTTP-Method-Override` override, which must not turn off the CSRF check
+     * of a `POST`.
+     */
+    private function isSafeRequest(Request $request): bool
+    {
+        return in_array(strtoupper($request->getMethod()), self::SAFE_METHODS, true)
+            && in_array(strtoupper($request->getRealMethod()), self::SAFE_METHODS, true);
+    }
+
+    /**
      * Cookie double-submit check (CONTRACT.md §3): the `X-CSRF-Token` header must be
      * present and equal, constant-time (mirrors {@see \Axiam\Sdk\Amqp\Hmac::verify()}'s
      * use of `hash_equals()`), to the `axiam_csrf` cookie value.
@@ -233,7 +244,7 @@ final class AxiamMiddleware
         // raw token value is ever included in the response (mirrors every sibling SDK).
         // The JSON body is UNCHANGED by CONTRACT.md §28 (§28.5 rule 4) — only a header
         // is added, and only when this middleware was configured for it.
-        $response = new JsonResponse(['error' => 'AuthError', 'message' => $message], 401);
+        $response = new JsonResponse(['error' => 'authentication_failed', 'message' => $message], 401);
         if ($this->mcp !== null) {
             $response->headers->set('WWW-Authenticate', $this->mcp->challengeFor401($credentialPresented));
         }

@@ -122,6 +122,12 @@ DEFAULT_WHEN_ABSENT: dict[str, str] = {
     "manages_accounts": "false",
     "single_use": "false",
     "allowed_client_ids": "[]",
+    # Contract 1.77 (§27.19): a server up to 1.9.x sends none of these. It has neither the
+    # issuer check nor the extra ACS URLs, and its browser returns to the shared callback.
+    "enforce_idp_issuer": "false",
+    "extra_acs_urls": "[]",
+    "shared_callback_url": "true",
+    "shared_callback_url_available": "false",
 }
 
 # `type`-tagged unions that are OPEN: an unrecognised tag decodes to a `<Name>Unknown`
@@ -641,7 +647,8 @@ def externally_tagged(schema: Any) -> list[tuple[str, Any]] | None:
 
 def sensitive_map() -> dict[str, set[str]]:
     """Which fields of which schemas carry a secret, per the registry."""
-    out: dict[str, set[str]] = {}
+    # Nested in a request, so no operation of the registry names them (§5.2 rule 4).
+    out: dict[str, set[str]] = {"FactorProof": {"state_token", "totp_code"}}
     for ns in REGISTRY["namespaces"].values():
         for op in ns["operations"].values():
             if op["request_schema"] and op["sensitive_request_fields"]:
@@ -1860,8 +1867,20 @@ def operation_params(namespace: str, op: dict[str, Any]) -> list[dict[str, str]]
             "name": "currentPassword", "decl": "?\\Axiam\\Sdk\\Core\\Sensitive",
             "doc": "\\Axiam\\Sdk\\Core\\Sensitive|null", "kind": "stepup", "wire": "current_password",
             "required": "",
-            "text": "the caller's own current password (§5.2 rule 4); sent as the body "
-                    "`{\"current_password\": ...}` only when given, otherwise no body at all",
+            "text": "the caller's own current password (§5.2 rule 4); sent in the body only "
+                    "when given",
+        })
+        params.append({
+            "name": "stepUpToken", "decl": "?\\Axiam\\Sdk\\Core\\Sensitive",
+            "doc": "\\Axiam\\Sdk\\Core\\Sensitive|null", "kind": "stepup", "wire": "step_up_token",
+            "required": "",
+            "text": "a step-up token, instead of the password (§5.2 rule 4)",
+        })
+        params.append({
+            "name": "factorProof", "decl": "?\\Axiam\\Sdk\\Account\\FactorProof",
+            "doc": "\\Axiam\\Sdk\\Account\\FactorProof|null", "kind": "stepup", "wire": "factor_proof",
+            "required": "",
+            "text": "proof of the account's second factor (§5.2 rule 4)",
         })
 
     if op["paginated"]:
@@ -2035,7 +2054,11 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         f"            {qv},",
     ]
     if canonical in STEP_UP_OPERATIONS:
-        call.append("            $currentPassword === null ? null : ['current_password' => $currentPassword],")
+        call.append("            array_filter([")
+        call.append("                'current_password' => $currentPassword,")
+        call.append("                'step_up_token' => $stepUpToken,")
+        call.append("                'factor_proof' => $factorProof?->toWire(),")
+        call.append("            ]) ?: null,")
     else:
         call.append(f"            ${body_param['name']}->toArray()," if body_param else "            null,")
     if not op.get("authenticated", True):

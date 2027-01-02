@@ -266,6 +266,18 @@ final class AccessEnforcerTest extends TestCase
         self::assertSame(400, $response->getStatusCode());
     }
 
+    public function testEnforceAccessUuidWithATrailingNewlineReturns400(): void
+    {
+        $response = $this->enforcerWith([])->enforceAccess(
+            self::IDENTITY,
+            new RequireAccess(action: 'read', resourceParam: 'id'),
+            ['id' => self::FIXTURE_RESOURCE_ID . "\n"],
+        );
+
+        self::assertInstanceOf(JsonResponse::class, $response);
+        self::assertSame(400, $response->getStatusCode());
+    }
+
     // --- require_access: unresolvable resource -> 400 (non-UUID resourceId literal) -
 
     public function testEnforceAccessNonUuidResourceIdLiteralReturns400(): void

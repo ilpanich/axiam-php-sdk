@@ -7,6 +7,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- A closed client refuses every call that would reach the server with `NetworkError` and sends
+  nothing (CONTRACT §18.1 rule 4). Discovery, the OIDC and UMA calls, SSO start, `can()` and the
+  gRPC token calls still went out.
+- `SECURITY.md` states how to report a vulnerability and which releases are supported.
+- The management manifest reported success and changed nothing when a role already held a listed
+  permission with another effect. `plan()` now reports it and `apply()` replaces the grant: revoke,
+  then grant with the held scopes (CONTRACT §27.6.1 item 5). A grant effect other than `'allow'`,
+  `'deny'` or `null` is refused; it was read as allow.
+- The reactor runtime checks an event's MAC over the received bytes instead of serializing the
+  decoded event again, so a genuine event holding, for example, U+2028, `1.0` or `1e-7` is no
+  longer refused. It refuses a body over 1 MiB or nested more than 128 levels before parsing it,
+  and settles a delivery whose processing throws instead of letting the exception leave the loop
+  (CONTRACT §22.2, §22.3). The sample reactor denies an unknown `grantee_kind` (§22.5).
+- The revocation feed (opt-in): its fetch has a 5 s timeout and follows no redirect, the held
+  set ages out after the document's `ttl`, no second fetch starts while one runs, and three
+  failures in a row are reported once to an optional logger (new fourth constructor argument)
+  (CONTRACT §10.4 rule 2).
+- Local verification of access, ID, logout and security event tokens accepts `ES384` (P-384)
+  beside `EdDSA`, each only with its own key type (CONTRACT §10.1, §12.4, §32.7). The DPoP
+  verifier accepts `ES384` proofs, refuses a `jti` longer than 256 bytes and keeps a used `jti`
+  for 5 s past the freshness window (§21.7.2).
+- **Breaking.** Guard attributes declared on a parent class, trait, interface or overridden
+  method were ignored, so the route was open. They are now enforced (CONTRACT §11.2 rule 14).
+  The Symfony listener refuses a controller it cannot reflect, as the Laravel middleware did.
+- The CSRF check of both guards also looks at the received method, so a `POST` with a method
+  override to `GET` no longer skips it. A resource id with a trailing newline is refused.
+- **Breaking.** A non-loopback `http` address is refused: base URL, gRPC target, revocation feed,
+  SSF and JWKS addresses at construction, and discovered endpoints before the first request
+  (CONTRACT §6).
+- `customCa` now works on gRPC (the file path was passed where PEM text is expected) and adds to the
+  system roots there too.
+- `introspect` keeps `cnf`, `aud` and `permissions` (new members of `IntrospectionResult`), so a
+  sender-constrained token can be told from a bearer token (CONTRACT §12.1).
+- A batch answer with another number of results than checks is refused.
+- Only a path under `/.well-known/oauth-protected-resource` is exempted from authentication for the
+  sake of `resourceMetadataUrl`; any other path was exempted too.
+- An identifier in a management or UMA path that is not a UUID is refused before any request
+  (CONTRACT §27.4 rule 2).
+- Added for accounts with a second factor (CONTRACT §5.2 rule 4): the error
+  `SecondFactorRequired` (a sub-type of `AuthzError`), `FactorProof`, the optional `stepUpToken`
+  and `factorProof` arguments, and `webauthnStepUpStart()`.
+- More than 100 checks in a batch, or an action or scope over 256 bytes, is refused before any
+  request (CONTRACT §11.2 rule 15).
+- **Breaking.** The `401` body of `AxiamMiddleware` and `AxiamAuthSubscriber` names the error
+  `authentication_failed` (it was `AuthError`), as the access helpers do (CONTRACT §11.2 rules 5
+  and 16).
+- A call to the UMA Protection API carries the PAT alone: no session cookie or CSRF token; an
+  empty PAT is refused (CONTRACT §20.2).
+- A discovery document naming another issuer than `expectedIssuer` is refused (§12.3 rule 6).
+- A data export cut short inside a gzip stream is an error, not a shorter success.
+- A sign-in takes its place in the order before its first request (CONTRACT §9 rule 9). After a
+  logout, a `close()` or a newer sign-in during discovery, `loginClientCredentials()` and
+  `loginWithProviderIdToken()` with `adoptAsCredential: true` no longer send the token request and
+  adopt its token, and `deviceLogin()` does not start the grant. The password fallback of
+  `loginOpaque()` no longer replaces a sign-in started after it. This needs operations that overlap
+  on one client (Fibers, Swoole, RoadRunner coroutines); a plain PHP request is not affected.
+- `ssoComplete()`, `ssoCompleteOauth2()`, `ssoCompleteHandoff()`, `loginClientCredentials()`,
+  `loginWithProviderIdToken()` and `deviceLogin()` on a closed client throw `NetworkError` and send
+  nothing; they signed it in again.
+- Added: `MailedLink::fromUrl()` (the token of a mailed link is in the fragment, §25.4), the
+  `callbackConfigId` and `iss` arguments of the SSO and provider-link completions (§12.1 rule
+  12e), and `UserInfo::$emailVerified`.
+
+### Changed
+
+- Vendored contract 1.77 and regenerated the §27 layer (218 operations): `audit()->verify()` and
+  `verifySystem()`, the new federation, OAuth2 client and certificate members. Response members new
+  in 1.77 are optional when decoding, so a server up to 1.9.x still decodes.
+- **Breaking** (positional construction only): generated request and response models gained members,
+  and `keyAlgorithm`, `validityDays` and the PGP `algorithm` are now optional. Construct models with
+  named arguments.
+
 ## [1.9.0] - 2026-12-31
 
 ### Fixed

@@ -25,6 +25,11 @@ final class OidcCallbackRequest implements \JsonSerializable
      * @param string $state CSRF state value from the authorization request. Used to look up
      *     the server-side `FederationLoginState` row that holds the real nonce (SECHRD-07/D-04) —
      *     required so the callback can find its login state.
+     * @param string|null $callbackConfigId The provider id at the end of the callback path the
+     *     browser came back to (T-65). Required when the provider has a callback URL of its own.
+     *     (optional)
+     * @param string|null $iss The `iss` parameter of the provider's answer (RFC 9207), as
+     *     received. Required when the provider announces that it sends it. (optional)
      */
     public function __construct(
         public readonly string $code,
@@ -32,6 +37,8 @@ final class OidcCallbackRequest implements \JsonSerializable
         public readonly string $nonce,
         public readonly string $redirectUri,
         public readonly string $state,
+        public readonly ?string $callbackConfigId = null,
+        public readonly ?string $iss = null,
     ) {
     }
 
@@ -47,6 +54,8 @@ final class OidcCallbackRequest implements \JsonSerializable
             (string) ModelDecode::need($data, 'nonce', self::class),
             (string) ModelDecode::need($data, 'redirect_uri', self::class),
             (string) ModelDecode::need($data, 'state', self::class),
+            isset($data['callback_config_id']) ? (string) $data['callback_config_id'] : null,
+            isset($data['iss']) ? (string) $data['iss'] : null,
         );
     }
 
@@ -66,6 +75,12 @@ final class OidcCallbackRequest implements \JsonSerializable
         $out['nonce'] = $this->nonce;
         $out['redirect_uri'] = $this->redirectUri;
         $out['state'] = $this->state;
+        if ($this->callbackConfigId !== null) {
+            $out['callback_config_id'] = $this->callbackConfigId;
+        }
+        if ($this->iss !== null) {
+            $out['iss'] = $this->iss;
+        }
 
         return $out;
     }

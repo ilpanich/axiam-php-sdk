@@ -240,6 +240,12 @@ final class SessionMatrixTest extends TestCase
         return array_values(array_filter($this->sent, static fn (RequestInterface $r): bool => $r->getUri()->getPath() === $path));
     }
 
+    /** @return list<string> */
+    private function sentPaths(): array
+    {
+        return array_map(static fn (RequestInterface $r): string => $r->getUri()->getPath(), $this->sent);
+    }
+
     private function noRefreshCarries(string $cookie): void
     {
         foreach ($this->sentTo(self::REFRESH) as $request) {
@@ -1941,5 +1947,168 @@ final class SessionMatrixTest extends TestCase
         $client->actingTenant('22222222-2222-4222-8222-222222222222');
 
         self::assertNull(self::finish($fiber, self::signInAnswer('/oauth2/token', 'b')));
+    }
+
+    // -- row 24 (contract 1.77) ------------------------------------------------
+
+    private const DISCOVERY = '/.well-known/openid-configuration';
+
+    /**
+     * Every sign-in whose session a logout ends at the server, with A's refresh answered during
+     * and after that logout. The other credentials name no session: their logout sends nothing
+     * ({@see self::testLogoutOfACredentialWithoutItsOwnSessionSendsNothing()}).
+     *
+     * @return iterable<string, array{bool, string, \Closure(AxiamClient): mixed, 3?: array<string,mixed>}>
+     */
+    public static function sessionsToEnd(): iterable
+    {
+        $kinds = array_diff_key(iterator_to_array(self::signIns()), iterator_to_array(self::credentialsThatNameNoSessionOfTheirOwn()));
+        $kinds['native sign-in'] = ['/oauth2/token', static fn (AxiamClient $c) => $c->loginWithProviderIdToken('google', 'provider-token', 'raw-nonce', adoptAsCredential: true)];
+        foreach ($kinds as $name => $kind) {
+            yield $name . ', answered during the logout' => [true, ...$kind];
+            yield $name . ', answered after the logout' => [false, ...$kind];
+        }
+    }
+
+    /**
+     * @dataProvider sessionsToEnd
+     *
+     * @param array<string,mixed> $extra
+     */
+    public function testRow24LogoutEndsTheSessionThatIsCurrentWhenItIsCalled(bool $during, string $path, \Closure $signIn, array $extra = []): void
+    {
+        $this->prepare($path, $signIn, $extra);
+        $this->scriptSignIn($path);
+        $client = $this->signedIn($extra);
+        $this->hold[self::REFRESH] = 1;
+        $refresh = self::start(fn () => $client->refresh());
+        self::assertTrue($refresh->isSuspended());
+        $this->script[$path] = [self::signInAnswer($path, 'b')];
+        $signIn($client);
+
+        $this->hold[self::LOGOUT] = 1;
+        $logout = self::start(fn () => $client->logout());
+        self::assertCount(1, $this->sentTo(self::LOGOUT), 'logout waited for the refresh of the earlier session');
+        if ($during) {
+            self::assertInstanceOf(AuthError::class, self::finish($refresh, self::session('a2')));
+        }
+        self::assertNull(self::finish($logout, new Response(204)));
+        if (!$during) {
+            self::assertInstanceOf(AuthError::class, self::finish($refresh, self::session('a2')));
+        }
+
+        self::assertCount(1, $this->sentTo(self::REFRESH));
+        $sent = $this->sentTo(self::LOGOUT);
+        self::assertCount(1, $sent);
+        self::assertSame('Bearer ' . self::token('b'), $sent[0]->getHeaderLine('Authorization'));
+        self::assertSame(['session_id' => 'b'], json_decode((string) $sent[0]->getBody(), true));
+        // An adopted token has no cookie session, so no cookie and no CSRF token either.
+        $cookies = $path !== '/oauth2/token';
+        self::assertSame($cookies ? 'csrf-b' : '', $sent[0]->getHeaderLine('X-CSRF-Token'));
+        self::assertSame($cookies ? 'axiam_access=' . self::token('b') : '', $sent[0]->getHeaderLine('Cookie'));
+        self::assertSignedOut($client);
+    }
+
+    // -- row 25 (contract 1.77) ------------------------------------------------
+    // The two halves of a WebAuthn or an SSO sign-in are calls of the application; each finish is
+    // a sign-in of its own that starts when it is called (§9 rule 10).
+
+    /** @return iterable<string, array{string, \Closure(AxiamClient): mixed, string, string}> */
+    public static function signInsOfSeveralRequests(): iterable
+    {
+        $kinds = [
+            'opaque' => ['/api/v1/auth/opaque/login/start', static fn (AxiamClient $c) => $c->loginOpaque('a@x', 'pw'), 'required'],
+            'opaque password fallback' => ['/api/v1/auth/opaque/login/start', static fn (AxiamClient $c) => $c->loginOpaque('a@x', 'pw'), 'optional'],
+            'client credentials' => [self::DISCOVERY, static fn (AxiamClient $c) => $c->loginClientCredentials(adoptAsCredential: true), ''],
+            'native sign-in' => [self::DISCOVERY, static fn (AxiamClient $c) => $c->loginWithProviderIdToken('google', 'provider-token', 'raw-nonce', adoptAsCredential: true), ''],
+            'device grant' => [self::DISCOVERY, static fn (AxiamClient $c) => $c->deviceLogin(static fn () => null, adoptAsCredential: true, sleep: static fn () => null), ''],
+        ];
+        foreach ($kinds as $name => $kind) {
+            foreach (['logout', 'close', 'login'] as $change) {
+                yield $name . ', ' . $change => [...$kind, $change];
+            }
+        }
+    }
+
+    private function useFailingOpaque(): void
+    {
+        $native = new FakeOpaqueNative();
+        $native->fail('login_finish');
+        OpaqueLibrary::setForTests($native);
+    }
+
+    private static function opaqueStartAnswer(string $mode): Response
+    {
+        return new Response(200, [], (string) json_encode([
+            'ke2' => bin2hex('ke2'), 'mode' => $mode, 'opaque_session' => 's',
+            'ksf' => 'argon2id', 'memory_kib' => 19456, 'iterations' => 2, 'parallelism' => 1,
+        ]));
+    }
+
+    /** @dataProvider signInsOfSeveralRequests */
+    public function testRow25AnOvertakenSignInSendsNothingMore(string $first, \Closure $signIn, string $mode, string $change): void
+    {
+        $mode === 'optional' ? $this->useFailingOpaque() : OpaqueLibrary::setForTests(new FakeOpaqueNative());
+        $this->scriptSignIn('/oauth2/token');
+        $this->script['/oauth2/token'] = [self::signInAnswer('/oauth2/token', 'a')];
+        $client = $this->signedIn();
+        $this->hold[$first] = 1;
+        $running = self::start(fn () => $signIn($client));
+        self::assertTrue($running->isSuspended(), 'the sign-in did not reach ' . $first);
+
+        $change === 'login' ? $client->login('b@x', 'pw') : $client->{$change}();
+        $this->sent = [];
+        $answer = $first === self::DISCOVERY
+            ? $this->answer(new \GuzzleHttp\Psr7\Request('GET', self::BASE . self::DISCOVERY))
+            : self::opaqueStartAnswer($mode);
+        $error = self::finish($running, $answer);
+
+        self::assertInstanceOf(AuthError::class, $error, $error?->getMessage() ?? 'no error');
+        self::assertSame([], $this->sentPaths());
+        $change === 'login' ? self::assertSignedInAs('b', $client) : self::assertSignedOut($client);
+    }
+
+    /** The password fallback is the sign-in `loginOpaque` started, not a later one. */
+    public function testRow25TheOpaquePasswordFallbackKeepsItsPlaceInTheOrder(): void
+    {
+        $this->useFailingOpaque();
+        $client = $this->signedIn();
+        $start = '/api/v1/auth/opaque/login/start';
+        $this->hold = [$start => 1, self::LOGIN => 2];
+        $older = self::start(fn () => $client->loginOpaque('a@x', 'pw'));
+        $newer = self::start(fn () => $client->login('b@x', 'pw'));
+        $older->resume(self::opaqueStartAnswer('optional'));
+        self::assertCount(2, $this->sentTo(self::LOGIN), 'the fallback was not sent');
+
+        self::assertNull(self::finish($newer, self::session('b')));
+        self::assertInstanceOf(AuthError::class, self::finish($older, self::session('a')));
+        self::assertSignedInAs('b', $client);
+    }
+
+    /** @return iterable<string, array{string, \Closure(AxiamClient): mixed, 2?: array<string,mixed>}> */
+    public static function everySignIn(): iterable
+    {
+        yield from self::signIns();
+        yield 'native sign-in' => ['/oauth2/token', static fn (AxiamClient $c) => $c->loginWithProviderIdToken('google', 'provider-token', 'raw-nonce', adoptAsCredential: true)];
+    }
+
+    /**
+     * @dataProvider everySignIn
+     *
+     * @param array<string,mixed> $extra
+     */
+    public function testRow25AClosedClientSendsNoSignIn(string $path, \Closure $signIn, array $extra = []): void
+    {
+        $this->prepare($path, $signIn, $extra);
+        $this->scriptSignIn($path);
+        $client = $this->signedIn($extra);
+        $this->script[$path] = [self::signInAnswer($path, 'b')];
+        $client->close();
+
+        $error = self::finish(self::start(fn () => $signIn($client)));
+
+        self::assertSame([], $this->sentPaths());
+        self::assertInstanceOf(NetworkError::class, $error);
+        self::assertSignedOut($client);
     }
 }

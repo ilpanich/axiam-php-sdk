@@ -27,14 +27,14 @@ final class CreateCertificateRequest implements \JsonSerializable
      * Constructs a CreateCertificateRequest.
      * @param CertificateType $certType the server's `cert_type` field
      * @param string $issuerCaId the server's `issuer_ca_id` field
-     * @param KeyAlgorithm $keyAlgorithm the server's `key_algorithm` field
      * @param string $subject The certificate's common name, e.g. `device-001`: a bare name or
      *     one `CN=` component, at most 64 characters (RFC 5280 `ub-common-name`), printable — a
      *     control character, tab or line break, an invisible or bidirectional formatting
      *     character, or two spaces in a row is refused with `400`. A name that is to be written
      *     into another system's configuration (a FreeRADIUS table, an ACL) should match
      *     `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`.
-     * @param int $validityDays Validity duration in days.
+     * @param KeyAlgorithm|null $keyAlgorithm `EcdsaP384` when omitted. `Ed25519` can still be
+     *     chosen, but NIST disallows it for new signatures after 2027-12-31. (optional)
      * @param mixed $metadata the server's `metadata` field (optional)
      * @param list<SubjectAltNameVariant>|null $subjectAltNames The names a `Server`
      *     certificate is issued for, as `[{"dns": "api.lakeside.internal"}, {"ip": "10.0.0.5"}]`.
@@ -47,16 +47,19 @@ final class CreateCertificateRequest implements \JsonSerializable
      *     and it must name a user of this tenant that has not been deleted or erased. A
      *     `metadata.user_id` in the same request must agree with it. Revoking the account's
      *     certificates — directory linking, deletion, erasure — matches on it. (optional)
+     * @param int|null $validityDays Validity duration in days, at most the tenant's cap.
+     *     Without it the tenant's `default_cert_validity_days` applies, held to that cap.
+     *     (optional)
      */
     public function __construct(
         public readonly CertificateType $certType,
         public readonly string $issuerCaId,
-        public readonly KeyAlgorithm $keyAlgorithm,
         public readonly string $subject,
-        public readonly int $validityDays,
+        public readonly ?KeyAlgorithm $keyAlgorithm = null,
         public readonly mixed $metadata = null,
         public readonly ?array $subjectAltNames = null,
         public readonly ?string $userId = null,
+        public readonly ?int $validityDays = null,
     ) {
     }
 
@@ -69,12 +72,12 @@ final class CreateCertificateRequest implements \JsonSerializable
         $model = new self(
             CertificateType::fromWire((string) ModelDecode::need($data, 'cert_type', self::class)),
             (string) ModelDecode::need($data, 'issuer_ca_id', self::class),
-            KeyAlgorithm::fromWire((string) ModelDecode::need($data, 'key_algorithm', self::class)),
             (string) ModelDecode::need($data, 'subject', self::class),
-            (int) ModelDecode::need($data, 'validity_days', self::class),
+            isset($data['key_algorithm']) ? KeyAlgorithm::fromWire((string) $data['key_algorithm']) : null,
             isset($data['metadata']) ? $data['metadata'] : null,
             isset($data['subject_alt_names']) ? array_values(array_map(static fn (mixed $v): SubjectAltNameVariant => SubjectAltName::fromArray((array) $v), (array) $data['subject_alt_names'])) : null,
             isset($data['user_id']) ? (string) $data['user_id'] : null,
+            isset($data['validity_days']) ? (int) $data['validity_days'] : null,
         );
         if ($model->certType === CertificateType::Unknown) {
             $model->unknownEnumValues['cert_type'] = (string) $data['cert_type'];
@@ -144,9 +147,10 @@ final class CreateCertificateRequest implements \JsonSerializable
         $out = [];
         $out['cert_type'] = ($log ? $this->certType->value : $this->certType->toWire());
         $out['issuer_ca_id'] = $this->issuerCaId;
-        $out['key_algorithm'] = ($log ? $this->keyAlgorithm->value : $this->keyAlgorithm->toWire());
         $out['subject'] = $this->subject;
-        $out['validity_days'] = $this->validityDays;
+        if ($this->keyAlgorithm !== null) {
+            $out['key_algorithm'] = ($log ? $this->keyAlgorithm->value : $this->keyAlgorithm->toWire());
+        }
         if ($this->metadata !== null) {
             $out['metadata'] = $this->metadata;
         }
@@ -155,6 +159,9 @@ final class CreateCertificateRequest implements \JsonSerializable
         }
         if ($this->userId !== null) {
             $out['user_id'] = $this->userId;
+        }
+        if ($this->validityDays !== null) {
+            $out['validity_days'] = $this->validityDays;
         }
 
         return $out;

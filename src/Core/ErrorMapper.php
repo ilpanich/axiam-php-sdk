@@ -61,7 +61,14 @@ final class ErrorMapper
         $action = $decoded['action'] ?? null;
         $resourceId = $decoded['resource_id'] ?? null;
 
-        return new AuthzError(
+        // §2 (contract 1.77): its own type when, and only when, all three have these values.
+        $class = $response->getStatusCode() === 403
+            && ($decoded['error'] ?? null) === 'step_up_required'
+            && ($decoded['reason_code'] ?? null) === 'second_factor'
+            ? SecondFactorRequired::class
+            : AuthzError::class;
+
+        return new $class(
             $message,
             \is_string($action) ? $action : null,
             \is_string($resourceId) ? $resourceId : null,

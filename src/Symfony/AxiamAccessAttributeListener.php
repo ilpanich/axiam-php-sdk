@@ -23,7 +23,7 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
      * (`Symfony\Component\Security\Http\EventListener\IsGrantedAttributeListener`).
      * Once the framework has resolved the controller callable for the matched route,
      * this listener reflects that callable for `#[RequireAuth]`/`#[RequireAccess]`/
-     * `#[RequireRole]` (method-level attributes take precedence over class-level ones,
+     * `#[RequireRole]` (see {@see AttributeResolver}: method-level attributes take precedence over class-level ones,
      * mirroring the same override rule as annotation-based enforcement in every other
      * AXIAM SDK that ships this feature) and, when any are present, delegates the
      * actual decision to {@see AccessEnforcer} — this class contains NO authorization
@@ -76,7 +76,18 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
          */
         public function onKernelController(\Symfony\Component\HttpKernel\Event\ControllerEvent $event): void
         {
-            $reflected = $this->reflectController($event->getController());
+            try {
+                $reflected = $this->reflectController($event->getController());
+            } catch (\ReflectionException) {
+                // FAIL CLOSED (§11.2 rule 14): what cannot be read may declare a guard.
+                $event->setController(static fn (): \Symfony\Component\HttpFoundation\JsonResponse
+                    => new \Symfony\Component\HttpFoundation\JsonResponse([
+                        'error' => 'authorization_denied',
+                        'message' => 'the controller cannot be inspected for authorization attributes',
+                    ], 403));
+
+                return;
+            }
             if ($reflected === null) {
                 return;
             }
@@ -121,18 +132,29 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
 
         /**
          * Resolves the reflection pair `[ReflectionMethod, ReflectionClass]` for a
-         * Symfony controller callable, or `null` when the callable has no attribute-bearing
-         * class method to reflect (e.g. a plain `Closure`, which PHP forbids
-         * `Attribute::TARGET_METHOD`/`TARGET_CLASS` attributes on entirely).
+         * Symfony controller callable, or `null` when the callable has no declarations at all
+         * (an anonymous function or a plain function, on which PHP forbids
+         * `Attribute::TARGET_METHOD`/`TARGET_CLASS` attributes).
          *
          * Supports every controller shape Symfony itself resolves: `[$controllerInstance,
-         * 'methodName']`, the string form `'App\Controller\Foo::bar'`, and an invokable
-         * controller service/object (`__invoke`).
+         * 'methodName']`, the string form `'App\Controller\Foo::bar'`, an invokable
+         * controller service/object (`__invoke`), and a method passed as a closure.
          *
          * @return array{0: \ReflectionMethod, 1: \ReflectionClass<object>}|null
+         *
+         * @throws \ReflectionException when the controller names a method that cannot be read.
          */
         private function reflectController(mixed $controller): ?array
         {
+            if ($controller instanceof \Closure) {
+                $function = new \ReflectionFunction($controller);
+                $class = $function->getClosureCalledClass() ?? $function->getClosureScopeClass();
+                if ($class === null || str_contains($function->getName(), '{closure')) {
+                    return null;
+                }
+
+                return [$class->getMethod($function->getName()), $class];
+            }
             if (is_array($controller) && count($controller) === 2) {
                 [$objectOrClass, $methodName] = $controller;
                 $className = is_object($objectOrClass) ? $objectOrClass::class : (string) $objectOrClass;
@@ -145,16 +167,11 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
                 return null;
             }
 
-            if (!class_exists($className) || !method_exists($className, $methodName)) {
-                return null;
+            if (!class_exists($className)) {
+                throw new \ReflectionException('the controller class does not exist');
             }
 
-            try {
-                return [new \ReflectionMethod($className, $methodName), new \ReflectionClass($className)];
-            } catch (\ReflectionException) {
-                return null;
-            }
+            return [new \ReflectionMethod($className, $methodName), new \ReflectionClass($className)];
         }
-
     }
 }

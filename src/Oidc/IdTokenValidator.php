@@ -26,7 +26,7 @@ use Axiam\Sdk\Core\AuthError;
  */
 final class IdTokenValidator
 {
-    /** §12.4 rule 1 — the only algorithm this SDK accepts for an ID token. */
+    /** §12.4 rule 1 — the algorithm AXIAM signs with by default; `ES384` is accepted too. */
     public const ID_TOKEN_ALG = 'EdDSA';
 
     /**

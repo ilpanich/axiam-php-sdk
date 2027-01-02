@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 final class FederatedBindingCookieTest extends TestCase
 {
     /** Plain-http mock: the server's `cookie_secure` is off, so no `__Host-` prefix and no `Secure`. */
-    private const BASE_URL = 'http://api.test';
+    private const BASE_URL = 'https://api.test';
     private const TENANT_SLUG = 'acme-tenant';
     /** 32 bytes, base64url without padding — the shape the server issues. */
     private const BINDING = 'Zm9vYmFyYmF6cXV4cXV1eGNvcmdlZ3JhdWx0Z2FycGx';

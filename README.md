@@ -316,7 +316,8 @@ if ($decision->allowed) { /* … */ }          // AuthzDecision: allowed, reason
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.76** (§34.20, the client side of AXIAM 1.9.0: see the list below this
+This SDK conforms to **contract 1.77** (§34.21, the SDK clauses of the AXIAM 1.10.0 security round; see
+[Contract 1.77](#contract-177--what-changed-here) below). It conforms to **contract 1.76** (§34.20, the client side of AXIAM 1.9.0: see the list below this
 paragraph). It conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
 `204`, the webhook header rules, `clientIp` on a token exchange, `revokeRegistrationToken()` and
 managed provider links). It conforms to **contract 1.74**: [`CONTRACT.md`](CONTRACT.md) §1–§13 and §12.7, §12.8, §14,
@@ -428,6 +429,22 @@ This SDK conforms to **contract 1.73 §6.3** (TLS 1.3 minimum): the REST transpo
 option that lowers the floor. The gRPC transport is the one exception, because `ext-grpc` has no minimum-version
 setting — see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63) below. The table headed "Contract 1.73" below says
 what 1.73 changed here.
+
+### Contract 1.77 — what changed here
+
+| Clause (§34.21) | Here |
+|---|---|
+| (a), (b) `ES384`, DPoP algorithms | Tokens and proofs verify with `EdDSA` or `ES384`, bound to the JWK's key type; a proof's `jti` is at most 256 bytes and its replay record outlives the window |
+| (c) `https` only | See [HTTPS only, custom CA and caller-supplied clients](#https-only-custom-ca-and-caller-supplied-clients) |
+| (d) limits of a check | A batch over 100 checks and a name over 256 bytes are refused; see [Limits of a check](#limits-of-a-check-contract-177) |
+| (e), (f) guards | Inherited from base classes, traits, interfaces and overridden methods; a refused credential is `401` `authentication_failed`; the received method decides the CSRF check |
+| (g), (h) revocation feed | PHP has no background task and no cancellation: the fetch runs in the request that finds the set stale, bounded to 5 seconds, once per interval, over the transport you pass (which therefore carries your CA). A set older than its `ttl` is dropped |
+| (i) possession | `verifyPossession()` refuses a token that is not valid |
+| (j), (k) reactors | Limits before the signature, which is checked over the received bytes; the sample handler denies an unknown `grantee_kind` |
+| (l) grant drift | A grant held with another `effect` is revoked and granted again (manifest grants have no scopes here) |
+| (m), (n), (p), (q), (r), (t), (w), (z) | UUID path ids; `SecondFactorRequired` and `FactorProof`; `cnf`, `aud`, `permissions` on `IntrospectionResult`; `callbackConfigId` and `iss`; `UserInfo::$emailVerified`; the PAT alone on UMA calls; `MailedLink`; `expectedIssuer` held against discovery |
+| (x) AMQP body | `AuthzRequester` refuses a request larger than the server reads |
+| Vectors | `tests/ConformanceVectorsTest.php` runs every group of `conformance-vectors.json` |
 
 ### Contract 1.74 — what changed here
 
@@ -776,7 +793,7 @@ unparseable, or of the wrong JSON type is a rejection, never a skipped check.
 
 | # | Claim | What the verifier does |
 |---|---|---|
-| 1 | signature | Verified against the org-wide JWKS with `alg` pinned to `EdDSA` **before** any `kid` lookup, so `alg: none` and HS-family confusion are rejected without ever consulting a key. Only an `OKP` / `Ed25519` key whose `alg` is absent or `EdDSA` is used. |
+| 1 | signature | Verified against the org-wide JWKS with `alg` pinned to `EdDSA` or `ES384` **before** any `kid` lookup, so `alg: none` and HS-family confusion are rejected without ever consulting a key. Each algorithm is bound to its key type: `EdDSA` to an `OKP` / `Ed25519` key, `ES384` to an `EC` / `P-384` key, whose `alg` is absent or the same. Other entries of the set are skipped. |
 | 2 | `exp` | **Required.** No `exp`, or an `exp` that is not a JSON number, is rejected, and `exp`, `nbf` or `iat` outside `0` to the year 9999 is refused on every signed token. An absent `exp` is a permanent credential, not an absent constraint. |
 | 3 | `nbf` | Honoured when present; an `nbf` in the future is rejected. An absent `nbf` is valid. |
 | 4 | `tenant_id` | **Required and asserted** against the **configured** tenant. An absent claim — or an empty configured tenant — is rejected. |
@@ -822,6 +839,24 @@ return [
 
 With `acceptPermissionTokens`, `AxiamGate` and `AxiamVoter` also stay within the token's own list.
 
+## HTTPS only, custom CA and caller-supplied clients
+
+Contract 1.77 (§6). Every address the SDK sends a request to is `https`: `baseUrl`, `grpcTarget`,
+the `RevocationFeed`, `SsfReceiver` and `JwksVerifier` addresses, and every endpoint a discovery
+document names. `http` is accepted only for a loopback host (`localhost`, `127.0.0.0/8`, `[::1]`);
+there is no option for anything else. A configured address is refused with
+`\InvalidArgumentException` when the object is built, a discovered one with the operation's error
+before any request. AMQP is `amqps://` only. **Breaking** for a non-loopback `http` address.
+
+`customCa` adds to the system roots. libcurl (REST) keeps its system CA directory where its build
+has one, and the SDK prepends the system bundle PHP knows to the gRPC roots. On a platform with
+neither, the given bundle is the only trust, so include every root you need there. Hostname
+verification stays on.
+
+If you supply your own transport (`transportHandler`, or the `ClientInterface` of
+`RevocationFeed`, `SsfReceiver` and `JwksVerifier`), you then answer for certificate and host name
+verification and for the TLS 1.3 floor: the SDK cannot enforce either inside it.
+
 ## Declarative authorization helpers
 
 CONTRACT.md §11 adds a per-endpoint authorization layer on top of the §10
@@ -855,6 +890,15 @@ final class DocumentController
   `->middleware('axiam.access:read')` (`action`, then optional `scope`,
   `resourceParam`, defaulting to `'id'`) — see
   [`examples/laravel_app/routes.php`](examples/laravel_app/routes.php).
+
+**A guard on a type is inherited** (contract 1.77, §11.2 rule 14). An attribute on a class
+also holds for its sub-classes; one on a base class, a trait or an implemented interface holds
+for the controller that extends, uses or implements it; one on an overridden or implemented
+method holds for the method. The nearest declaration of each attribute decides: the method,
+then the method it overrides, then the class, then its ancestors. A controller that cannot be
+reflected is refused with `403`. Routes that were open because such a declaration was ignored
+now refuse. A cookie-authenticated request passes without `X-CSRF-Token` only when both the
+routed and the received method are `GET`, `HEAD` or `OPTIONS`.
 
 Semantics (identical in both bridges, CONTRACT.md §11.2): `require_access` runs
 strictly AFTER authentication — a missing identity is 401, never a second token
@@ -1233,6 +1277,18 @@ try {
 - If the provider returns the browser to your own callback page, read `axiam_link_offer` beside
   `error=account_exists`, and only after comparing `state`.
 
+### The second factor (contract 1.77)
+
+An account with an authenticator app, a passkey or a security key proves it for every change of its
+factors and provider links: `mfaConfirm`, `webauthnRegisterFinish`, `users()->deleteMfaMethod()`,
+`users()->resetMfa()` and the link operations above. Without the proof they raise
+`SecondFactorRequired` (a sub-type of `AuthzError`); you stay signed in. Repeat the call with the
+password or step-up token **and** a `FactorProof`: `FactorProof::totp($code)`, or
+`FactorProof::webauthn($challenge->stateToken, $responseJson)` after `webauthnStepUpStart()`.
+
+An account whose password a directory (LDAP, Active Directory) holds sends that password as
+`currentPassword` for **every** factor, the first included.
+
 ## Device authorization grant (CONTRACT.md §14)
 
 RFC 8628 — signing in a device that cannot show a browser: a TV, a CLI, a headless
@@ -1479,7 +1535,7 @@ the person "Do you want to sign out?". They may stay signed in, so your
 `post_logout_redirect_uri` is not certain to be called.
 
 The verifier is where the security weight sits — the input arrives unsolicited and instructs
-you to terminate a session. It checks the signature (same JWKS path and same EdDSA/`kid`
+you to terminate a session. It checks the signature (same JWKS path and same algorithm and `kid`
 discipline as §12.4), `iss`, `aud`, that `events` carries the back-channel-logout key (**the
 only thing separating a logout token from an ID token**), that `nonce` is *absent* (its
 presence is how an ID token gets replayed as one), that something is named, and freshness.
@@ -1495,6 +1551,12 @@ It returns `sid`/`sub`/`jti` rather than a bare `bool`: you have to know *which*
 end. **Dedup on `jti` yourself** — delivery is at-least-once, so a valid token legitimately
 arrives twice; the SDK has no durable store and an in-memory guard would silently drop a
 real second logout after a restart.
+
+## Limits of a check (contract 1.77)
+
+`batchCheck` takes at most 100 checks; a longer list is **refused** before any request, not split.
+An `action` or `scope` of more than 256 bytes of UTF-8 is refused too. Both raise
+`Axiam\Sdk\Management\ValidationError`.
 
 ## Decision reason codes (CONTRACT.md §11 rule 9)
 
@@ -1688,8 +1750,15 @@ exactly the callable `ReactorServer` already takes. It opens nothing, verifies n
 signs nothing, does not filter a patch, and a handler's own throwable reaches the runtime
 unchanged so nothing is published.
 
-`reactorServe()` verifies every delivery **before** the handler sees it — key version, MAC,
-freshness, nonce, in that order — then signs the reply with the same tenant subkey. §8's
+**`grant.pre_assign` names what it asks about** (contract 1.77): the payload carries
+`grantee_kind`. A reactor MUST read it and MUST answer `deny` for a value it does not know;
+AXIAM 1.10.0 adds `role`, `group_members`, `role_scope`, `deny_removal`, `permission_action`,
+`resource_parent` and `scope_name` to `user`, `service_account` and `group`. The sample in
+`examples/reactor/reactor.php` does so.
+
+`reactorServe()` verifies every delivery **before** the handler sees it — size (at most 1 MiB),
+nesting depth (at most 128), the MAC over the **received bytes**, one decoding, key version,
+tenant, freshness, nonce — and settles every delivery it refuses without requeue — then signs the reply with the same tenant subkey. §8's
 HMAC runs in **both directions** here: a reply is an instruction to change a token or refuse
 a login, so an unsigned or stale one is not a weak reply, it is not a reply at all.
 
@@ -2461,9 +2530,13 @@ Four properties are worth knowing before you run one against production:
   writes exactly when the server is telling you something is wrong.
 - **Ordering is derived, not declared.** By kind, then dependency, then key. The tie-break
   on key is what makes a plan stable across runs.
-- **Omission never deletes an entity**, and grants are **additive**: a permission granted by hand
-  is left alone. Reconciliation runs for every role the manifest grants something to, whether or not
-  the role's own fields changed.
+- **Omission never deletes an entity**, and a permission granted by hand and not listed is left
+  alone. A listed grant that the role holds with another **effect** is replaced (contract 1.77):
+  `plan()` reports the role as an `Update`, and `apply()` revokes the grant and then grants it with
+  the stated effect, keeping its scopes (this manifest states none). Between the two calls the role
+  holds neither; if the grant fails, the report says so. An effect of `null` is not stated and
+  changes nothing on a held grant. Reconciliation runs for every role the manifest grants something
+  to, whether or not the role's own fields changed.
 - **Role bindings are complete per subject and role.** For a role a group or service account
   names, the listed scopes are the whole list: `apply()` **removes** an assignment of that role on
   any other scope, one made by hand included (`ChangeAction::Remove`). Run `plan()` first. A role it
@@ -2623,7 +2696,7 @@ HTTP/1.1 401 Unauthorized
 WWW-Authenticate: Bearer resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource/mcp"
 Content-Type: application/json
 
-{"error":"AuthError","message":"missing authentication credentials"}
+{"error":"authentication_failed","message":"missing authentication credentials"}
 ```
 
 and the document it points at answers without a credential:
@@ -2911,7 +2984,7 @@ forgets on restart and is not shared between processes**, so a SET can be accept
 production (PHP-FPM always) pass your own persistent, shared `ReplayStore`.
 
 The verification order and the reason codes (`SetFailureReason`) are the contract's; `alg`
-is pinned to `EdDSA` before any key is looked up, and keys come only from the configured JWKS
+is pinned to `EdDSA` or `ES384`, each bound to its key type, before any key is looked up, and keys come only from the configured JWKS
 (never a `jwk`/`x5c` header). An unknown `kid` costs **one** forced JWKS refetch, at most once
 a minute. A JWKS fetch failure is a `NetworkError`, not a verdict on the SET, and it counts toward
 the same once-a-minute limit: for a minute after a failed fetch no SET triggers another, each
@@ -3182,7 +3255,7 @@ Five properties, each of which is a test in `tests/RevocationFeedTest.php`:
 | Rule | What it means here |
 |---|---|
 | **Default off** | The parameter is optional and defaults to `null`. Every existing call site keeps working and fetches nothing — asserted by counting requests on the wire, not by reading a flag. |
-| **Never on the request path** | `verify()` answers from the cached set and refreshes at most once per interval. A revoked session is rejected *after one poll and not before*. |
+| **One fetch per interval** | `verify()` answers from the cached set. PHP has no background of its own, so the check that finds the set due runs the fetch, to its end and within its own 5 s timeout; the attempt is stamped first, so no second fetch starts meanwhile. The held set ages out after the document's `ttl`. Three failures in a row, and the next success, are reported to the logger you pass as the fourth argument. |
 | **Never fails closed** | Unreachable, non-`200`, unparseable, unknown `alg`, or more than `MAX_ENTRIES` entries — every one behaves exactly as no feed at all, and specifically **not** as an empty list, which would assert that nothing has been revoked. A failed poll leaves the last good set in place. |
 | **Only ever rejects** | Every §10.1 rule runs first and still decides. A token that fails one is rejected whatever the feed says, and the feed is not consulted — nor fetched — for it. |
 | **No `sid`, never matched** | A client-credentials token, an RPT or a token exchange has no session behind it. There is no `jti` fallback: hashing `jti` would match nothing while looking like it worked. |

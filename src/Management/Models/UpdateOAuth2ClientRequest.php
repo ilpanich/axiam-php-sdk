@@ -55,6 +55,8 @@ final class UpdateOAuth2ClientRequest implements \JsonSerializable
      *     (optional)
      * @param bool|null $dpopRequireNonce the server's `dpop_require_nonce` field (optional)
      * @param list<string>|null $grantTypes the server's `grant_types` field (optional)
+     * @param string|null $idTokenSignedResponseAlg #1109 — see the create DTO. `""` clears.
+     *     (optional)
      * @param string|null $jwks X5.1 — see the create DTO. `Some("")` clears, so a client can
      *     be migrated from an inline key set to a published one. (optional)
      * @param string|null $jwksUri X5.1 — see the create DTO. `Some("")` clears. (optional)
@@ -94,6 +96,7 @@ final class UpdateOAuth2ClientRequest implements \JsonSerializable
         public readonly ?bool $dpopBoundAccessTokens = null,
         public readonly ?bool $dpopRequireNonce = null,
         public readonly ?array $grantTypes = null,
+        public readonly ?string $idTokenSignedResponseAlg = null,
         public readonly ?string $jwks = null,
         public readonly ?string $jwksUri = null,
         public readonly ?string $name = null,
@@ -130,6 +133,7 @@ final class UpdateOAuth2ClientRequest implements \JsonSerializable
             isset($data['dpop_bound_access_tokens']) ? (bool) $data['dpop_bound_access_tokens'] : null,
             isset($data['dpop_require_nonce']) ? (bool) $data['dpop_require_nonce'] : null,
             isset($data['grant_types']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['grant_types'])) : null,
+            isset($data['id_token_signed_response_alg']) ? (string) $data['id_token_signed_response_alg'] : null,
             isset($data['jwks']) ? (string) $data['jwks'] : null,
             isset($data['jwks_uri']) ? (string) $data['jwks_uri'] : null,
             isset($data['name']) ? (string) $data['name'] : null,
@@ -249,6 +253,9 @@ final class UpdateOAuth2ClientRequest implements \JsonSerializable
         }
         if ($this->grantTypes !== null) {
             $out['grant_types'] = $this->grantTypes;
+        }
+        if ($this->idTokenSignedResponseAlg !== null) {
+            $out['id_token_signed_response_alg'] = $this->idTokenSignedResponseAlg;
         }
         if ($this->jwks !== null) {
             $out['jwks'] = $this->jwks;

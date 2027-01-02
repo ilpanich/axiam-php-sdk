@@ -77,7 +77,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 final class AccessEnforcer
 {
     /** RFC 4122-shaped UUID (any version/variant) — matches every sibling SDK's own resource-id validation intent. */
-    private const UUID_PATTERN = '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/';
+    private const UUID_PATTERN = '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/D';
 
     private readonly LoggerInterface $logger;
 

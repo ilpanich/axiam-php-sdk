@@ -184,6 +184,23 @@ final class ExampleReactor
 
         return ReactorAnswer::allow();
     }
+
+    /**
+     * `grant.pre_assign` names what it asks about in `grantee_kind` (contract 1.77). A reactor
+     * MUST answer `deny` for a kind it does not know: otherwise it approves a change that it
+     * did not understand.
+     */
+    #[OnReactorEvent(ReactorEvents::GRANT_PRE_ASSIGN)]
+    public function screenGrant(ReactorEvent $event): ReactorAnswer
+    {
+        logEvent($event);
+
+        return match ($event->payload['grantee_kind'] ?? null) {
+            // The kinds this reactor has a rule for; the rule here is "no objection".
+            'user', 'service_account', 'group', 'role', 'group_members' => ReactorAnswer::allow(),
+            default => ReactorAnswer::deny('unknown kind of change'),
+        };
+    }
 }
 
 $handlers = ReactorHandlers::of(new ExampleReactor());

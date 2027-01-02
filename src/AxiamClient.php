@@ -14,6 +14,7 @@ use Axiam\Sdk\Account\MfaEnrollment;
 use Axiam\Sdk\Account\PasswordResetConfirmation;
 use Axiam\Sdk\Account\PasswordResetContext;
 use Axiam\Sdk\Account\PasswordResetRequest;
+use Axiam\Sdk\Account\FactorProof;
 use Axiam\Sdk\Account\LinkProof;
 use Axiam\Sdk\Account\MyProviderLinks;
 use Axiam\Sdk\Account\ProviderLinkOffer;
@@ -83,7 +84,7 @@ use Psr\Log\NullLogger;
  * Composition, not reimplementation: this class wires together the already-built wave-2/3
  * pieces — {@see Session} (CookieJar + CSRF + single-flight refresh promise, D-06),
  * {@see AuthMiddleware}/{@see RefreshMiddleware} (the `HandlerStack` auth/refresh mechanism),
- * {@see JwksVerifier} (local EdDSA/JWKS verification), and {@see AuthzDispatcher}
+ * {@see JwksVerifier} (local JWKS verification), and {@see AuthzDispatcher}
  * (REST-default, gRPC-when-available authz, D-03) — it does not reimplement any of their
  * internal mechanisms.
  *
@@ -125,12 +126,13 @@ use Psr\Log\NullLogger;
  * `crypto_method` option set to `STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT`, so a peer that offers
  * only TLS 1.2 or older fails the handshake (surfaced as {@see NetworkError}). There is no
  * option that lowers the floor. A caller-supplied `transportHandler` that is neither Guzzle's
- * cURL nor its stream handler owns its own TLS and is outside this guarantee.
+ * cURL nor its stream handler owns its own TLS: the caller then answers for certificate and host
+ * name verification and for the TLS 1.3 floor.
  */
 final class AxiamClient
 {
     /** RFC 4122 UUID, case-insensitive — CONTRACT.md §5.2 rule 1's client-side check. */
-    private const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+    private const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
 
     /** CONTRACT.md §6.1 rules 6-10: the mTLS device login. */
     private const DEVICE_AUTH_PATH = '/api/v1/auth/device';
@@ -144,6 +146,7 @@ final class AxiamClient
     private const REFRESH_PATH = '/api/v1/auth/refresh';
     private const LOGOUT_PATH = '/api/v1/auth/logout';
 
+    private const WEBAUTHN_STEP_UP_START_PATH = '/api/v1/auth/webauthn/step-up/start';
     private const WEBAUTHN_REGISTER_START_PATH = '/api/v1/auth/webauthn/register/start';
     private const WEBAUTHN_REGISTER_FINISH_PATH = '/api/v1/auth/webauthn/register/finish';
     private const WEBAUTHN_AUTH_START_PATH = '/api/v1/auth/webauthn/authenticate/start';
@@ -414,6 +417,19 @@ final class AxiamClient
             );
         }
 
+        // §6 (contract 1.77): https only, checked before anything is built or sent.
+        \Axiam\Sdk\Core\UrlPolicy::requireConfigured($baseUrl, 'baseUrl');
+        // A gRPC target is `host:port` (or `dns:///host:port`) and is always opened with TLS.
+        // One written as a URL is held to the same rule, and reduced to its authority.
+        if ($grpcTarget !== null && !str_starts_with($grpcTarget, 'dns:///')
+            && ($grpcTarget === '' || str_contains($grpcTarget, '://') || str_starts_with($grpcTarget, '//'))
+        ) {
+            \Axiam\Sdk\Core\UrlPolicy::requireConfigured($grpcTarget, 'grpcTarget');
+            $target = (array) parse_url($grpcTarget);
+            $defaultPort = strcasecmp((string) ($target['scheme'] ?? ''), 'http') === 0 ? 80 : 443;
+            $grpcTarget = ($target['host'] ?? '') . ':' . ($target['port'] ?? $defaultPort);
+        }
+
         $this->tenant = $tenant;
         $this->orgSlug = $orgSlug;
         $this->orgId = $orgId;
@@ -563,7 +579,7 @@ final class AxiamClient
             tenantId: $tenant,
             tokenAccessor: fn (): ?string => $this->session->accessToken(),
             subjectIdAccessor: fn (): string => $this->currentSubjectId(),
-            customCaPem: $customCa,
+            customCaPem: self::grpcRootCerts($customCa),
             clientCertPem: $clientCert,
             clientKey: $clientKeySensitive,
             // §1.1.4: getUserInfo's gRPC UNAUTHENTICATED retry drives the SAME single-flight
@@ -631,6 +647,7 @@ final class AxiamClient
             presentsClientCertificate: $clientCert !== null,
             retryEnabled: $retryEnabled,
             telemetry: $this->telemetry,
+            expectedIssuer: ($expectedIssuer ?? '') !== '' ? $expectedIssuer : null,
         );
     }
 
@@ -1200,6 +1217,24 @@ final class AxiamClient
     }
 
     /**
+     * The roots for the gRPC channel when a `customCa` is given: the system bundle, where PHP
+     * knows one, followed by the custom certificates. gRPC takes PEM text, not a path, and
+     * uses only what it is given (§6: a custom CA adds to the system roots).
+     */
+    private static function grpcRootCerts(?string $customCaFile): ?string
+    {
+        if ($customCaFile === null) {
+            return null;
+        }
+        $custom = is_file($customCaFile) ? (string) file_get_contents($customCaFile) : '';
+        $systemFile = openssl_get_cert_locations()['default_cert_file'];
+        $system = is_file($systemFile) && is_readable($systemFile) ? (string) file_get_contents($systemFile) : '';
+
+        // An unreadable customCa must not quietly become "system roots only".
+        return $custom === '' ? '' : ltrim($system . "\n" . $custom);
+    }
+
+    /**
      * §6.1.1: asserts that `$pem` looks like a PEM value (has a `-----BEGIN ...` block),
      * throwing an {@see \InvalidArgumentException} at construction time otherwise — consistent
      * with §6's PEM-only rule. `$kind` (`cert`|`key`) only shapes the error wording; the raw
@@ -1354,14 +1389,18 @@ final class AxiamClient
     {
         $this->ensureOpen();
 
-        return $this->session->signIn(function (SignIn $signIn) use ($email, $password): LoginResult {
-            // postAllowingErrorStatus, not post(): §25.2 rule 1 gives 403 a specific,
-            // non-error meaning here, and Guzzle's default http_errors would turn it into the
-            // same exception shape as every other failure before the body could be read.
-            $response = $this->postAllowingErrorStatus(self::LOGIN_PATH, $this->loginBody($email, $password), $signIn->options());
+        return $this->session->signIn(fn (SignIn $signIn): LoginResult => $this->loginAs($signIn, $email, $password));
+    }
 
-            return $this->handleLoginResponse($response, $signIn);
-        });
+    /** The password login as part of `$signIn`: {@see self::login()}'s own, or an OPAQUE one's. */
+    private function loginAs(SignIn $signIn, string $email, string $password): LoginResult
+    {
+        // postAllowingErrorStatus, not post(): §25.2 rule 1 gives 403 a specific,
+        // non-error meaning here, and Guzzle's default http_errors would turn it into the
+        // same exception shape as every other failure before the body could be read.
+        $response = $this->postAllowingErrorStatus(self::LOGIN_PATH, $this->loginBody($email, $password), $signIn->options());
+
+        return $this->handleLoginResponse($response, $signIn);
     }
 
     /**
@@ -1739,6 +1778,8 @@ final class AxiamClient
      */
     public function can(string $action, string $resource): bool
     {
+        $this->ensureOpen();
+
         return $this->authzDispatcher->can($resource, $action);
     }
 
@@ -1773,6 +1814,8 @@ final class AxiamClient
      */
     public function getUserInfo(): UserInfo
     {
+        $this->ensureOpen();
+
         return $this->authzDispatcher->getUserInfo();
     }
 
@@ -1800,6 +1843,8 @@ final class AxiamClient
      */
     public function validateToken(Sensitive|string $inspectedAccessToken): \Axiam\Sdk\Auth\TokenValidation
     {
+        $this->ensureOpen();
+
         return $this->authzDispatcher->validateToken($inspectedAccessToken);
     }
 
@@ -1811,6 +1856,8 @@ final class AxiamClient
      */
     public function introspectToken(Sensitive|string $inspectedAccessToken): \Axiam\Sdk\Auth\TokenIntrospection
     {
+        $this->ensureOpen();
+
         return $this->authzDispatcher->introspectToken($inspectedAccessToken);
     }
 
@@ -1834,6 +1881,8 @@ final class AxiamClient
      */
     public function oidcDiscover(): OidcConfiguration
     {
+        $this->ensureOpen();
+
         return $this->oidc->oidcDiscover();
     }
 
@@ -1868,6 +1917,8 @@ final class AxiamClient
         array $extraParams = [],
         ?string $idpHint = null,
     ): AuthorizationRequest {
+        $this->ensureOpen();
+
         return $this->oidc->oidcBegin($configuration, $redirectUri, $scope, $extraParams, $idpHint);
     }
 
@@ -1934,6 +1985,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->oidcExchange($code, $codeVerifier, $redirectUri, $nonce, $tenantId, $configuration);
     }
 
@@ -1959,6 +2012,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->oidcRefresh($refreshToken, $scope, $tenantId, $configuration);
     }
 
@@ -1979,6 +2034,8 @@ final class AxiamClient
         ?OidcConfiguration $configuration = null,
         bool $adoptAsCredential = false,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->loginClientCredentials($scope, $tenantId, $configuration, $adoptAsCredential);
     }
 
@@ -2019,6 +2076,8 @@ final class AxiamClient
         ?OidcConfiguration $configuration = null,
         bool $adoptAsCredential = false,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->loginWithProviderIdToken(
             $provider,
             $idToken,
@@ -2063,6 +2122,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): DeviceAuthorization {
+        $this->ensureOpen();
+
         return $this->oidc->deviceAuthorize($scope, $tenantId, $configuration);
     }
 
@@ -2082,6 +2143,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->devicePoll($deviceCode, $tenantId, $configuration);
     }
 
@@ -2107,6 +2170,8 @@ final class AxiamClient
         ?callable $now = null,
         ?callable $retrySleep = null,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->deviceLogin($onUserCode, $scope, $tenantId, $configuration, $adoptAsCredential, $sleep, $now, $retrySleep);
     }
 
@@ -2144,6 +2209,8 @@ final class AxiamClient
         ?OidcConfiguration $configuration = null,
         ?string $clientIp = null,
     ): ExchangedToken {
+        $this->ensureOpen();
+
         return $this->oidc->tokenExchange(
             $subjectToken,
             $subjectTokenType,
@@ -2393,12 +2460,16 @@ final class AxiamClient
         ?string $type = null,
         array $resourceScopes = [],
     ): ResourceSet {
+        $this->ensureOpen();
+
         return $this->oidc->umaRegisterResource($pat, $name, $type, $resourceScopes);
     }
 
     /** `GET /uma2/rreg/resource_set/{id}` (CONTRACT.md §20.1). */
     public function umaReadResource(Sensitive|string $pat, string $id): ResourceSet
     {
+        $this->ensureOpen();
+
         return $this->oidc->umaReadResource($pat, $id);
     }
 
@@ -2417,12 +2488,16 @@ final class AxiamClient
         ?string $type = null,
         array $resourceScopes = [],
     ): ResourceSet {
+        $this->ensureOpen();
+
         return $this->oidc->umaUpdateResource($pat, $id, $name, $type, $resourceScopes);
     }
 
     /** `DELETE /uma2/rreg/resource_set/{id}` (CONTRACT.md §20.1). */
     public function umaDeleteResource(Sensitive|string $pat, string $id): void
     {
+        $this->ensureOpen();
+
         $this->oidc->umaDeleteResource($pat, $id);
     }
 
@@ -2433,6 +2508,8 @@ final class AxiamClient
      */
     public function umaListResources(Sensitive|string $pat): array
     {
+        $this->ensureOpen();
+
         return $this->oidc->umaListResources($pat);
     }
 
@@ -2443,6 +2520,8 @@ final class AxiamClient
      */
     public function umaRequestTicket(Sensitive|string $pat, array $permissions): Sensitive
     {
+        $this->ensureOpen();
+
         return $this->oidc->umaRequestTicket($pat, $permissions);
     }
 
@@ -2462,6 +2541,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): RequestingPartyToken {
+        $this->ensureOpen();
+
         return $this->oidc->umaExchangeTicket($ticket, $claimToken, $tenantId, $configuration);
     }
 
@@ -2492,6 +2573,8 @@ final class AxiamClient
         ?string $state = null,
         ?OidcConfiguration $configuration = null,
     ): string {
+        $this->ensureOpen();
+
         return $this->oidc->logoutUrl($idToken, $postLogoutRedirectUri, $state, $configuration);
     }
 
@@ -2509,6 +2592,8 @@ final class AxiamClient
         string $logoutToken,
         ?OidcConfiguration $configuration = null,
     ): VerifiedLogoutToken {
+        $this->ensureOpen();
+
         return $this->oidc->verifyLogoutToken($logoutToken, $configuration);
     }
 
@@ -2530,6 +2615,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): IntrospectionResult {
+        $this->ensureOpen();
+
         return $this->oidc->introspect($token, $tokenTypeHint, $tenantId, $configuration);
     }
 
@@ -2552,6 +2639,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): void {
+        $this->ensureOpen();
+
         $this->oidc->revoke($token, $tokenTypeHint, $tenantId, $configuration);
     }
 
@@ -2573,6 +2662,8 @@ final class AxiamClient
         ?string $orgId = null,
         ?string $orgSlug = null,
     ): SsoStartResult {
+        $this->ensureOpen();
+
         return $this->oidc->ssoStart($federationConfigId, $redirectUri, $tenantId, $tenantSlug, $orgId, $orgSlug);
     }
 
@@ -2585,9 +2676,16 @@ final class AxiamClient
      * as {@see self::login()} does. §12.4 does not apply here: no ID token ever reaches
      * the SDK on the federation path.
      */
-    public function ssoComplete(string $state, string $code): SsoCompleteResult
+    public function ssoComplete(
+        string $state,
+        string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): SsoCompleteResult
     {
-        return $this->oidc->ssoComplete($state, $code);
+        $this->ensureOpen();
+
+        return $this->oidc->ssoComplete($state, $code, $callbackConfigId, $iss);
     }
 
     /**
@@ -2608,6 +2706,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?string $tenantSlug = null,
     ): FederationProviderList {
+        $this->ensureOpen();
+
         return $this->oidc->ssoProviders($orgId, $orgSlug, $tenantId, $tenantSlug);
     }
 
@@ -2630,6 +2730,8 @@ final class AxiamClient
         ?string $orgId = null,
         ?string $orgSlug = null,
     ): SsoStartResult {
+        $this->ensureOpen();
+
         return $this->oidc->ssoStartOauth2($federationConfigId, $redirectUri, $tenantId, $tenantSlug, $orgId, $orgSlug);
     }
 
@@ -2639,9 +2741,16 @@ final class AxiamClient
      * CSRF capture as {@see self::ssoComplete()}. §12.4 does not apply: an `OAuth2`
      * provider issues no ID token at all (§12.1 note 11).
      */
-    public function ssoCompleteOauth2(string $state, string $code): SsoCompleteResult
+    public function ssoCompleteOauth2(
+        string $state,
+        string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): SsoCompleteResult
     {
-        return $this->oidc->ssoCompleteOauth2($state, $code);
+        $this->ensureOpen();
+
+        return $this->oidc->ssoCompleteOauth2($state, $code, $callbackConfigId, $iss);
     }
 
     /**
@@ -2655,6 +2764,8 @@ final class AxiamClient
      */
     public function ssoCompleteHandoff(string $code): SsoCompleteResult
     {
+        $this->ensureOpen();
+
         return $this->oidc->ssoCompleteHandoff($code);
     }
 
@@ -2864,8 +2975,9 @@ final class AxiamClient
             if ($ke3 === null) {
                 // The plaintext path, unmodified -- same body construction, same result
                 // handling, same errors -- so the two logins cannot drift. Its outcome is
-                // this call's outcome, success or failure.
-                return $this->login($usernameOrEmail, $password);
+                // this call's outcome, success or failure. It stays this sign-in, started when
+                // loginOpaque() was called (§9 rule 9).
+                return $this->loginAs($signIn, $usernameOrEmail, $password);
             }
 
             $response = $this->postAllowingErrorStatus(self::OPAQUE_LOGIN_FINISH_PATH, [
@@ -3319,14 +3431,19 @@ final class AxiamClient
      * confirmed factor (`400 validation_error` without it, `401` when wrong — and a wrong one
      * counts toward lockout). This request is never re-sent after that `401`.
      */
-    public function mfaConfirm(string $totpCode, Sensitive|string|null $currentPassword = null): bool
-    {
+    public function mfaConfirm(
+        string $totpCode,
+        #[\SensitiveParameter] Sensitive|string|null $currentPassword = null,
+        #[\SensitiveParameter] Sensitive|string|null $stepUpToken = null,
+        ?FactorProof $factorProof = null,
+    ): bool {
         $this->ensureOpen();
         $this->requireNotSignedOut('mfaConfirm');
         $body = ['totp_code' => $totpCode];
         if ($currentPassword !== null) {
             $body['current_password'] = $this->reveal($currentPassword);
         }
+        $body += $this->secondProofMembers($stepUpToken, $factorProof);
         $http = $this->postAllowingErrorStatus(self::MFA_CONFIRM_PATH, $body);
         if ($http->getStatusCode() !== 200) {
             throw ErrorMapper::fromResponse($http, 'mfaConfirm failed');
@@ -3388,6 +3505,7 @@ final class AxiamClient
         string $redirectUri,
         Sensitive|string $currentPassword,
         Sensitive|string|null $invitationToken = null,
+        ?FactorProof $factorProof = null,
     ): ProviderLinkStart {
         $this->ensureOpen();
         $this->requireLinkSession('startProviderLink');
@@ -3400,6 +3518,7 @@ final class AxiamClient
         if ($invitationToken !== null) {
             $body['invitation_token'] = $this->reveal($invitationToken);
         }
+        $body += $this->secondProofMembers(null, $factorProof);
 
         return ProviderLinkStart::fromWire(
             $this->federationLinkCall('POST', self::FEDERATION_LINKS_PATH . '/start', $body, 'startProviderLink'),
@@ -3419,7 +3538,12 @@ final class AxiamClient
      * @throws AuthError `401`, including a missing binding cookie, a spent, foreign or expired state
      * @throws \Axiam\Sdk\Core\AuthzError `403` or `409` ({@see \Axiam\Sdk\Management\ConflictError})
      */
-    public function completeProviderLink(string $state, Sensitive|string $code): ProviderLinkResult
+    public function completeProviderLink(
+        string $state,
+        Sensitive|string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): ProviderLinkResult
     {
         $this->ensureOpen();
         $this->requireLinkSession('completeProviderLink');
@@ -3427,7 +3551,7 @@ final class AxiamClient
         return ProviderLinkResult::fromWire($this->federationLinkCall(
             'POST',
             self::FEDERATION_LINKS_PATH . '/complete',
-            ['state' => $state, 'code' => $this->reveal($code)],
+            ['state' => $state, 'code' => $this->reveal($code)] + OidcEngine::callbackMembers($callbackConfigId, $iss),
             'completeProviderLink',
         ));
     }
@@ -3442,8 +3566,11 @@ final class AxiamClient
      * @throws AuthError `401` (wrong password)
      * @throws \Axiam\Sdk\Core\AuthzError `403` or `409`; `404` is a {@see \Axiam\Sdk\Management\NotFoundError}
      */
-    public function unlinkProvider(string $linkId, Sensitive|string $currentPassword): void
-    {
+    public function unlinkProvider(
+        string $linkId,
+        Sensitive|string $currentPassword,
+        ?FactorProof $factorProof = null,
+    ): void {
         $this->ensureOpen();
         $this->requireLinkSession('unlinkProvider');
         if (preg_match(self::UUID_RE, $linkId) !== 1) {
@@ -3453,7 +3580,7 @@ final class AxiamClient
         $this->federationLinkCall(
             'DELETE',
             self::FEDERATION_LINKS_PATH . '/' . $linkId,
-            ['current_password' => $this->reveal($currentPassword)],
+            ['current_password' => $this->reveal($currentPassword)] + $this->secondProofMembers(null, $factorProof),
             'unlinkProvider',
         );
     }
@@ -3485,7 +3612,12 @@ final class AxiamClient
      * `POST /api/v1/users/me/federation-links/step-up/complete` (contract 1.75). Returns the token
      * to pass, as {@see LinkProof::stepUpToken()}, to one start, unlink or accept. Sent once.
      */
-    public function completeProviderLinkStepUp(string $state, #[\SensitiveParameter] Sensitive|string $code): ProviderLinkStepUp
+    public function completeProviderLinkStepUp(
+        string $state,
+        #[\SensitiveParameter] Sensitive|string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): ProviderLinkStepUp
     {
         $this->ensureOpen();
         $this->requireLinkSession('completeProviderLinkStepUp');
@@ -3493,7 +3625,7 @@ final class AxiamClient
         return ProviderLinkStepUp::fromWire($this->federationLinkCall(
             'POST',
             self::FEDERATION_LINKS_PATH . '/step-up/complete',
-            ['state' => $state, 'code' => $this->reveal($code)],
+            ['state' => $state, 'code' => $this->reveal($code)] + OidcEngine::callbackMembers($callbackConfigId, $iss),
             'completeProviderLinkStepUp',
         ));
     }
@@ -3507,12 +3639,13 @@ final class AxiamClient
         string $redirectUri,
         LinkProof $proof,
         #[\SensitiveParameter] Sensitive|string|null $invitationToken = null,
+        ?FactorProof $factorProof = null,
     ): ProviderLinkStart {
         $this->ensureOpen();
         $this->requireLinkSession('startProviderLinkWithProof');
 
         $body = ['federation_config_id' => $federationConfigId, 'redirect_uri' => $redirectUri]
-            + $proof->toBody();
+            + $proof->toBody() + $this->secondProofMembers(null, $factorProof);
         if ($invitationToken !== null) {
             $body['invitation_token'] = $this->reveal($invitationToken);
         }
@@ -3529,7 +3662,7 @@ final class AxiamClient
      * {@see self::unlinkProvider()} with a {@see LinkProof} in place of the password
      * (contract 1.75). Sent once.
      */
-    public function unlinkProviderWithProof(string $linkId, LinkProof $proof): void
+    public function unlinkProviderWithProof(string $linkId, LinkProof $proof, ?FactorProof $factorProof = null): void
     {
         $this->ensureOpen();
         $this->requireLinkSession('unlinkProviderWithProof');
@@ -3540,7 +3673,7 @@ final class AxiamClient
         $this->federationLinkCall(
             'DELETE',
             self::FEDERATION_LINKS_PATH . '/' . $linkId,
-            $proof->toBody(),
+            $proof->toBody() + $this->secondProofMembers(null, $factorProof),
             'unlinkProviderWithProof',
         );
     }
@@ -3592,6 +3725,7 @@ final class AxiamClient
     public function acceptProviderLinkOffer(
         #[\SensitiveParameter] Sensitive|string $offer,
         ?LinkProof $proof = null,
+        ?FactorProof $factorProof = null,
     ): ProviderLinkResult {
         $this->ensureOpen();
         $this->requireLinkSession('acceptProviderLinkOffer');
@@ -3599,7 +3733,8 @@ final class AxiamClient
         return ProviderLinkResult::fromWire($this->federationLinkCall(
             'POST',
             self::FEDERATION_LINKS_PATH . '/offer/complete',
-            ['offer' => $this->reveal($offer)] + ($proof?->toBody() ?? []),
+            ['offer' => $this->reveal($offer)] + ($proof?->toBody() ?? [])
+                + $this->secondProofMembers(null, $factorProof),
             'acceptProviderLinkOffer',
         ));
     }
@@ -3636,6 +3771,27 @@ final class AxiamClient
         $wire = json_decode((string) $http->getBody(), true);
 
         return is_array($wire) ? $wire : [];
+    }
+
+    /**
+     * `step_up_token` and `factor_proof` of a change to the caller's own factors or links, each
+     * sent only when given (§5.2 rule 4, §38.1 rule 20).
+     *
+     * @return array<string,mixed>
+     */
+    private function secondProofMembers(
+        #[\SensitiveParameter] Sensitive|string|null $stepUpToken,
+        ?FactorProof $factorProof,
+    ): array {
+        $members = [];
+        if ($stepUpToken !== null) {
+            $members['step_up_token'] = $this->reveal($stepUpToken);
+        }
+        if ($factorProof !== null) {
+            $members['factor_proof'] = $factorProof->toWire();
+        }
+
+        return $members;
     }
 
     /** §38: every operation needs a signed-in caller; refused client-side, with no wire call, without one. */
@@ -3927,6 +4083,23 @@ final class AxiamClient
     }
 
     /**
+     * `POST /api/v1/auth/webauthn/step-up/start` (CONTRACT.md §24.1, contract 1.77) — a challenge
+     * for a passkey or security key of the signed-in account. It proves a factor and signs nobody
+     * in: pass the signed response, with this `stateToken`, to {@see FactorProof::webauthn()} for
+     * the next change.
+     *
+     * @throws AuthError `401` (no session, or the account has no passkey or security key)
+     * @throws \Axiam\Sdk\Core\AuthzError `403` for a token minted for an OAuth2 client
+     */
+    public function webauthnStepUpStart(): WebauthnChallenge
+    {
+        $this->ensureOpen();
+        $this->requireWebauthnSession('webauthnStepUpStart');
+
+        return $this->webauthnStart(self::WEBAUTHN_STEP_UP_START_PATH, '');
+    }
+
+    /**
      * `POST /api/v1/auth/webauthn/register/finish` (CONTRACT.md §24.1) — hand the
      * authenticator's answer back and store the credential.
      *
@@ -3946,6 +4119,8 @@ final class AxiamClient
         string $credentialName,
         string $response,
         Sensitive|string|null $currentPassword = null,
+        #[\SensitiveParameter] Sensitive|string|null $stepUpToken = null,
+        ?FactorProof $factorProof = null,
     ): WebauthnCredential {
         $this->ensureOpen();
         $this->requireWebauthnSession('webauthnRegisterFinish');
@@ -3954,6 +4129,7 @@ final class AxiamClient
         if ($currentPassword !== null) {
             $extra['current_password'] = $this->reveal($currentPassword);
         }
+        $extra += $this->secondProofMembers($stepUpToken, $factorProof);
         $body = $this->webauthnFinishBody(
             $stateToken,
             $response,
@@ -4140,7 +4316,7 @@ final class AxiamClient
     {
         $http = $withoutSessionCredentials
             ? $this->postWithoutSessionCredentials($path, $body)
-            : ($path === self::WEBAUTHN_REGISTER_START_PATH
+            : ($path === self::WEBAUTHN_REGISTER_START_PATH || $path === self::WEBAUTHN_STEP_UP_START_PATH
                 ? $this->postRefreshing($path, $body)
                 : $this->postRawJson($path, $body));
         if ($http->getStatusCode() !== 200) {
@@ -4200,7 +4376,7 @@ final class AxiamClient
      * never signed. The one thing this does check is that the string IS a JSON object — the
      * SDK will not POST a body it already knows the server cannot verify.
      *
-     * @param array<string,string> $extraFields
+     * @param array<string,mixed> $extraFields
      */
     private function webauthnFinishBody(
         Sensitive|string $stateToken,

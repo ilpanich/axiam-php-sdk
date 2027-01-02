@@ -52,19 +52,19 @@ final class Contract161Test extends ManagementRouteTestCase
         $issuer = self::uuid();
 
         $certificates->generate(new Models\CreateCertificateRequest(
-            Models\CertificateType::User,
-            $issuer,
-            Models\KeyAlgorithm::Rsa4096,
-            'example',
-            365,
+            certType: Models\CertificateType::User,
+            issuerCaId: $issuer,
+            keyAlgorithm: Models\KeyAlgorithm::Rsa4096,
+            subject: 'example',
+            validityDays: 365,
             userId: $user,
         ));
         $certificates->generate(new Models\CreateCertificateRequest(
-            Models\CertificateType::User,
-            $issuer,
-            Models\KeyAlgorithm::Rsa4096,
-            'example',
-            365,
+            certType: Models\CertificateType::User,
+            issuerCaId: $issuer,
+            keyAlgorithm: Models\KeyAlgorithm::Rsa4096,
+            subject: 'example',
+            validityDays: 365,
         ));
         $sent = $this->bodies('POST', '/api/v1/certificates');
         self::assertIsArray($sent[0]);
@@ -72,8 +72,8 @@ final class Contract161Test extends ManagementRouteTestCase
         self::assertSame($user, $sent[0]['user_id'] ?? null, 'sent exactly as given');
         self::assertArrayNotHasKey('user_id', $sent[1], 'no account named: no key, and never null');
 
-        $certificates->signCsr(new Models\SignCertificateCsrRequest(Models\CertificateType::User, 'example', $issuer, 365, userId: $user));
-        $certificates->signCsr(new Models\SignCertificateCsrRequest(Models\CertificateType::User, 'example', $issuer, 365));
+        $certificates->signCsr(new Models\SignCertificateCsrRequest(certType: Models\CertificateType::User, csrPem: 'example', issuerCaId: $issuer, validityDays: 365, userId: $user));
+        $certificates->signCsr(new Models\SignCertificateCsrRequest(certType: Models\CertificateType::User, csrPem: 'example', issuerCaId: $issuer, validityDays: 365));
         $sent = $this->bodies('POST', '/api/v1/certificates/sign-csr');
         self::assertIsArray($sent[0]);
         self::assertIsArray($sent[1]);

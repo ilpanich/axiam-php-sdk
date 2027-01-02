@@ -76,7 +76,10 @@ final class AuthzRequester
 
     private const SIGNATURE_MEMBER = ',"hmac_signature":"';
 
-    private const UUID_PATTERN = '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/';
+    /** The largest `AuthzRequest` body the server reads (§8). */
+    private const MAX_BODY_BYTES = 65536;
+
+    private const UUID_PATTERN = '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/D';
 
     /**
      * Outstanding requests, keyed by `correlation_id`: the `nonce` that was sent and, once a
@@ -457,6 +460,8 @@ final class AuthzRequester
             throw new \InvalidArgumentException('axiam: resource_id is not a UUID');
         }
 
+        \Axiam\Sdk\Core\AuthzLimits::check($action, $scope);
+
         $request = [
             'correlation_id' => $correlationId,
             'tenant_id' => $this->tenantId,
@@ -477,6 +482,10 @@ final class AuthzRequester
         );
         if ($canonical === false) {
             throw new \InvalidArgumentException('axiam: action and scope must be valid UTF-8');
+        }
+        // §8: a larger body is dead-lettered unread; say so instead of waiting for a timeout.
+        if (strlen($canonical) + strlen(self::SIGNATURE_MEMBER) + 66 > self::MAX_BODY_BYTES) {
+            throw new \InvalidArgumentException('axiam: the authz request is larger than the server reads');
         }
 
         $signature = bin2hex(hash_hmac('sha256', $canonical, $this->signingKey, true));

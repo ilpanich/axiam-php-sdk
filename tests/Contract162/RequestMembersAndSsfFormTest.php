@@ -148,8 +148,8 @@ final class RequestMembersAndSsfFormTest extends ManagementRouteTestCase
     public function testAnAssignedNullOnUserIdIsOmittedFromBothCertificateRequests(): void
     {
         $issuer = self::uuid();
-        $generate = new Models\CreateCertificateRequest(Models\CertificateType::User, $issuer, Models\KeyAlgorithm::Rsa4096, 'jane', 365, userId: null);
-        $sign = new Models\SignCertificateCsrRequest(Models\CertificateType::User, 'csr', $issuer, 365, userId: null);
+        $generate = new Models\CreateCertificateRequest(certType: Models\CertificateType::User, issuerCaId: $issuer, keyAlgorithm: Models\KeyAlgorithm::Rsa4096, subject: 'jane', validityDays: 365, userId: null);
+        $sign = new Models\SignCertificateCsrRequest(certType: Models\CertificateType::User, csrPem: 'csr', issuerCaId: $issuer, validityDays: 365, userId: null);
 
         foreach ([$generate->toArray(), $sign->toArray()] as $wire) {
             self::assertArrayNotHasKey('user_id', $wire);
@@ -203,8 +203,8 @@ final class RequestMembersAndSsfFormTest extends ManagementRouteTestCase
         self::assertSame('?string', (string) $property->getType(), 'a plain optional string, not a UUID type');
 
         foreach ([
-            fn () => $certificates->generate(new Models\CreateCertificateRequest(Models\CertificateType::User, $issuer, Models\KeyAlgorithm::Rsa4096, 'jane', 365, userId: 'not-a-uuid')),
-            fn () => $certificates->signCsr(new Models\SignCertificateCsrRequest(Models\CertificateType::User, 'csr', $issuer, 365, userId: 'not-a-uuid')),
+            fn () => $certificates->generate(new Models\CreateCertificateRequest(certType: Models\CertificateType::User, issuerCaId: $issuer, keyAlgorithm: Models\KeyAlgorithm::Rsa4096, subject: 'jane', validityDays: 365, userId: 'not-a-uuid')),
+            fn () => $certificates->signCsr(new Models\SignCertificateCsrRequest(certType: Models\CertificateType::User, csrPem: 'csr', issuerCaId: $issuer, validityDays: 365, userId: 'not-a-uuid')),
         ] as $call) {
             try {
                 $call();

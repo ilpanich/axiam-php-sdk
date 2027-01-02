@@ -176,13 +176,18 @@ final class UsersApi extends ManagementSupport
      * @param string $userId the `{user_id}` path parameter
      * @param string $methodId the `{method_id}` path parameter
      * @param \Axiam\Sdk\Core\Sensitive|null $currentPassword the caller's own current password
-     *     (§5.2 rule 4); sent as the body `{"current_password": ...}` only when given, otherwise
-     *     no body at all
+     *     (§5.2 rule 4); sent in the body only when given
+     * @param \Axiam\Sdk\Core\Sensitive|null $stepUpToken a step-up token, instead of the
+     *     password (§5.2 rule 4)
+     * @param \Axiam\Sdk\Account\FactorProof|null $factorProof proof of the account's second
+     *     factor (§5.2 rule 4)
      */
     public function deleteMfaMethod(
         string $userId,
         string $methodId,
         ?\Axiam\Sdk\Core\Sensitive $currentPassword = null,
+        ?\Axiam\Sdk\Core\Sensitive $stepUpToken = null,
+        ?\Axiam\Sdk\Account\FactorProof $factorProof = null,
     ): void {
         $this->transport->send(
             'users.delete_mfa_method',
@@ -190,7 +195,11 @@ final class UsersApi extends ManagementSupport
             '/api/v1/users/{user_id}/mfa-methods/{method_id}',
             ['user_id' => $userId, 'method_id' => $methodId],
             [],
-            $currentPassword === null ? null : ['current_password' => $currentPassword],
+            array_filter([
+                'current_password' => $currentPassword,
+                'step_up_token' => $stepUpToken,
+                'factor_proof' => $factorProof?->toWire(),
+            ]) ?: null,
         );
     }
 
@@ -200,12 +209,17 @@ final class UsersApi extends ManagementSupport
      * Returns nothing; the server answers with an empty body.
      * @param string $userId the `{user_id}` path parameter
      * @param \Axiam\Sdk\Core\Sensitive|null $currentPassword the caller's own current password
-     *     (§5.2 rule 4); sent as the body `{"current_password": ...}` only when given, otherwise
-     *     no body at all
+     *     (§5.2 rule 4); sent in the body only when given
+     * @param \Axiam\Sdk\Core\Sensitive|null $stepUpToken a step-up token, instead of the
+     *     password (§5.2 rule 4)
+     * @param \Axiam\Sdk\Account\FactorProof|null $factorProof proof of the account's second
+     *     factor (§5.2 rule 4)
      */
     public function resetMfa(
         string $userId,
         ?\Axiam\Sdk\Core\Sensitive $currentPassword = null,
+        ?\Axiam\Sdk\Core\Sensitive $stepUpToken = null,
+        ?\Axiam\Sdk\Account\FactorProof $factorProof = null,
     ): void {
         $this->transport->send(
             'users.reset_mfa',
@@ -213,7 +227,11 @@ final class UsersApi extends ManagementSupport
             '/api/v1/users/{user_id}/reset-mfa',
             ['user_id' => $userId],
             [],
-            $currentPassword === null ? null : ['current_password' => $currentPassword],
+            array_filter([
+                'current_password' => $currentPassword,
+                'step_up_token' => $stepUpToken,
+                'factor_proof' => $factorProof?->toWire(),
+            ]) ?: null,
         );
     }
 

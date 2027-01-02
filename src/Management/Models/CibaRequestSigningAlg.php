@@ -10,10 +10,10 @@ namespace Axiam\Sdk\Management\Models;
 
 /**
  * The JWS algorithm a CIBA client signs its authentication requests with (CIBA Core §4
- * `backchannel_authentication_request_signing_alg`, §7.1.1). Exactly the three algorithms
- * AXIAM verifies on any client-signed JWT (`axiam_oauth2::jose::PERMITTED_ALGORITHMS`): FAPI
- * 2.0 §5.3.1.1's list. A registration naming anything else — `RS256`, `HS256`, `none` — is
- * refused rather than stored, so no row can hold an algorithm the verifier would not honour
+ * `backchannel_authentication_request_signing_alg`, §7.1.1). Exactly the algorithms AXIAM
+ * verifies on any client-signed JWT (`axiam_oauth2::jose::PERMITTED_ALGORITHMS`): FAPI 2.0
+ * §5.3.1.1's list and ES384. A registration naming anything else — `RS256`, `HS256`, `none` —
+ * is refused rather than stored, so no row can hold an algorithm the verifier would not honour
  * (D-61).
  *
  * An **open** enum. A value this SDK's copy of the spec does not list decodes to
@@ -32,6 +32,9 @@ enum CibaRequestSigningAlg: string
 
     /** The wire value `EdDSA`. */
     case EdDSA = 'EdDSA';
+
+    /** The wire value `ES384`. */
+    case ES384 = 'ES384';
 
     /** A value this SDK's copy of the spec does not list; see the type's summary. */
     case Unknown = '';

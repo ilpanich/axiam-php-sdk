@@ -127,7 +127,7 @@ final class McpLaravelTest extends TestCase
             $response->headers->get('WWW-Authenticate'),
         );
         $body = json_decode((string) $response->getContent(), true);
-        self::assertSame('AuthError', $body['error']);
+        self::assertSame('authentication_failed', $body['error']);
         self::assertArrayNotHasKey('error_description', $body);
     }
 
@@ -146,7 +146,7 @@ final class McpLaravelTest extends TestCase
             $response->headers->get('WWW-Authenticate'),
         );
         $body = json_decode((string) $response->getContent(), true);
-        self::assertSame('AuthError', $body['error']);
+        self::assertSame('authentication_failed', $body['error']);
         self::assertArrayNotHasKey('error_description', $body);
     }
 

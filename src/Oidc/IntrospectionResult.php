@@ -19,6 +19,13 @@ final class IntrospectionResult
      * @param string|null $tokenType Token type (`Bearer`).
      * @param int|null    $exp      Expiry time, epoch seconds.
      * @param int|null    $iat      Issued-at time, epoch seconds.
+     * @param array<array-key,mixed>|null $cnf The confirmation members as sent (`x5t#S256`, `jkt`):
+     *        a non-null value means the token is sender-constrained and §10.1 rule 9 applies,
+     *        so it is not a bearer token. `[]` is an empty confirmation, not "unbound".
+     * @param string|list<string>|null $aud Who the token is for. A resource server compares
+     *        it with its own audience.
+     * @param list<RptPermission>|null $permissions The entries of a permission token (§20);
+     *        `null` for any other token. An entry set this SDK cannot read is `[]`.
      */
     public function __construct(
         public readonly bool $active,
@@ -28,6 +35,9 @@ final class IntrospectionResult
         public readonly ?string $tokenType = null,
         public readonly ?int $exp = null,
         public readonly ?int $iat = null,
+        public readonly ?array $cnf = null,
+        public readonly string|array|null $aud = null,
+        public readonly ?array $permissions = null,
     ) {
     }
 }

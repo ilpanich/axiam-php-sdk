@@ -79,7 +79,9 @@ final class ManifestBuilder
     /**
      * Declares a role and the permissions granted to it.
      *
-     * `$grants` maps a permission KEY to its effect — `'allow'` or `'deny'`. AXIAM's RBAC
+     * `$grants` maps a permission KEY to its effect — `'allow'`, `'deny'`, or `null` for "not
+     * stated": a new grant is then an allow, and a held one is left as it is. A grant held with
+     * another effect than the stated one is revoked and granted again. AXIAM's RBAC
      * is DENY-OVERRIDE, not most-specific-wins: an explicit deny beats every allow, at any
      * depth of the resource hierarchy and at equal specificity. A deny grant here is
      * therefore a strong statement, not a default that a narrower allow can reverse.
@@ -88,7 +90,9 @@ final class ManifestBuilder
      * @param string              $name        The role's name.
      * @param string              $description Human-readable description.
      * @param bool                $isGlobal    Whether the role applies tenant-wide.
-     * @param array<string,string> $grants     Permission key => `allow` | `deny`.
+     * @param array<string,?string> $grants    Permission key => `allow` | `deny` | `null`.
+     *
+     * @throws ManifestException when a grant states any other effect.
      */
     public function role(
         string $key,
@@ -97,6 +101,12 @@ final class ManifestBuilder
         bool $isGlobal = false,
         array $grants = [],
     ): self {
+        foreach ($grants as $permissionKey => $effect) {
+            if (!\in_array($effect, ['allow', 'deny', null], true)) {
+                throw new ManifestException("role '{$key}': the effect of '{$permissionKey}' is not 'allow' or 'deny'");
+            }
+        }
+
         $this->entities[] = new ManifestEntity(
             ManifestKind::Role,
             $key,

@@ -27,8 +27,8 @@ final class IssueSamlIdpCredential implements \JsonSerializable
      * Constructs a IssueSamlIdpCredential.
      * @param string $issuerCaId An active signing CA the caller may issue from.
      * @param SamlIdpSlot $slot The slot to fill; it must be empty.
-     * @param int|null $validityDays 1 to 730, default 365; never beyond the CA's own expiry.
-     *     (optional)
+     * @param int|null $validityDays 1 to 730, default 365, both lowered by the tenant's
+     *     certificate settings; never beyond the CA's own expiry. (optional)
      */
     public function __construct(
         public readonly string $issuerCaId,

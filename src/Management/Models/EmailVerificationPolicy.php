@@ -15,12 +15,11 @@ final class EmailVerificationPolicy implements \JsonSerializable
 {
     /**
      * Constructs a EmailVerificationPolicy.
-     * @param int $emailVerificationGracePeriodHours Stored and returned by the settings API,
-     *     but not read by the server: the deployment's
-     *     `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS` applies.
-     * @param bool $emailVerificationRequired Stored and returned by the settings API, but not
-     *     read by the server: password sign-in refuses an unverified account after the
-     *     deployment's `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS`, whatever this says.
+     * @param int $emailVerificationGracePeriodHours Hours an unverified account may still sign
+     *     in with a password, never above the deployment's
+     *     `AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS`.
+     * @param bool $emailVerificationRequired Whether password sign-in refuses an unverified
+     *     account once the grace period has passed.
      */
     public function __construct(
         public readonly int $emailVerificationGracePeriodHours,

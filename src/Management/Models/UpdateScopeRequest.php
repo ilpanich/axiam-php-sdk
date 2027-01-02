@@ -20,7 +20,7 @@ final class UpdateScopeRequest implements \JsonSerializable
     /**
      * Constructs a UpdateScopeRequest.
      * @param string|null $description the server's `description` field (optional)
-     * @param string|null $name the server's `name` field (optional)
+     * @param string|null $name At most 256 bytes of UTF-8. (optional)
      */
     public function __construct(
         public readonly ?string $description = null,

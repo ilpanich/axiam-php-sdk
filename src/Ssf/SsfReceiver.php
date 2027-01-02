@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Ssf;
 
-use Axiam\Sdk\Auth\Ed25519Jwk;
 use Axiam\Sdk\Auth\NumericDate;
+use Axiam\Sdk\Auth\VerificationJwk;
+use Axiam\Sdk\Core\UrlPolicy;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AxiamException;
 use Axiam\Sdk\Core\ErrorMapper;
@@ -18,6 +19,7 @@ use Axiam\Sdk\Core\TelemetryDispatcher;
 use Axiam\Sdk\Management\FieldError;
 use Axiam\Sdk\Management\ManagementErrorMapper;
 use Axiam\Sdk\Management\ValidationError;
+use Firebase\JWT\JWK;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 use Psr\Http\Message\ResponseInterface;
@@ -84,7 +86,7 @@ final class SsfReceiver
     /** The two `typ` spellings §32.7 step 2 accepts, compared case-insensitively. */
     private const SET_TYPES = ['secevent+jwt', 'application/secevent+jwt'];
 
-    /** @var array<string,string>|null kid => raw 32-byte Ed25519 public key */
+    /** @var array<string,array{string,\OpenSSLAsymmetricKey|string}>|null kid => [algorithm, public key] */
     private ?array $keys = null;
 
     private int $fetchedAt = 0;
@@ -165,6 +167,11 @@ final class SsfReceiver
         if (($jwksUri === null) === ($discoveryUrl === null)) {
             throw self::refuseConfig('jwks_uri', 'give exactly one of jwks_uri and discovery_url');
         }
+        foreach (['baseUrl' => $baseUrl, 'jwksUri' => $jwksUri, 'discoveryUrl' => $discoveryUrl] as $option => $url) {
+            if ($url !== null) {
+                UrlPolicy::requireConfigured($url, $option);
+            }
+        }
         $this->accessTokenProvider = $accessTokenProvider;
         $this->replayStore = $replayStore ?? new InMemoryReplayStore($clock);
         $this->clock = $clock ?? static fn (): int => time();
@@ -194,7 +201,7 @@ final class SsfReceiver
      *
      * 1. three base64url parts, a JSON-object header and payload [`malformed`];
      * 2. `typ` `secevent+jwt` or `application/secevent+jwt`, any case [`invalid_type`];
-     * 3. `alg` exactly `EdDSA` — `none`, `HS*` and every other value refused [`invalid_key`];
+     * 3. `alg` `EdDSA` or `ES384` — `none`, `HS*` and every other value refused [`invalid_key`];
      * 4. the `kid` in the configured JWKS — on a miss, ONE refetch, no more often than once a
      *    minute [`invalid_key`];
      * 5. the Ed25519 signature [`invalid_key`];
@@ -402,8 +409,9 @@ final class SsfReceiver
         }
 
         // 3. Pinned before any key is looked up: the token never chooses its algorithm.
-        if (($header->alg ?? null) !== 'EdDSA') {
-            throw new SetVerificationError(SetFailureReason::InvalidKey, 'alg is not EdDSA');
+        $alg = $header->alg ?? null;
+        if (!in_array($alg, VerificationJwk::ALGORITHMS, true)) {
+            throw new SetVerificationError(SetFailureReason::InvalidKey, 'alg is not EdDSA or ES384');
         }
 
         // 4. Only the configured JWKS — never a `jwk` or `x5c` header member.
@@ -416,9 +424,15 @@ final class SsfReceiver
             throw new SetVerificationError(SetFailureReason::InvalidKey, 'no key for the kid in the JWKS');
         }
 
-        // 5.
-        if (strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
-            || !sodium_crypto_sign_verify_detached($signature, $parts[0] . '.' . $parts[1], $key)) {
+        // 5. The header's algorithm has to be the one the key's type implies.
+        [$keyAlg, $material] = $key;
+        $input = $parts[0] . '.' . $parts[1];
+        $verified = $alg === $keyAlg && ($alg === 'ES384'
+            ? VerificationJwk::verifyEs384($material, $input, $signature)
+            : strlen($signature) === SODIUM_CRYPTO_SIGN_BYTES
+                && is_string($material) && $material !== ''
+                && sodium_crypto_sign_verify_detached($signature, $input, $material));
+        if (!$verified) {
             throw new SetVerificationError(SetFailureReason::InvalidKey, 'the signature does not verify');
         }
 
@@ -526,7 +540,8 @@ final class SsfReceiver
      * minute after a failed fetch, a SET that needs the key set fetched makes no fetch and gets
      * a {@see NetworkError}: no verdict.
      */
-    private function keyFor(string $kid): ?string
+    /** @return array{string, \OpenSSLAsymmetricKey|string}|null the key's algorithm and the key */
+    private function keyFor(string $kid): ?array
     {
         $now = ($this->clock)();
         if ($this->keys === null || $now - $this->fetchedAt >= self::JWKS_TTL_SECONDS) {
@@ -573,31 +588,49 @@ final class SsfReceiver
         }
         $keys = [];
         foreach ($entries as $jwk) {
-            if (!is_array($jwk) || !Ed25519Jwk::isUsable($jwk)) {
+            $algorithm = is_array($jwk) ? VerificationJwk::algorithmOf($jwk) : null;
+            $kid = is_array($jwk) ? ($jwk['kid'] ?? null) : null;
+            if ($algorithm === null || !is_string($kid)) {
                 continue;
             }
-            $kid = $jwk['kid'] ?? null;
-            $encoded = $jwk['x'] ?? null;
-            if (!is_string($kid) || !is_string($encoded)) {
-                continue;
-            }
-            $x = self::base64UrlDecode($encoded);
-            if ($x !== null && strlen($x) === SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
-                $keys[$kid] = $x;
+            $key = $algorithm === 'ES384' ? self::ecKey($jwk) : self::ed25519Key($jwk);
+            if ($key !== null) {
+                $keys[$kid] = [$algorithm, $key];
             }
         }
         $this->keys = $keys;
         $this->fetchedAt = $now;
     }
 
+    /** @param array<array-key,mixed> $jwk */
+    private static function ed25519Key(array $jwk): ?string
+    {
+        $x = is_string($jwk['x'] ?? null) ? self::base64UrlDecode($jwk['x']) : null;
+
+        return $x !== null && strlen($x) === SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES ? $x : null;
+    }
+
+    /** @param array<array-key,mixed> $jwk */
+    private static function ecKey(array $jwk): \OpenSSLAsymmetricKey|string|null
+    {
+        try {
+            /** @var array<string,mixed> $jwk */
+            $material = JWK::parseKey($jwk, 'ES384')?->getKeyMaterial();
+        } catch (\Throwable) {
+            return null; // not a usable public key: skipped
+        }
+
+        return $material instanceof \OpenSSLAsymmetricKey || is_string($material) ? $material : null;
+    }
+
     /** The JWKS location: configured, or read once from the SSF configuration document. */
     private function jwksUri(): string
     {
         if ($this->jwksUri !== null) {
-            return self::secureUrl($this->jwksUri, 'jwks_uri');
+            return $this->jwksUri;
         }
         if ($this->resolvedJwksUri === null) {
-            $response = $this->get(self::secureUrl((string) $this->discoveryUrl, 'discovery_url'), 'SSF configuration fetch');
+            $response = $this->get((string) $this->discoveryUrl, 'SSF configuration fetch');
             $document = json_decode((string) $response->getBody(), true);
             if (!is_array($document) || ($document['issuer'] ?? null) !== $this->issuer) {
                 throw NetworkError::fromMessage('the SSF configuration\'s issuer is not the configured issuer');
@@ -632,17 +665,10 @@ final class SsfReceiver
         return $response;
     }
 
-    /**
-     * Keys are fetched over `https` only — `http` solely for a loopback host, a local test
-     * transmitter — and never from a relative URL.
-     */
+    /** A discovered address is held to the §6 rule before the first request to it. */
     private static function secureUrl(string $url, string $label): string
     {
-        $parts = parse_url($url);
-        $scheme = is_array($parts) ? strtolower($parts['scheme'] ?? '') : '';
-        $host = is_array($parts) ? strtolower(trim($parts['host'] ?? '', '[]')) : '';
-        $loopback = in_array($host, ['localhost', '127.0.0.1', '::1'], true);
-        if ($host === '' || !($scheme === 'https' || ($scheme === 'http' && $loopback))) {
+        if (!UrlPolicy::allows($url)) {
             throw NetworkError::fromMessage(sprintf('%s must be an absolute https URL (CONTRACT.md §32.7, §6)', $label));
         }
 

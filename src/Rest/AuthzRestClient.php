@@ -180,6 +180,7 @@ final class AuthzRestClient
         ?string $scope = null,
         ?string $subjectId = null,
     ): AccessDecision {
+        \Axiam\Sdk\Core\AuthzLimits::check($action, $scope);
         // §17: consult the memo first. Disabled by default, in which case this is
         // one array lookup that always misses.
         $actingTenant = $this->actingTenantAccessor !== null ? ($this->actingTenantAccessor)() : null;
@@ -287,6 +288,7 @@ final class AuthzRestClient
      */
     public function batchCheckDecisions(array $checks): array
     {
+        \Axiam\Sdk\Core\AuthzLimits::checkBatch($checks);
         // §16.2 names batch_check as retry-eligible alongside check_access — it is the
         // same side-effect-free POST, just plural. Deliberately NOT memoized: the §17
         // key is per-check, so a batch would have to split into n entries with n keys,
@@ -341,6 +343,11 @@ final class AuthzRestClient
         if (!is_array($decoded) || !isset($decoded['results']) || !is_array($decoded['results'])) {
             $end($status, TelemetryEvent::OUTCOME_FAILURE);
             throw \Axiam\Sdk\Core\NetworkError::fromResponse($response, 'authz batchCheck: malformed response body');
+        }
+
+        if (count($decoded['results']) !== count($checks)) {
+            $end($status, TelemetryEvent::OUTCOME_FAILURE);
+            throw \Axiam\Sdk\Core\NetworkError::fromResponse($response, 'authz batchCheck: one result per check expected');
         }
 
         $end($status, TelemetryEvent::OUTCOME_SUCCESS);

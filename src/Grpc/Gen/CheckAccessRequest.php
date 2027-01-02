@@ -37,7 +37,8 @@ class CheckAccessRequest extends \Google\Protobuf\Internal\Message
      */
     protected $subject_id = '';
     /**
-     * Action name (e.g. "read", "write", "delete").
+     * Action name (e.g. "read", "write", "delete"). At most 256 bytes of UTF-8;
+     * a longer one is refused with INVALID_ARGUMENT.
      *
      * Generated from protobuf field <code>string action = 3;</code>
      */
@@ -49,7 +50,8 @@ class CheckAccessRequest extends \Google\Protobuf\Internal\Message
      */
     protected $resource_id = '';
     /**
-     * Optional scope for sub-resource granularity.
+     * Optional scope for sub-resource granularity. At most 256 bytes of UTF-8;
+     * a longer one is refused with INVALID_ARGUMENT.
      *
      * Generated from protobuf field <code>optional string scope = 5;</code>
      */
@@ -77,11 +79,13 @@ class CheckAccessRequest extends \Google\Protobuf\Internal\Message
      *           `buf breaking` rejects (verified against main), so — as in CONTRACT §10.3 —
      *           the empty string carries the meaning proto3 cannot express as absence.
      *     @type string $action
-     *           Action name (e.g. "read", "write", "delete").
+     *           Action name (e.g. "read", "write", "delete"). At most 256 bytes of UTF-8;
+     *           a longer one is refused with INVALID_ARGUMENT.
      *     @type string $resource_id
      *           Target resource UUID.
      *     @type string $scope
-     *           Optional scope for sub-resource granularity.
+     *           Optional scope for sub-resource granularity. At most 256 bytes of UTF-8;
+     *           a longer one is refused with INVALID_ARGUMENT.
      * }
      */
     public function __construct($data = NULL) {
@@ -164,7 +168,8 @@ class CheckAccessRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Action name (e.g. "read", "write", "delete").
+     * Action name (e.g. "read", "write", "delete"). At most 256 bytes of UTF-8;
+     * a longer one is refused with INVALID_ARGUMENT.
      *
      * Generated from protobuf field <code>string action = 3;</code>
      * @return string
@@ -175,7 +180,8 @@ class CheckAccessRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Action name (e.g. "read", "write", "delete").
+     * Action name (e.g. "read", "write", "delete"). At most 256 bytes of UTF-8;
+     * a longer one is refused with INVALID_ARGUMENT.
      *
      * Generated from protobuf field <code>string action = 3;</code>
      * @param string $var
@@ -216,7 +222,8 @@ class CheckAccessRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Optional scope for sub-resource granularity.
+     * Optional scope for sub-resource granularity. At most 256 bytes of UTF-8;
+     * a longer one is refused with INVALID_ARGUMENT.
      *
      * Generated from protobuf field <code>optional string scope = 5;</code>
      * @return string
@@ -237,7 +244,8 @@ class CheckAccessRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Optional scope for sub-resource granularity.
+     * Optional scope for sub-resource granularity. At most 256 bytes of UTF-8;
+     * a longer one is refused with INVALID_ARGUMENT.
      *
      * Generated from protobuf field <code>optional string scope = 5;</code>
      * @param string $var

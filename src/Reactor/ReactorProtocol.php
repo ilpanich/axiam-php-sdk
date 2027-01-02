@@ -6,6 +6,7 @@ namespace Axiam\Sdk\Reactor;
 
 use Axiam\Sdk\Amqp\Hmac;
 use Axiam\Sdk\Amqp\ReplayGuard;
+use Axiam\Sdk\Amqp\StrictJson;
 
 /**
  * The reactor wire protocol — CONTRACT.md §22.2, §22.3, §22.4.
@@ -40,6 +41,15 @@ use Axiam\Sdk\Amqp\ReplayGuard;
  */
 final class ReactorProtocol
 {
+    /** The largest event body read (contract 1.77). */
+    private const MAX_EVENT_BYTES = 1_048_576;
+
+    /** The deepest nesting read; the event object is level 1. */
+    private const MAX_EVENT_DEPTH = 128;
+
+    /** The length of `,"hmac_signature":"<64 hex>"}`. */
+    private const SIGNATURE_TAIL_BYTES = 85;
+
     /**
      * The §8 v2 key version both directions carry. A body carrying less than this
      * is refused **before anything else about it is considered** — including its
@@ -112,9 +122,8 @@ final class ReactorProtocol
     }
 
     /**
-     * Parses and fully verifies one delivery body, in the order §22.3 fixes:
-     * reject `key_version < 2`, verify the MAC, check freshness, check the nonce.
-     * Only then is the payload decoded and handed on.
+     * Parses and fully verifies one delivery body, in the order §22.3 fixes: size, depth, the
+     * MAC over the received bytes, one decoding, `key_version`, tenant, freshness, nonce.
      *
      * Identity and registry membership are checked **after** the MAC: neither is
      * cryptography, and spending them on unauthenticated bytes would tell an
@@ -139,39 +148,47 @@ final class ReactorProtocol
         ReplayGuard $guard,
         int $now,
     ): ReactorEvent {
-        // stdClass, not an associative array: an empty `payload` object must
-        // survive the round trip as `{}` rather than becoming `[]`.
-        $raw = json_decode($body);
+        // 1 and 2. The limits, before anything is parsed or hashed (§22.3, contract 1.77).
+        if (strlen($body) > self::MAX_EVENT_BYTES || self::isNestedTooDeep($body)) {
+            throw new ReactorRejection(
+                ReactorRejection::MALFORMED,
+                'axiam: reactor event is larger or more deeply nested than this runtime reads',
+            );
+        }
+
+        // 3. The MAC, over the RECEIVED bytes with the last member's value replaced by `null`
+        //    (§22.2). Nothing is serialized again: two JSON libraries do not write the same bytes.
+        $tail = substr($body, -self::SIGNATURE_TAIL_BYTES);
+        if (
+            preg_match('/\A,"hmac_signature":"([0-9a-f]{64})"\}\z/', $tail, $match) !== 1
+            || !self::verify(
+                $signingKey,
+                substr($body, 0, -self::SIGNATURE_TAIL_BYTES) . ',"hmac_signature":null}',
+                $match[1],
+            )
+        ) {
+            // Refused either way; only the category in the log depends on what the body holds.
+            throw self::unverifiedRejection(json_decode($body));
+        }
+
+        // 4. One decoding. stdClass, not an associative array: an empty `payload` object must
+        //    stay distinct from a list.
+        $raw = StrictJson::isAmbiguousObject($body) ? null : json_decode($body);
         if (!$raw instanceof \stdClass) {
             throw new ReactorRejection(ReactorRejection::MALFORMED, 'axiam: reactor event body is not a JSON object');
         }
-
-        // 1. key_version, before anything else about the body is considered —
-        //    including the signature (§22.2). The §22.13 `key_version_too_old`
-        //    vector was downgraded AFTER signing precisely so an implementation
-        //    that checks the MAC first fails this test.
         $keyVersion = $raw->key_version ?? null;
         if (!is_int($keyVersion) || $keyVersion < self::KEY_VERSION) {
-            throw new ReactorRejection(
-                ReactorRejection::KEY_VERSION_TOO_OLD,
-                'axiam: reactor event key_version is below the accepted floor',
-            );
+            throw self::keyVersionTooOld();
         }
-
-        // 2. The MAC, over the body with hmac_signature set to null (NOT omitted).
-        $signature = $raw->hmac_signature ?? null;
-        if (!is_string($signature)) {
-            throw new ReactorRejection(
-                ReactorRejection::BAD_SIGNATURE,
-                'axiam: reactor event carries no hmac_signature',
-            );
+        $tenantId = $raw->tenant_id ?? null;
+        if (!is_string($tenantId)) {
+            throw new ReactorRejection(ReactorRejection::MALFORMED, 'axiam: reactor event carries no tenant_id');
         }
-        $unsigned = clone $raw;
-        $unsigned->hmac_signature = null;
-        if (!self::verify($signingKey, self::canonicalize($unsigned), $signature)) {
+        if ($tenantId !== $expectedTenantId) {
             throw new ReactorRejection(
-                ReactorRejection::BAD_SIGNATURE,
-                'axiam: reactor event signature is missing or invalid',
+                ReactorRejection::TENANT_MISMATCH,
+                'axiam: reactor event names a different tenant',
             );
         }
 
@@ -217,13 +234,12 @@ final class ReactorProtocol
             );
         }
 
-        $tenantId = $raw->tenant_id ?? null;
         $eventName = $raw->event ?? null;
         $correlationId = $raw->correlation_id ?? null;
         $timeoutMs = $raw->timeout_ms ?? null;
         $payload = $raw->payload ?? null;
         if (
-            !is_string($tenantId) || !is_string($eventName) || !is_string($correlationId)
+            !is_string($eventName) || !is_string($correlationId)
             || !is_int($timeoutMs) || !$payload instanceof \stdClass
         ) {
             throw new ReactorRejection(
@@ -232,12 +248,6 @@ final class ReactorProtocol
             );
         }
 
-        if ($tenantId !== $expectedTenantId) {
-            throw new ReactorRejection(
-                ReactorRejection::TENANT_MISMATCH,
-                'axiam: reactor event names a different tenant',
-            );
-        }
         if (ReactorEvents::specFor($eventName) === null) {
             // Also how §22.7's hot-path exclusion refuses: those operations are in
             // no registry, so a delivery naming one lands here rather than in a
@@ -249,10 +259,10 @@ final class ReactorProtocol
         }
 
         /** @var array<string, mixed> $payloadArray */
-        $payloadArray = json_decode(self::canonicalize($payload), true) ?? [];
+        $payloadArray = self::toArray($payload);
 
         return new ReactorEvent(
-            tenantId: $tenantId,
+            tenantId: $expectedTenantId,
             event: $eventName,
             correlationId: $correlationId,
             payload: $payloadArray,
@@ -261,6 +271,73 @@ final class ReactorProtocol
             issuedAt: $issuedAtTs,
             deadline: $now + ($timeoutMs / 1000.0),
         );
+    }
+
+    /** True when `$body` opens more than 128 objects or arrays inside each other. */
+    private static function isNestedTooDeep(string $body): bool
+    {
+        $length = strlen($body);
+        $depth = 0;
+        for ($i = 0; $i < $length; $i += 1) {
+            // Skip to the next byte that can change the answer.
+            $i += strcspn($body, '"{}[]', $i);
+            if ($i >= $length) {
+                break;
+            }
+            $byte = $body[$i];
+            if ($byte === '"') {
+                for ($i += 1; $i < $length; $i += 2) {
+                    $i += strcspn($body, '"\\', $i);
+                    if ($i >= $length || $body[$i] === '"') {
+                        break;
+                    }
+                }
+            } elseif ($byte === '{' || $byte === '[') {
+                if (++$depth > self::MAX_EVENT_DEPTH) {
+                    return true;
+                }
+            } else {
+                --$depth;
+            }
+        }
+
+        return false;
+    }
+
+    private static function keyVersionTooOld(): ReactorRejection
+    {
+        return new ReactorRejection(
+            ReactorRejection::KEY_VERSION_TOO_OLD,
+            'axiam: reactor event key_version is below the accepted floor',
+        );
+    }
+
+    /** The refusal of a body whose MAC did not pass, from its untrusted decoding. */
+    private static function unverifiedRejection(mixed $body): ReactorRejection
+    {
+        if (!$body instanceof \stdClass) {
+            return new ReactorRejection(ReactorRejection::MALFORMED, 'axiam: reactor event body is not a JSON object');
+        }
+        // §22.4 row 4: a version below the floor is named as that, signed or not.
+        $keyVersion = $body->key_version ?? null;
+        if (!is_int($keyVersion) || $keyVersion < self::KEY_VERSION) {
+            return self::keyVersionTooOld();
+        }
+
+        return new ReactorRejection(
+            ReactorRejection::BAD_SIGNATURE,
+            'axiam: reactor event signature is missing or invalid',
+        );
+    }
+
+    /** A decoded JSON value with its objects as arrays. */
+    private static function toArray(mixed $value): mixed
+    {
+        if ($value instanceof \stdClass) {
+            $value = get_object_vars($value);
+        }
+
+        return is_array($value) ? array_map(self::toArray(...), $value) : $value;
     }
 
     /**

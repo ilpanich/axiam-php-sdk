@@ -19,10 +19,14 @@ final class GrantScopeConsent implements \JsonSerializable
      * @param list<string> $scopes The sensitive scopes being consented to. Order does not
      *     matter; the record is written in the canonical order so that the same consent has one
      *     name.
+     * @param string|null $resource The RFC 8707 `resource` of the authorization request, if it
+     *     names one. Recorded for a self-registered client only, whose consent covers that target
+     *     and no other. (optional)
      */
     public function __construct(
         public readonly string $clientId,
         public readonly array $scopes,
+        public readonly ?string $resource = null,
     ) {
     }
 
@@ -35,6 +39,7 @@ final class GrantScopeConsent implements \JsonSerializable
         return new self(
             (string) ModelDecode::need($data, 'client_id', self::class),
             array_values(array_map(static fn (mixed $v): string => (string) $v, (array) ModelDecode::need($data, 'scopes', self::class))),
+            isset($data['resource']) ? (string) $data['resource'] : null,
         );
     }
 
@@ -51,6 +56,9 @@ final class GrantScopeConsent implements \JsonSerializable
         $out = [];
         $out['client_id'] = $this->clientId;
         $out['scopes'] = $this->scopes;
+        if ($this->resource !== null) {
+            $out['resource'] = $this->resource;
+        }
 
         return $out;
     }

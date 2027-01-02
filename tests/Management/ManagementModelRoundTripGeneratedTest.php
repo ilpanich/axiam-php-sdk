@@ -274,6 +274,57 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         self::assertSame('roles', Models\AttributeSource::fromWire('roles')->value);
     }
 
+    /** `AuditChainHead`: a full wire object survives decode and re-render. */
+    public function testAuditChainHeadRoundTrips(): void
+    {
+        $wire = [
+            'digest' => 'example',
+            'sequence' => 1,
+            'signed_at' => '2026-08-26T00:00:00Z',
+        ];
+
+        $model = Models\AuditChainHead::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'AuditChainHead decoded a field it cannot render again',
+        );
+    }
+
+    /** `AuditFinding`: a full wire object survives decode and re-render. */
+    public function testAuditFindingRoundTrips(): void
+    {
+        $wire = [
+            'kind' => 'row_changed',
+            'row_id' => '11111111-1111-4111-8111-111111111111',
+            'sequence' => 1,
+            'timestamp' => '2026-08-26T00:00:00Z',
+        ];
+
+        $model = Models\AuditFinding::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'AuditFinding decoded a field it cannot render again',
+        );
+    }
+
+    /** `AuditFindingKind`: every case survives wire -> enum -> wire. */
+    public function testAuditFindingKindRoundTrips(): void
+    {
+        self::assertSame('row_changed', Models\AuditFindingKind::fromWire('row_changed')->value);
+        self::assertSame('row_deleted', Models\AuditFindingKind::fromWire('row_deleted')->value);
+        self::assertSame('row_inserted', Models\AuditFindingKind::fromWire('row_inserted')->value);
+        self::assertSame('batch_invalid', Models\AuditFindingKind::fromWire('batch_invalid')->value);
+        self::assertSame('batch_unknown_key', Models\AuditFindingKind::fromWire('batch_unknown_key')->value);
+        self::assertSame('batch_missing', Models\AuditFindingKind::fromWire('batch_missing')->value);
+        self::assertSame('batch_chain_broken', Models\AuditFindingKind::fromWire('batch_chain_broken')->value);
+    }
+
     /** `AuditLogEntry`: a full wire object survives decode and re-render. */
     public function testAuditLogEntryRoundTrips(): void
     {
@@ -307,6 +358,42 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         self::assertSame('Success', Models\AuditOutcome::fromWire('Success')->value);
         self::assertSame('Failure', Models\AuditOutcome::fromWire('Failure')->value);
         self::assertSame('Denied', Models\AuditOutcome::fromWire('Denied')->value);
+    }
+
+    /** `AuditVerification`: a full wire object survives decode and re-render. */
+    public function testAuditVerificationRoundTrips(): void
+    {
+        $wire = [
+            'batches_verified' => 1,
+            'findings' => [
+                [
+                    'kind' => 'row_changed',
+                    'row_id' => '11111111-1111-4111-8111-111111111111',
+                    'sequence' => 1,
+                    'timestamp' => '2026-08-26T00:00:00Z',
+                ],
+            ],
+            'head' => [
+                'digest' => 'example',
+                'sequence' => 1,
+                'signed_at' => '2026-08-26T00:00:00Z',
+            ],
+            'next_cursor' => 'example',
+            'oldest_pending_at' => '2026-08-26T00:00:00Z',
+            'rows_aged_out' => 1,
+            'rows_pending' => 1,
+            'rows_verified' => 1,
+            'signing_enabled' => true,
+        ];
+
+        $model = Models\AuditVerification::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'AuditVerification decoded a field it cannot render again',
+        );
     }
 
     /** `AuthnRequestParamsMode`: every case survives wire -> enum -> wire. */
@@ -457,6 +544,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         self::assertSame('PS256', Models\CibaRequestSigningAlg::fromWire('PS256')->value);
         self::assertSame('ES256', Models\CibaRequestSigningAlg::fromWire('ES256')->value);
         self::assertSame('EdDSA', Models\CibaRequestSigningAlg::fromWire('EdDSA')->value);
+        self::assertSame('ES384', Models\CibaRequestSigningAlg::fromWire('ES384')->value);
     }
 
     /** `CimdPolicy`: a full wire object survives decode and re-render. */
@@ -641,6 +729,10 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'button_icon' => 'example',
             'client_id' => 'example',
             'client_secret' => 'example',
+            'extra_acs_urls' => [
+                'example',
+            ],
+            'idp_entity_id' => 'example',
             'idp_metadata_signing_cert_pem' => 'example',
             'idp_signing_cert_pem' => 'example',
             'manages_accounts' => true,
@@ -843,6 +935,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'grant_types' => [
                 'example',
             ],
+            'id_token_signed_response_alg' => 'example',
             'jwks' => 'example',
             'jwks_uri' => 'example',
             'name' => 'example',
@@ -1441,6 +1534,25 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         );
     }
 
+    /** `FactorProof`: a full wire object survives decode and re-render. */
+    public function testFactorProofRoundTrips(): void
+    {
+        $wire = [
+            'response' => [],
+            'state_token' => 'example',
+            'totp_code' => 'example',
+        ];
+
+        $model = Models\FactorProof::fromArray($wire);
+        $rendered = $model->toArray();
+
+        self::assertSame(
+            [],
+            array_values(array_diff(array_keys($wire), array_keys($rendered))),
+            'FactorProof decoded a field it cannot render again',
+        );
+    }
+
     /** `FailurePolicy`: every case survives wire -> enum -> wire. */
     public function testFailurePolicyRoundTrips(): void
     {
@@ -1471,8 +1583,13 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'example',
             ],
             'enabled' => true,
+            'enforce_idp_issuer' => true,
+            'extra_acs_urls' => [
+                'example',
+            ],
             'has_bundled_mark' => true,
             'id' => '11111111-1111-4111-8111-111111111111',
+            'idp_entity_id' => 'example',
             'idp_metadata_signing_cert_pem' => 'example',
             'manages_accounts' => true,
             'metadata_url' => 'example',
@@ -1492,6 +1609,8 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'scopes' => [
                 'example',
             ],
+            'shared_callback_url' => true,
+            'shared_callback_url_available' => true,
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
             'token_endpoint' => 'example',
             'token_exchange' => [
@@ -1684,6 +1803,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     {
         $wire = [
             'client_id' => 'example',
+            'resource' => 'example',
             'scopes' => [
                 'example',
             ],
@@ -2239,6 +2359,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         self::assertSame('service_account_created', Models\NotificationEventType::fromWire('service_account_created')->value);
         self::assertSame('service_account_deleted', Models\NotificationEventType::fromWire('service_account_deleted')->value);
         self::assertSame('scim_delivery_failed', Models\NotificationEventType::fromWire('scim_delivery_failed')->value);
+        self::assertSame('audit_signing_failed', Models\NotificationEventType::fromWire('audit_signing_failed')->value);
     }
 
     /** `NotificationPolicy`: a full wire object survives decode and re-render. */
@@ -2341,6 +2462,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
                 'example',
             ],
             'id' => '11111111-1111-4111-8111-111111111111',
+            'id_token_signed_response_alg' => 'EdDSA',
             'jwks' => 'example',
             'jwks_uri' => 'example',
             'last_authorized_at' => '2026-08-26T00:00:00Z',
@@ -2399,6 +2521,11 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         $wire = [
             'config_id' => '11111111-1111-4111-8111-111111111111',
             'current_password' => 'example',
+            'factor_proof' => [
+                'response' => [],
+                'state_token' => 'example',
+                'totp_code' => 'example',
+            ],
             'nonce' => 'example',
             'redirect_uri' => 'example',
             'state' => 'example',
@@ -2436,8 +2563,10 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
     public function testOidcCallbackRequestRoundTrips(): void
     {
         $wire = [
+            'callback_config_id' => '11111111-1111-4111-8111-111111111111',
             'code' => 'example',
             'config_id' => '11111111-1111-4111-8111-111111111111',
+            'iss' => 'example',
             'nonce' => 'example',
             'redirect_uri' => 'example',
             'state' => 'example',
@@ -4437,6 +4566,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         self::assertSame('federation_link_invitation', Models\TemplateKind::fromWire('federation_link_invitation')->value);
         self::assertSame('federation_unlinked', Models\TemplateKind::fromWire('federation_unlinked')->value);
         self::assertSame('password_changed', Models\TemplateKind::fromWire('password_changed')->value);
+        self::assertSame('sign_in_factor_changed', Models\TemplateKind::fromWire('sign_in_factor_changed')->value);
     }
 
     /** `TemplateSource`: every case survives wire -> enum -> wire. */
@@ -4636,6 +4766,13 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
         );
     }
 
+    /** `TokenSigningAlg`: every case survives wire -> enum -> wire. */
+    public function testTokenSigningAlgRoundTrips(): void
+    {
+        self::assertSame('EdDSA', Models\TokenSigningAlg::fromWire('EdDSA')->value);
+        self::assertSame('ES384', Models\TokenSigningAlg::fromWire('ES384')->value);
+    }
+
     /** `UnknownAaguidAction`: every case survives wire -> enum -> wire. */
     public function testUnknownAaguidActionRoundTrips(): void
     {
@@ -4778,6 +4915,11 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'client_id' => 'example',
             'client_secret' => 'example',
             'enabled' => true,
+            'enforce_idp_issuer' => true,
+            'extra_acs_urls' => [
+                'example',
+            ],
+            'idp_entity_id' => 'example',
             'idp_metadata_signing_cert_pem' => 'example',
             'idp_signing_cert_pem' => 'example',
             'manages_accounts' => true,
@@ -4795,6 +4937,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'scopes' => [
                 'example',
             ],
+            'shared_callback_url' => true,
             'token_endpoint' => 'example',
             'token_exchange' => [
                 'accepted_audiences' => [
@@ -4888,6 +5031,7 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             'grant_types' => [
                 'example',
             ],
+            'id_token_signed_response_alg' => 'example',
             'jwks' => 'example',
             'jwks_uri' => 'example',
             'name' => 'example',
@@ -5326,6 +5470,6 @@ final class ManagementModelRoundTripGeneratedTest extends TestCase
             static fn (\ReflectionMethod $m): bool => str_ends_with($m->getName(), 'RoundTrips'),
         );
 
-        self::assertCount(235, $cases);
+        self::assertCount(241, $cases);
     }
 }

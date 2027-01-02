@@ -121,7 +121,9 @@ final class RefreshMiddleware
     }
 
     /** Body members that are a password or a proof the server accepts once. */
-    private const PROOF_MEMBERS = ['current_password', 'totp_code', 'state_token', 'setup_token'];
+    private const PROOF_MEMBERS = [
+        'current_password', 'totp_code', 'state_token', 'setup_token', 'step_up_token', 'factor_proof',
+    ];
 
     /** Operations whose `code` and `state` are spent by one attempt. */
     private const PROOF_PATHS = ['/oidc/callback', '/oauth2/callback', '/federation/handoff'];

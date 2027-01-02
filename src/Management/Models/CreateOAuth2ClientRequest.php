@@ -53,10 +53,10 @@ final class CreateOAuth2ClientRequest implements \JsonSerializable
      *     two are different answers to the same question about what a request from this client
      *     means. (optional)
      * @param string|null $backchannelAuthenticationRequestSigningAlg G-7 — CIBA Core §4:
-     *     `PS256`, `ES256` or `EdDSA`. When set, every backchannel authentication request must be
-     *     a signed `request` JWT under this algorithm, verified against `jwks` or `jwks_uri`
-     *     (exactly one is required; an inline `jwks` must hold a key of the algorithm). Required
-     *     for a `fapi2` client holding the CIBA grant. (optional)
+     *     `PS256`, `ES256`, `EdDSA` or `ES384`. When set, every backchannel authentication request
+     *     must be a signed `request` JWT under this algorithm, verified against `jwks` or
+     *     `jwks_uri` (exactly one is required; an inline `jwks` must hold a key of the algorithm).
+     *     Required for a `fapi2` client holding the CIBA grant. (optional)
      * @param string|null $backchannelClientNotificationEndpoint G-7 — CIBA Core §4: where a
      *     ping-mode client is notified. Required in ping mode and refused in poll mode; an
      *     absolute `https` URL held to the webhook address policy (no credentials, no fragment, no
@@ -98,6 +98,11 @@ final class CreateOAuth2ClientRequest implements \JsonSerializable
      *     value, so accepting `true` would persist and echo back a security switch that does
      *     nothing. DPoP proofs are made single-use at the token endpoint by `jti` replay detection
      *     instead — see `docs/security-profiles.md`. (optional)
+     * @param string|null $idTokenSignedResponseAlg #1109 — OIDC Dynamic Client Registration
+     *     §2: the algorithm of this client's ID and logout tokens, `EdDSA` or `ES384`. `400`
+     *     unless a key of this deployment signs it (`id_token_signing_alg_values_supported`). Omit
+     *     for the deployment's own choice. When the deployment later stops signing it, the
+     *     client's grants are refused with `unauthorized_client`. (optional)
      * @param string|null $jwks RFC 7591 §2 — the client's public key set, inline, for
      *     `private_key_jwt`. Exactly one of `jwks` and `jwks_uri` may be set. (optional)
      * @param string|null $jwksUri RFC 7591 §2 — where the client publishes its public key set.
@@ -150,6 +155,7 @@ final class CreateOAuth2ClientRequest implements \JsonSerializable
         public readonly ?string $defaultIdp = null,
         public readonly ?bool $dpopBoundAccessTokens = null,
         public readonly ?bool $dpopRequireNonce = null,
+        public readonly ?string $idTokenSignedResponseAlg = null,
         public readonly ?string $jwks = null,
         public readonly ?string $jwksUri = null,
         public readonly ?array $postLogoutRedirectUris = null,
@@ -186,6 +192,7 @@ final class CreateOAuth2ClientRequest implements \JsonSerializable
             isset($data['default_idp']) ? (string) $data['default_idp'] : null,
             isset($data['dpop_bound_access_tokens']) ? (bool) $data['dpop_bound_access_tokens'] : null,
             isset($data['dpop_require_nonce']) ? (bool) $data['dpop_require_nonce'] : null,
+            isset($data['id_token_signed_response_alg']) ? (string) $data['id_token_signed_response_alg'] : null,
             isset($data['jwks']) ? (string) $data['jwks'] : null,
             isset($data['jwks_uri']) ? (string) $data['jwks_uri'] : null,
             isset($data['post_logout_redirect_uris']) ? array_values(array_map(static fn (mixed $v): string => (string) $v, (array) $data['post_logout_redirect_uris'])) : null,
@@ -303,6 +310,9 @@ final class CreateOAuth2ClientRequest implements \JsonSerializable
         }
         if ($this->dpopRequireNonce !== null) {
             $out['dpop_require_nonce'] = $this->dpopRequireNonce;
+        }
+        if ($this->idTokenSignedResponseAlg !== null) {
+            $out['id_token_signed_response_alg'] = $this->idTokenSignedResponseAlg;
         }
         if ($this->jwks !== null) {
             $out['jwks'] = $this->jwks;

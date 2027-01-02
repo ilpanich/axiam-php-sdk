@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Oidc;
 
+use Axiam\Sdk\Auth\IdentityClaims;
 use Axiam\Sdk\Auth\JwksVerifier;
 use Axiam\Sdk\Auth\RefreshGuard;
 use Axiam\Sdk\Auth\SignIn;
+use Axiam\Sdk\Core\UrlPolicy;
 use Axiam\Sdk\Core\AuthError;
 use Axiam\Sdk\Core\AuthzError;
 use Axiam\Sdk\Core\ErrorMapper;
@@ -96,7 +98,7 @@ final class OidcClient
     private const IDP_HINT_MAX_BYTES = 256;
 
     /** Shape of a UUID, used to reject a slug where §12.3 rule 4 requires a UUID. */
-    private const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+    private const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
 
     /** @var array<string, array{document: OidcConfiguration, expiresAt: int}> */
     private array $discoveryCache = [];
@@ -147,6 +149,10 @@ final class OidcClient
         private readonly bool $retryEnabled = true,
         /** §19, notified before a retry wait; inert when omitted. */
         private readonly ?TelemetryDispatcher $telemetry = null,
+        /** The current time in seconds, for the logout token's time claims; `time()` when omitted. */
+        private readonly ?\Closure $clock = null,
+        /** §12.3 rule 6: the issuer the application configured; `null` to accept any. */
+        private readonly ?string $expectedIssuer = null,
     ) {
         $this->discoveryTtlSeconds = max($discoveryTtlSeconds, self::MIN_DISCOVERY_TTL_SECONDS);
         $this->clockSkewSec = IdTokenValidator::resolveClockSkewSec($clockSkewSec);
@@ -188,6 +194,10 @@ final class OidcClient
         $fetch = $this->http->requestAsync('GET', self::DISCOVERY_PATH)
             ->then(function (ResponseInterface $response) use ($originKey): OidcConfiguration {
                 $document = OidcConfiguration::fromWire($response);
+                // §12.3 rule 6: refused before any endpoint is used, and never cached.
+                if ($this->expectedIssuer !== null && $document->issuer !== $this->expectedIssuer) {
+                    throw new AuthError('the discovery document names another issuer than the configured one');
+                }
                 $this->discoveryCache[$originKey] = ['document' => $document, 'expiresAt' => time() + $this->discoveryTtlSeconds];
 
                 return $document;
@@ -302,6 +312,7 @@ final class OidcClient
             $query[self::IDP_HINT_PARAM] = $idpHint;
         }
 
+        self::assertDiscoveredUrl($configuration->authorization_endpoint, 'authorization_endpoint');
         $url = self::withQuery($configuration->authorization_endpoint, $query);
 
         return new AuthorizationRequest($url, $state, $nonce, $codeVerifier, $idpHint);
@@ -450,6 +461,7 @@ final class OidcClient
             $configuration,
             static fn (MtlsEndpointAliases $a): ?string => $a->pushed_authorization_request_endpoint,
             $configuration->pushed_authorization_request_endpoint,
+            'pushed_authorization_request_endpoint',
         );
         if ($endpoint === null || $endpoint === '') {
             throw new AuthError(
@@ -508,6 +520,7 @@ final class OidcClient
         // pushed copy satisfy whichever check reads the other one. Re-adding them "for
         // compatibility" restores the attack — which is why any query the discovered
         // endpoint already carried is dropped here rather than merged.
+        self::assertDiscoveredUrl($configuration->authorization_endpoint, 'authorization_endpoint');
         $authorizationUrl = self::withQuery(
             self::stripQuery($configuration->authorization_endpoint),
             ['client_id' => $clientId, 'request_uri' => $requestUri],
@@ -704,6 +717,9 @@ final class OidcClient
         bool $adoptAsCredential = false,
     ): OidcTokenSet {
         $clientId = $this->requireClientId('loginClientCredentials');
+        // §9 rules 9 and 10: the sign-in starts here, before its first request. A logout, a close
+        // or a later sign-in from here on stops it.
+        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
         $configuration ??= $this->oidcDiscover();
 
         $form = [
@@ -715,8 +731,7 @@ final class OidcClient
             $form['scope'] = $scope;
         }
 
-        // §9 rule 10: a credential asked for before a logout or close is not adopted after it.
-        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
+        $signIn?->assertCurrent();
         $wire = $this->postToken($configuration, $form, $tenantId);
         // No nonce: rule 6 does not apply to this grant (§12.4 rule 6).
         $tokenSet = $this->toTokenSet($wire, $configuration, null);
@@ -815,6 +830,8 @@ final class OidcClient
         }
         // §12.3 rule 4, still before any request: a slug-only client fails here, not after a discovery fetch.
         $resolvedTenantId = $this->resolveTenantId($tenantId);
+        // As loginClientCredentials(): the sign-in starts before its first request.
+        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
         $configuration ??= $this->oidcDiscover();
 
         // §37.1: exactly this field set, in this order — plus the client's credential when it has one.
@@ -835,7 +852,7 @@ final class OidcClient
 
         // One attempt. postToken() is not wrapped in any retry (§37.2 rule 10, §16.2), and no
         // error built from the response embeds the request (rule 12).
-        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
+        $signIn?->assertCurrent();
         $wire = $this->postToken($configuration, $form, $resolvedTenantId);
         $tokenSet = $this->toTokenSet($wire, $configuration, $rawNonce);
         $signIn?->adoptBearer($tokenSet->accessToken, namesSession: true);
@@ -957,6 +974,7 @@ final class OidcClient
             $configuration,
             static fn (MtlsEndpointAliases $a): ?string => $a->device_authorization_endpoint,
             $configuration->device_authorization_endpoint,
+            'device_authorization_endpoint',
         );
         if ($endpoint === null) {
             throw new AuthError(
@@ -1084,6 +1102,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -1201,6 +1220,7 @@ final class OidcClient
             }
         };
         $configuration ??= $this->oidcDiscover();
+        $assertWanted();
         $sleep ??= static function (int $seconds): void {
             sleep($seconds);
         };
@@ -1426,6 +1446,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -1490,6 +1511,7 @@ final class OidcClient
                 . '(CONTRACT.md §12.7.2 rule 1)'
             );
         }
+        self::assertDiscoveredUrl($endpoint, 'end_session_endpoint');
 
         $query = ['id_token_hint' => self::exposeSecret($idToken)];
         if ($postLogoutRedirectUri !== null) {
@@ -1509,7 +1531,7 @@ final class OidcClient
      * Every check exists because skipping it has a name:
      *
      * 1. **Signature**, through the same §12.4 JWKS verifier the ID-token path uses — no
-     *    second key-fetching path — which already pins EdDSA and requires a `kid`.
+     *    second key-fetching path — which already pins the algorithm and requires a `kid`.
      * 2. **`iss`/`aud`**: a token minted for another RP is not accepted here.
      * 3. **`events` carries the back-channel-logout key.** This is what distinguishes a
      *    logout token from an ID token; skipping it means accepting a replayed ID token
@@ -1532,7 +1554,7 @@ final class OidcClient
         $clientId = $this->requireClientId('verifyLogoutToken');
         $configuration ??= $this->oidcDiscover();
 
-        // Same JWKS path — and therefore the same EdDSA pinning and kid discipline — as
+        // Same JWKS path — and therefore the same algorithm pinning and kid discipline — as
         // §12.4. No second key-fetching route. The error it raises never embeds the
         // token: an unverifiable logout token is exactly the case a naive implementation
         // logs verbatim.
@@ -1571,7 +1593,7 @@ final class OidcClient
             throw new AuthError('logout token names neither sid nor sub, so it identifies no session');
         }
 
-        $now = time();
+        $now = $this->clock !== null ? ($this->clock)() : time();
         // Non-nullable and already clamped by resolveClockSkewSec() in the constructor,
         // so there is nothing to coalesce — the same allowance §12.4 rule 5 applies.
         $skew = $this->clockSkewSec;
@@ -1686,6 +1708,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->introspection_endpoint,
                 $configuration->introspection_endpoint,
+                'introspection_endpoint',
             ),
             $tenantId,
         );
@@ -1703,6 +1726,15 @@ final class OidcClient
             tokenType: is_string($wire['token_type'] ?? null) ? $wire['token_type'] : null,
             exp: is_int($wire['exp'] ?? null) ? $wire['exp'] : null,
             iat: is_int($wire['iat'] ?? null) ? $wire['iat'] : null,
+            // Absent is not empty (§12.1): a member that is there but unreadable stays there.
+            cnf: isset($wire['cnf']) ? (is_array($wire['cnf']) ? $wire['cnf'] : []) : null,
+            aud: isset($wire['aud']) && (is_string($wire['aud']) || is_array($wire['aud']))
+                ? (is_string($wire['aud']) ? $wire['aud'] : array_values(array_filter($wire['aud'], 'is_string')))
+                : null,
+            permissions: isset($wire['permissions']) ? array_map(
+                static fn (array $p): RptPermission => new RptPermission($p['resource_id'], $p['resource_scopes'], $p['exp']),
+                IdentityClaims::parsePermissions($wire['permissions']) ?? [],
+            ) : null,
         );
     }
 
@@ -1749,6 +1781,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->revocation_endpoint,
                 $configuration->revocation_endpoint,
+                'revocation_endpoint',
             ),
             $tenantId,
         );
@@ -1800,10 +1833,17 @@ final class OidcClient
      * §12.4 does not apply here — no ID token ever reaches the SDK on the federation
      * path.
      */
-    public function ssoComplete(string $state, string $code): SsoCompleteResult
+    public function ssoComplete(
+        string $state,
+        string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): SsoCompleteResult
     {
-        return $this->session->signIn(function (SignIn $signIn) use ($state, $code): SsoCompleteResult {
-            $response = $this->postJson(self::SSO_CALLBACK_PATH, ['state' => $state, 'code' => $code], 'ssoComplete request failed', $signIn->options());
+        $body = ['state' => $state, 'code' => $code] + self::callbackMembers($callbackConfigId, $iss);
+
+        return $this->session->signIn(function (SignIn $signIn) use ($body): SsoCompleteResult {
+            $response = $this->postJson(self::SSO_CALLBACK_PATH, $body, 'ssoComplete request failed', $signIn->options());
 
             $wire = json_decode((string) $response->getBody(), true);
             if (
@@ -1866,7 +1906,7 @@ final class OidcClient
     {
         $response = $this->umaProtectionRequest(
             'GET',
-            self::RREG_PATH . '/' . PathSegment::encode($id, 'uma read resource'),
+            self::RREG_PATH . '/' . PathSegment::uuid($id, 'uma read resource'),
             $pat,
             'uma read resource failed',
         );
@@ -1893,7 +1933,7 @@ final class OidcClient
     ): ResourceSet {
         $response = $this->umaProtectionRequest(
             'PUT',
-            self::RREG_PATH . '/' . PathSegment::encode($id, 'uma update resource'),
+            self::RREG_PATH . '/' . PathSegment::uuid($id, 'uma update resource'),
             $pat,
             'uma update resource failed',
             self::resourceSetWire($name, $type, $resourceScopes),
@@ -1907,7 +1947,7 @@ final class OidcClient
     {
         $this->umaProtectionRequest(
             'DELETE',
-            self::RREG_PATH . '/' . PathSegment::encode($id, 'uma delete resource'),
+            self::RREG_PATH . '/' . PathSegment::uuid($id, 'uma delete resource'),
             $pat,
             'uma delete resource failed',
         );
@@ -2023,6 +2063,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -2216,6 +2257,7 @@ final class OidcClient
             $configuration,
             static fn (MtlsEndpointAliases $a): ?string => $a->backchannel_authentication_endpoint,
             $configuration->backchannel_authentication_endpoint,
+            'backchannel_authentication_endpoint',
         );
         if ($endpoint === null) {
             throw new AuthError(
@@ -2497,6 +2539,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -2660,6 +2703,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -2704,6 +2748,7 @@ final class OidcClient
                 $configuration,
                 static fn (MtlsEndpointAliases $a): ?string => $a->token_endpoint,
                 $configuration->token_endpoint,
+                'token_endpoint',
             ),
             $tenantId,
         );
@@ -2798,17 +2843,39 @@ final class OidcClient
         OidcConfiguration $configuration,
         callable $pick,
         ?string $topLevel,
+        string $member,
     ): ?string {
         if ($this->presentsClientCertificate && $configuration->mtls_endpoint_aliases !== null) {
             $alias = $pick($configuration->mtls_endpoint_aliases);
             if ($alias !== null && $alias !== '') {
                 self::assertUsableMtlsAlias($alias, $topLevel);
+                self::assertDiscoveredUrl($alias, 'mtls_endpoint_aliases.' . $member);
 
                 return $alias;
             }
         }
+        if ($topLevel !== null) {
+            self::assertDiscoveredUrl($topLevel, $member);
+        }
 
         return $topLevel;
+    }
+
+    /**
+     * §6 rule 2: a discovered address is judged by itself, before the first request to it.
+     * Only the operation that needs it fails.
+     *
+     * @throws AuthError
+     */
+    private static function assertDiscoveredUrl(string $url, string $member): void
+    {
+        if (!UrlPolicy::allows($url)) {
+            throw new AuthError(sprintf(
+                'the discovery document\'s %s is not an https URL; http is accepted only for a loopback '
+                . 'host (CONTRACT.md §6). No request was sent.',
+                $member,
+            ));
+        }
     }
 
     /**
@@ -2868,6 +2935,22 @@ final class OidcClient
                 strtolower($parsed['scheme']),
             ));
         }
+    }
+
+    /**
+     * `callback_config_id` and `iss` of a return (§12.1 rule 12e), passed through unchanged and
+     * omitted when not given.
+     *
+     * @internal
+     *
+     * @return array<string,string>
+     */
+    public static function callbackMembers(?string $callbackConfigId, ?string $iss): array
+    {
+        return array_filter(
+            ['callback_config_id' => $callbackConfigId, 'iss' => $iss],
+            static fn (?string $value): bool => $value !== null,
+        );
     }
 
     private function endpointUrl(string $endpoint, ?string $tenantId): string
@@ -3201,11 +3284,16 @@ final class OidcClient
      * configured userinfo endpoint with the access token it had just received
      * (§12.1 note 11).
      */
-    public function ssoCompleteOauth2(string $state, string $code): SsoCompleteResult
+    public function ssoCompleteOauth2(
+        string $state,
+        string $code,
+        ?string $callbackConfigId = null,
+        ?string $iss = null,
+    ): SsoCompleteResult
     {
         return $this->completeFederationSession(
             self::SSO_OAUTH2_CALLBACK_PATH,
-            ['state' => $state, 'code' => $code],
+            ['state' => $state, 'code' => $code] + self::callbackMembers($callbackConfigId, $iss),
             'ssoCompleteOauth2',
         );
     }

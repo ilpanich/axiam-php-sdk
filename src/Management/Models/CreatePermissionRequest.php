@@ -15,7 +15,7 @@ final class CreatePermissionRequest implements \JsonSerializable
 {
     /**
      * Constructs a CreatePermissionRequest.
-     * @param string $action the server's `action` field
+     * @param string $action At most 256 bytes of UTF-8.
      * @param string $description the server's `description` field
      */
     public function __construct(

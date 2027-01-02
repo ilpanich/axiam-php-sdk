@@ -91,8 +91,8 @@ final class ManifestApi
 
     /**
      * Upgrades a Role's `PlannedChange` to `Update`, with a `grants` entry in its `$drift`
-     * naming exactly the pending subset, when the manifest declares a grant that is not yet on
-     * the server. A `Create`d role is left alone: `Create` already says every grant is new.
+     * naming exactly the pending subset, when the manifest declares a grant that the server does
+     * not hold as stated. A `Create`d role is left alone: `Create` already says every grant is new.
      * Read-only.
      *
      * @param array<string,array<string,string>> $ids
@@ -111,7 +111,7 @@ final class ManifestApi
             }
 
             $drift = $change->fields;
-            $drift['grants'] = $pending;
+            $drift['grants'] = array_map(static fn (array $grant): string => $grant[1] ?? 'allow', $pending);
             $changes[] = new PlannedChange($entity, ChangeAction::Update, $drift, $change->id);
         }
 
@@ -119,34 +119,37 @@ final class ManifestApi
     }
 
     /**
-     * The subset of `$roleEntity`'s declared grants that are NOT already present on the
-     * server — the read-only twin of {@see self::reconcileRoleGrants()}'s own detection
-     * step, used by {@see self::withPendingGrants()} (never by {@see self::apply()}).
+     * The declared grants of `$roleEntity` that the server does not hold as stated (CONTRACT.md
+     * §27.6.1 item 5): missing, or held with another `effect`. Read-only, and shared by
+     * `plan()` and `apply()`. An effect of `null` is not stated and matches either one. This
+     * manifest states no scopes, so they are never compared.
      *
      * @param array<string,array<string,string>> $ids
-     * @return array<string,string> permission KEY => effect
+     *
+     * @return array<string,array{string, ?string, ?Models\ResolvedPermissionGrant}>
+     *         permission KEY => permission id, stated effect, and the grant held today
      */
     private function pendingGrants(ManifestEntity $roleEntity, ManagementManifest $manifest, array $ids): array
     {
-        /** @var array<string,string> $grants */
+        /** @var array<string,?string> $grants */
         $grants = $roleEntity->fields['grants'] ?? [];
         if ($grants === []) {
             return [];
         }
 
         $roleId = $this->resolveId($ids, ManifestKind::Role, $roleEntity->name);
-        $current = $this->management->roles()->listPermissions($roleId);
-        $currentPermissionIds = [];
-        foreach ($current as $grant) {
-            $currentPermissionIds[$grant->permission->id] = true;
+        $held = [];
+        foreach ($this->management->roles()->listPermissions($roleId) as $grant) {
+            $held[$grant->permission->id] = $grant;
         }
 
         $pending = [];
         foreach ($grants as $permissionKey => $effect) {
             $permission = $this->findEntityByKey($manifest, ManifestKind::Permission, $permissionKey);
             $permissionId = $this->resolveId($ids, ManifestKind::Permission, $permission->name);
-            if (!isset($currentPermissionIds[$permissionId])) {
-                $pending[$permissionKey] = $effect;
+            $current = $held[$permissionId] ?? null;
+            if ($current === null || ($effect !== null && $current->effect->value !== $effect)) {
+                $pending[$permissionKey] = [$permissionId, $effect, $current];
             }
         }
 
@@ -474,7 +477,8 @@ final class ManifestApi
      * Two phases. First, every entity's own Create/Update lands, in the manifest's
      * derived order — this is §27.6 rule 5's ordering, and it is what makes the second
      * phase possible: a role exists before anything tries to grant it a permission. Second,
-     * §13 row 17's fix: role permission grants (additive, never revoked) and role bindings are
+     * §13 row 17's fix: role permission grants (a grant with another `effect` is replaced, one
+     * the manifest does not list is kept) and role bindings are
      * reconciled for every role, group and service account the manifest declares them for, whether or not that role/group's OWN fields
      * needed a Create or Update. A role that already exists, unchanged, with a grant added
      * to the manifest since the last apply still gets that grant on this run.
@@ -822,42 +826,48 @@ final class ManifestApi
     }
 
     /**
+     * Grants what is missing, and replaces a grant held with another effect: the server keys a
+     * grant by `(role, permission)`, so that is a revoke, then a grant that keeps the scopes.
+     *
      * @param array<string,array<string,string>> $ids
      */
     private function reconcileRoleGrants(ManifestEntity $roleEntity, ManagementManifest $manifest, array $ids): bool
     {
-        /** @var array<string,string> $grants permission KEY => effect ('allow'|'deny') */
-        $grants = $roleEntity->fields['grants'] ?? [];
-        if ($grants === []) {
+        $pending = $this->pendingGrants($roleEntity, $manifest, $ids);
+        if ($pending === []) {
             return false;
         }
 
         $roleId = $this->resolveId($ids, ManifestKind::Role, $roleEntity->name);
         $roles = $this->management->roles();
 
-        $current = $roles->listPermissions($roleId);
-        $currentPermissionIds = [];
-        foreach ($current as $grant) {
-            $currentPermissionIds[$grant->permission->id] = true;
-        }
-
-        $sentAny = false;
-        foreach ($grants as $permissionKey => $effect) {
-            $permission = $this->findEntityByKey($manifest, ManifestKind::Permission, $permissionKey);
-            $permissionId = $this->resolveId($ids, ManifestKind::Permission, $permission->name);
-
-            if (isset($currentPermissionIds[$permissionId])) {
-                continue; // already granted — never re-granted, never revoked for a dropped key
+        foreach ($pending as [$permissionId, $effect, $held]) {
+            $revoked = false;
+            if ($held !== null) {
+                try {
+                    $roles->revokePermission($roleId, $permissionId);
+                } catch (NotFoundError $missing) {
+                    // Only AXIAM's own 404 says the grant is already gone.
+                    if ($missing->getErrorCode() !== 'not_found') {
+                        throw $missing;
+                    }
+                }
+                $revoked = true;
             }
 
-            $roles->grantPermission($roleId, new Models\GrantPermissionRequest(
-                permissionId: $permissionId,
-                effect: $effect === 'deny' ? Models\PermissionEffect::Deny : null,
-            ));
-            $sentAny = true;
+            try {
+                $roles->grantPermission($roleId, new Models\GrantPermissionRequest(
+                    permissionId: $permissionId,
+                    effect: $effect === 'deny' ? Models\PermissionEffect::Deny : null,
+                    scopeIds: $held === null || $held->scopeIds === [] ? null : $held->scopeIds,
+                ));
+            } catch (\Throwable $failure) {
+                throw $revoked ? self::appendToMessage($failure, ' (the previous grant was already revoked; '
+                    . 'the role holds neither grant of this permission)') : $failure;
+            }
         }
 
-        return $sentAny;
+        return true;
     }
 
     /**
@@ -992,9 +1002,16 @@ final class ManifestApi
      */
     private static function sayNothingHeld(\Throwable $failure): \Throwable
     {
+        return self::appendToMessage(
+            $failure,
+            ' (the previous assignment was already gone; the subject holds no such binding)',
+        );
+    }
+
+    private static function appendToMessage(\Throwable $failure, string $note): \Throwable
+    {
         $property = new \ReflectionProperty($failure instanceof \Error ? \Error::class : \Exception::class, 'message');
-        $property->setValue($failure, $failure->getMessage()
-            . ' (the previous assignment was already gone; the subject holds no such binding)');
+        $property->setValue($failure, $failure->getMessage() . $note);
 
         return $failure;
     }

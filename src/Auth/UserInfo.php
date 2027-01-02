@@ -19,6 +19,10 @@ namespace Axiam\Sdk\Auth;
  * None of these fields is token-carrying, so — unlike {@see LoginResult::$challengeToken}
  * — none is wrapped in {@see \Axiam\Sdk\Core\Sensitive} (§7 applies only to secret token
  * material, which an identity claim set is not).
+ *
+ * `$emailVerified` accompanies `$email`. Where it is `false` or `null`, the address may be no
+ * more than what the account's holder entered: do not recognise a person by it.
+ * `$preferredUsername` may be absent although the "profile" scope was granted.
  */
 final readonly class UserInfo
 {
@@ -28,6 +32,7 @@ final readonly class UserInfo
         public string $orgId,
         public ?string $email = null,
         public ?string $preferredUsername = null,
+        public ?bool $emailVerified = null,
     ) {
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Axiam\Sdk\Oidc;
 
+use Axiam\Sdk\Core\UrlPolicy;
 use Axiam\Sdk\Core\ErrorMapper;
 use Axiam\Sdk\Core\NetworkError;
 use Axiam\Sdk\Core\RetryPolicy;
@@ -43,9 +44,6 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class ClientRegistrationClient
 {
-    /** The hosts `http` is tolerated on (§28.12.2 rule 1), lower-case, IPv6 unbracketed. */
-    private const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '::1'];
-
     /**
      * The HTTP status of the read's latest attempt (`null` for a transport failure), so the §16
      * predicate can tell a `5xx` from the bodiless `400` §2 also maps to NetworkError — that
@@ -145,7 +143,7 @@ final class ClientRegistrationClient
                 'is not at the configured AXIAM origin (scheme, host and port must match the client\'s base URL)'
             );
         }
-        if ($target[0] === 'http' && !in_array($base[1], self::LOOPBACK_HOSTS, true)) {
+        if ($target[0] === 'http' && !UrlPolicy::isLoopbackHost($base[1])) {
             throw $refuse('must be https unless the base URL is http on a loopback host');
         }
     }

@@ -172,7 +172,7 @@ final class SymfonyAuthSubscriberTest extends TestCase
         self::assertNotNull($response);
         self::assertSame(401, $response->getStatusCode());
         $body = json_decode((string) $response->getContent(), true);
-        self::assertSame('AuthError', $body['error']);
+        self::assertSame('authentication_failed', $body['error']);
         self::assertNull($request->attributes->get('axiam_user'));
     }
 
@@ -345,5 +345,23 @@ final class SymfonyAuthSubscriberTest extends TestCase
         $requests->push($request);
 
         return $requests;
+    }
+
+    public function testAMethodOverrideDoesNotMakeAPostSafe(): void
+    {
+        $client = $this->clientWith([]);
+        $subscriber = new AxiamAuthSubscriber($client, self::FIXTURE_TENANT);
+
+        $request = Request::create('/documents/1', 'POST');
+        // OPTIONS, because Symfony 8 ignores an override to GET or HEAD.
+        $request->headers->set('X-HTTP-Method-Override', 'OPTIONS');
+        self::assertSame('OPTIONS', $request->getMethod());
+        $request->cookies->set('axiam_access', $this->fixtureJwt());
+        $event = $this->requestEvent($request);
+        $subscriber->onKernelRequest($event);
+        $response = $event->getResponse();
+
+        self::assertNotNull($response);
+        self::assertSame(403, $response->getStatusCode());
     }
 }

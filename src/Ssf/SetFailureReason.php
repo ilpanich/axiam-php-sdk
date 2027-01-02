@@ -16,7 +16,7 @@ enum SetFailureReason: string
     /** Step 2: `typ` is neither `secevent+jwt` nor `application/secevent+jwt`. */
     case InvalidType = 'invalid_type';
 
-    /** Steps 3–5: `alg` is not `EdDSA`, the `kid` is not in the JWKS, or the signature fails. */
+    /** Steps 3–5: `alg` is not `EdDSA` or `ES384` or does not fit the key, the `kid` is not in the JWKS, or the signature fails. */
     case InvalidKey = 'invalid_key';
 
     /** Step 6: `iss` is not the configured issuer. */

@@ -12,7 +12,7 @@ use Axiam\Sdk\Management\Models;
 use Axiam\Sdk\Management\Page;
 
 /**
- * One case per CONTRACT.md §27 operation — all 216 of them.
+ * One case per CONTRACT.md §27 operation — all 218 of them.
  *
  * Each asserts three things about one operation: it issues the METHOD the registry names,
  * against the PATH the registry names, and — where the operation returns a body — that every
@@ -1906,7 +1906,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'private_key_pem' => 'example',
         ];
         $client = $this->signedInClient(200, $mounted);
-        $result = $client->management()->certificates()->generate(new Models\CreateCertificateRequest(Models\CertificateType::User, '11111111-1111-4111-8111-111111111111', Models\KeyAlgorithm::Rsa4096, 'example', 1));
+        $result = $client->management()->certificates()->generate(new Models\CreateCertificateRequest(Models\CertificateType::User, '11111111-1111-4111-8111-111111111111', 'example'));
 
         $request = $this->lastRequest();
         self::assertSame('POST', $request->getMethod());
@@ -1934,7 +1934,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'user_id' => '11111111-1111-4111-8111-111111111111',
         ];
         $client = $this->signedInClient(200, $mounted);
-        $result = $client->management()->certificates()->signCsr(new Models\SignCertificateCsrRequest(Models\CertificateType::User, 'example', '11111111-1111-4111-8111-111111111111', 1));
+        $result = $client->management()->certificates()->signCsr(new Models\SignCertificateCsrRequest(Models\CertificateType::User, 'example', '11111111-1111-4111-8111-111111111111'));
 
         $request = $this->lastRequest();
         self::assertSame('POST', $request->getMethod());
@@ -2340,7 +2340,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'private_key_armored' => 'example',
         ];
         $client = $this->signedInClient(200, $mounted);
-        $result = $client->management()->pgpKeys()->generate(new Models\CreatePgpKeyRequest(Models\PgpKeyAlgorithm::Rsa4096, 'example', 'example', Models\PgpKeyPurpose::AuditSigning));
+        $result = $client->management()->pgpKeys()->generate(new Models\CreatePgpKeyRequest('example', 'example', Models\PgpKeyPurpose::AuditSigning));
 
         $request = $this->lastRequest();
         self::assertSame('POST', $request->getMethod());
@@ -2580,6 +2580,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                         'example',
                     ],
                     'id' => '11111111-1111-4111-8111-111111111111',
+                    'id_token_signed_response_alg' => 'EdDSA',
                     'jwks' => 'example',
                     'jwks_uri' => 'example',
                     'last_authorized_at' => '2026-08-26T00:00:00Z',
@@ -2672,6 +2673,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'example',
             ],
             'id' => '11111111-1111-4111-8111-111111111111',
+            'id_token_signed_response_alg' => 'EdDSA',
             'jwks' => 'example',
             'jwks_uri' => 'example',
             'last_authorized_at' => '2026-08-26T00:00:00Z',
@@ -2726,6 +2728,7 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'example',
             ],
             'id' => '11111111-1111-4111-8111-111111111111',
+            'id_token_signed_response_alg' => 'EdDSA',
             'jwks' => 'example',
             'jwks_uri' => 'example',
             'last_authorized_at' => '2026-08-26T00:00:00Z',
@@ -2868,8 +2871,13 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                         'example',
                     ],
                     'enabled' => true,
+                    'enforce_idp_issuer' => true,
+                    'extra_acs_urls' => [
+                        'example',
+                    ],
                     'has_bundled_mark' => true,
                     'id' => '11111111-1111-4111-8111-111111111111',
+                    'idp_entity_id' => 'example',
                     'idp_metadata_signing_cert_pem' => 'example',
                     'manages_accounts' => true,
                     'metadata_url' => 'example',
@@ -2889,6 +2897,8 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                     'scopes' => [
                         'example',
                     ],
+                    'shared_callback_url' => true,
+                    'shared_callback_url_available' => true,
                     'tenant_id' => '11111111-1111-4111-8111-111111111111',
                     'token_endpoint' => 'example',
                     'token_exchange' => [
@@ -2948,8 +2958,13 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'example',
             ],
             'enabled' => true,
+            'enforce_idp_issuer' => true,
+            'extra_acs_urls' => [
+                'example',
+            ],
             'has_bundled_mark' => true,
             'id' => '11111111-1111-4111-8111-111111111111',
+            'idp_entity_id' => 'example',
             'idp_metadata_signing_cert_pem' => 'example',
             'manages_accounts' => true,
             'metadata_url' => 'example',
@@ -2969,6 +2984,8 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'scopes' => [
                 'example',
             ],
+            'shared_callback_url' => true,
+            'shared_callback_url_available' => true,
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
             'token_endpoint' => 'example',
             'token_exchange' => [
@@ -3020,8 +3037,13 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'example',
             ],
             'enabled' => true,
+            'enforce_idp_issuer' => true,
+            'extra_acs_urls' => [
+                'example',
+            ],
             'has_bundled_mark' => true,
             'id' => '11111111-1111-4111-8111-111111111111',
+            'idp_entity_id' => 'example',
             'idp_metadata_signing_cert_pem' => 'example',
             'manages_accounts' => true,
             'metadata_url' => 'example',
@@ -3041,6 +3063,8 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'scopes' => [
                 'example',
             ],
+            'shared_callback_url' => true,
+            'shared_callback_url_available' => true,
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
             'token_endpoint' => 'example',
             'token_exchange' => [
@@ -3092,8 +3116,13 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
                 'example',
             ],
             'enabled' => true,
+            'enforce_idp_issuer' => true,
+            'extra_acs_urls' => [
+                'example',
+            ],
             'has_bundled_mark' => true,
             'id' => '11111111-1111-4111-8111-111111111111',
+            'idp_entity_id' => 'example',
             'idp_metadata_signing_cert_pem' => 'example',
             'manages_accounts' => true,
             'metadata_url' => 'example',
@@ -3113,6 +3142,8 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             'scopes' => [
                 'example',
             ],
+            'shared_callback_url' => true,
+            'shared_callback_url_available' => true,
             'tenant_id' => '11111111-1111-4111-8111-111111111111',
             'token_endpoint' => 'example',
             'token_exchange' => [
@@ -6050,6 +6081,74 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
         $this->assertDecodedEveryField($mounted['items'][0], $result->items[0]);
     }
 
+    /** `GET /api/v1/audit-logs/verify` — the `audit.verify` operation. */
+    public function testAuditVerifyReachesItsRoute(): void
+    {
+        $mounted = [
+            'batches_verified' => 1,
+            'findings' => [
+                [
+                    'kind' => 'row_changed',
+                    'row_id' => '11111111-1111-4111-8111-111111111111',
+                    'sequence' => 1,
+                    'timestamp' => '2026-08-26T00:00:00Z',
+                ],
+            ],
+            'head' => [
+                'digest' => 'example',
+                'sequence' => 1,
+                'signed_at' => '2026-08-26T00:00:00Z',
+            ],
+            'next_cursor' => 'example',
+            'oldest_pending_at' => '2026-08-26T00:00:00Z',
+            'rows_aged_out' => 1,
+            'rows_pending' => 1,
+            'rows_verified' => 1,
+            'signing_enabled' => true,
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->audit()->verify();
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('/api/v1/audit-logs/verify', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
+    }
+
+    /** `GET /api/v1/audit-logs/system/verify` — the `audit.verify_system` operation. */
+    public function testAuditVerifySystemReachesItsRoute(): void
+    {
+        $mounted = [
+            'batches_verified' => 1,
+            'findings' => [
+                [
+                    'kind' => 'row_changed',
+                    'row_id' => '11111111-1111-4111-8111-111111111111',
+                    'sequence' => 1,
+                    'timestamp' => '2026-08-26T00:00:00Z',
+                ],
+            ],
+            'head' => [
+                'digest' => 'example',
+                'sequence' => 1,
+                'signed_at' => '2026-08-26T00:00:00Z',
+            ],
+            'next_cursor' => 'example',
+            'oldest_pending_at' => '2026-08-26T00:00:00Z',
+            'rows_aged_out' => 1,
+            'rows_pending' => 1,
+            'rows_verified' => 1,
+            'signing_enabled' => true,
+        ];
+        $client = $this->signedInClient(200, $mounted);
+        $result = $client->management()->audit()->verifySystem();
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('/api/v1/audit-logs/system/verify', $request->getUri()->getPath());
+        $this->assertDecodedEveryField($mounted, $result);
+    }
+
     /** `POST /api/v1/account/export` — the `privacy.request_export` operation. */
     public function testPrivacyRequestExportReachesItsRoute(): void
     {
@@ -6239,10 +6338,10 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
     }
 
     /**
-     * §27.9: all 216 registry operations are covered by a case above.
+     * §27.9: all 218 registry operations are covered by a case above.
      *
-     * Counted reflectively rather than written as a literal on both sides — `assertSame(216,
-     * 216)` is a tautology, and a case removed by a bad regeneration would still pass it.
+     * Counted reflectively rather than written as a literal on both sides — `assertSame(218,
+     * 218)` is a tautology, and a case removed by a bad regeneration would still pass it.
      */
     public function testEveryRegistryOperationHasACase(): void
     {
@@ -6252,6 +6351,6 @@ final class ManagementSurfaceGeneratedTest extends ManagementTestCase
             static fn (\ReflectionMethod $m): bool => str_ends_with($m->getName(), 'ReachesItsRoute'),
         );
 
-        self::assertCount(216, $cases);
+        self::assertCount(218, $cases);
     }
 }

@@ -195,7 +195,7 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
 
             if (
                 $credential['fromCookie']
-                && !in_array(strtoupper($request->getMethod()), self::SAFE_METHODS, true)
+                && !$this->isSafeRequest($request)
                 && !$this->isCsrfValid($request)
             ) {
                 return $this->csrfValidationFailed();
@@ -254,6 +254,17 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
         }
 
         /**
+         * True when the method is safe both as routed and as received: `getMethod()` honours a
+         * `_method` or `X-HTTP-Method-Override` override, which must not turn off the CSRF check
+         * of a `POST`.
+         */
+        private function isSafeRequest(\Symfony\Component\HttpFoundation\Request $request): bool
+        {
+            return in_array(strtoupper($request->getMethod()), self::SAFE_METHODS, true)
+                && in_array(strtoupper($request->getRealMethod()), self::SAFE_METHODS, true);
+        }
+
+        /**
          * Cookie double-submit check (CONTRACT.md §3): the `X-CSRF-Token` header must be
          * present and equal, constant-time (mirrors
          * {@see \Axiam\Sdk\Amqp\Hmac::verify()}'s use of `hash_equals()`), to the
@@ -282,7 +293,7 @@ if (interface_exists(\Symfony\Component\EventDispatcher\EventSubscriberInterface
             // 4) — only a header is added, and only when this subscriber was
             // configured for it.
             $response = new \Symfony\Component\HttpFoundation\JsonResponse(
-                ['error' => 'AuthError', 'message' => $message],
+                ['error' => 'authentication_failed', 'message' => $message],
                 401,
             );
             if ($this->mcp !== null) {

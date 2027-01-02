@@ -14,6 +14,9 @@ use Google\Protobuf\Internal\GPBUtil;
 class BatchCheckAccessRequest extends \Google\Protobuf\Internal\Message
 {
     /**
+     * At most 100 requests; a larger batch is refused with INVALID_ARGUMENT and
+     * nothing in it is checked.
+     *
      * Generated from protobuf field <code>repeated .axiam.v1.CheckAccessRequest requests = 1;</code>
      */
     private $requests;
@@ -25,6 +28,8 @@ class BatchCheckAccessRequest extends \Google\Protobuf\Internal\Message
      *     Optional. Data for populating the Message object.
      *
      *     @type array<\Axiam\Sdk\Grpc\Gen\CheckAccessRequest>|\Google\Protobuf\Internal\RepeatedField $requests
+     *           At most 100 requests; a larger batch is refused with INVALID_ARGUMENT and
+     *           nothing in it is checked.
      * }
      */
     public function __construct($data = NULL) {
@@ -33,6 +38,9 @@ class BatchCheckAccessRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * At most 100 requests; a larger batch is refused with INVALID_ARGUMENT and
+     * nothing in it is checked.
+     *
      * Generated from protobuf field <code>repeated .axiam.v1.CheckAccessRequest requests = 1;</code>
      * @return \Google\Protobuf\Internal\RepeatedField
      */
@@ -42,6 +50,9 @@ class BatchCheckAccessRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * At most 100 requests; a larger batch is refused with INVALID_ARGUMENT and
+     * nothing in it is checked.
+     *
      * Generated from protobuf field <code>repeated .axiam.v1.CheckAccessRequest requests = 1;</code>
      * @param array<\Axiam\Sdk\Grpc\Gen\CheckAccessRequest>|\Google\Protobuf\Internal\RepeatedField $var
      * @return $this
