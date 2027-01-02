@@ -56,6 +56,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   empty PAT is refused (CONTRACT §20.2).
 - A discovery document naming another issuer than `expectedIssuer` is refused (§12.3 rule 6).
 - A data export cut short inside a gzip stream is an error, not a shorter success.
+- A sign-in takes its place in the order before its first request (CONTRACT §9 rule 9). After a
+  logout, a `close()` or a newer sign-in during discovery, `loginClientCredentials()` and
+  `loginWithProviderIdToken()` with `adoptAsCredential: true` no longer send the token request and
+  adopt its token, and `deviceLogin()` does not start the grant. The password fallback of
+  `loginOpaque()` no longer replaces a sign-in started after it. This needs operations that overlap
+  on one client (Fibers, Swoole, RoadRunner coroutines); a plain PHP request is not affected.
+- `ssoComplete()`, `ssoCompleteOauth2()`, `ssoCompleteHandoff()`, `loginClientCredentials()`,
+  `loginWithProviderIdToken()` and `deviceLogin()` on a closed client throw `NetworkError` and send
+  nothing; they signed it in again.
 - Added: `MailedLink::fromUrl()` (the token of a mailed link is in the fragment, §25.4), the
   `callbackConfigId` and `iss` arguments of the SSO and provider-link completions (§12.1 rule
   12e), and `UserInfo::$emailVerified`.

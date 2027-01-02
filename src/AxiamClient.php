@@ -1389,14 +1389,18 @@ final class AxiamClient
     {
         $this->ensureOpen();
 
-        return $this->session->signIn(function (SignIn $signIn) use ($email, $password): LoginResult {
-            // postAllowingErrorStatus, not post(): §25.2 rule 1 gives 403 a specific,
-            // non-error meaning here, and Guzzle's default http_errors would turn it into the
-            // same exception shape as every other failure before the body could be read.
-            $response = $this->postAllowingErrorStatus(self::LOGIN_PATH, $this->loginBody($email, $password), $signIn->options());
+        return $this->session->signIn(fn (SignIn $signIn): LoginResult => $this->loginAs($signIn, $email, $password));
+    }
 
-            return $this->handleLoginResponse($response, $signIn);
-        });
+    /** The password login as part of `$signIn`: {@see self::login()}'s own, or an OPAQUE one's. */
+    private function loginAs(SignIn $signIn, string $email, string $password): LoginResult
+    {
+        // postAllowingErrorStatus, not post(): §25.2 rule 1 gives 403 a specific,
+        // non-error meaning here, and Guzzle's default http_errors would turn it into the
+        // same exception shape as every other failure before the body could be read.
+        $response = $this->postAllowingErrorStatus(self::LOGIN_PATH, $this->loginBody($email, $password), $signIn->options());
+
+        return $this->handleLoginResponse($response, $signIn);
     }
 
     /**
@@ -2014,6 +2018,8 @@ final class AxiamClient
         ?OidcConfiguration $configuration = null,
         bool $adoptAsCredential = false,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->loginClientCredentials($scope, $tenantId, $configuration, $adoptAsCredential);
     }
 
@@ -2054,6 +2060,8 @@ final class AxiamClient
         ?OidcConfiguration $configuration = null,
         bool $adoptAsCredential = false,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->loginWithProviderIdToken(
             $provider,
             $idToken,
@@ -2142,6 +2150,8 @@ final class AxiamClient
         ?callable $now = null,
         ?callable $retrySleep = null,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->deviceLogin($onUserCode, $scope, $tenantId, $configuration, $adoptAsCredential, $sleep, $now, $retrySleep);
     }
 
@@ -2627,6 +2637,8 @@ final class AxiamClient
         ?string $iss = null,
     ): SsoCompleteResult
     {
+        $this->ensureOpen();
+
         return $this->oidc->ssoComplete($state, $code, $callbackConfigId, $iss);
     }
 
@@ -2686,6 +2698,8 @@ final class AxiamClient
         ?string $iss = null,
     ): SsoCompleteResult
     {
+        $this->ensureOpen();
+
         return $this->oidc->ssoCompleteOauth2($state, $code, $callbackConfigId, $iss);
     }
 
@@ -2700,6 +2714,8 @@ final class AxiamClient
      */
     public function ssoCompleteHandoff(string $code): SsoCompleteResult
     {
+        $this->ensureOpen();
+
         return $this->oidc->ssoCompleteHandoff($code);
     }
 
@@ -2909,8 +2925,9 @@ final class AxiamClient
             if ($ke3 === null) {
                 // The plaintext path, unmodified -- same body construction, same result
                 // handling, same errors -- so the two logins cannot drift. Its outcome is
-                // this call's outcome, success or failure.
-                return $this->login($usernameOrEmail, $password);
+                // this call's outcome, success or failure. It stays this sign-in, started when
+                // loginOpaque() was called (§9 rule 9).
+                return $this->loginAs($signIn, $usernameOrEmail, $password);
             }
 
             $response = $this->postAllowingErrorStatus(self::OPAQUE_LOGIN_FINISH_PATH, [

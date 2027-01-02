@@ -717,6 +717,9 @@ final class OidcClient
         bool $adoptAsCredential = false,
     ): OidcTokenSet {
         $clientId = $this->requireClientId('loginClientCredentials');
+        // §9 rules 9 and 10: the sign-in starts here, before its first request. A logout, a close
+        // or a later sign-in from here on stops it.
+        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
         $configuration ??= $this->oidcDiscover();
 
         $form = [
@@ -728,8 +731,7 @@ final class OidcClient
             $form['scope'] = $scope;
         }
 
-        // §9 rule 10: a credential asked for before a logout or close is not adopted after it.
-        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
+        $signIn?->assertCurrent();
         $wire = $this->postToken($configuration, $form, $tenantId);
         // No nonce: rule 6 does not apply to this grant (§12.4 rule 6).
         $tokenSet = $this->toTokenSet($wire, $configuration, null);
@@ -828,6 +830,8 @@ final class OidcClient
         }
         // §12.3 rule 4, still before any request: a slug-only client fails here, not after a discovery fetch.
         $resolvedTenantId = $this->resolveTenantId($tenantId);
+        // As loginClientCredentials(): the sign-in starts before its first request.
+        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
         $configuration ??= $this->oidcDiscover();
 
         // §37.1: exactly this field set, in this order — plus the client's credential when it has one.
@@ -848,7 +852,7 @@ final class OidcClient
 
         // One attempt. postToken() is not wrapped in any retry (§37.2 rule 10, §16.2), and no
         // error built from the response embeds the request (rule 12).
-        $signIn = $adoptAsCredential ? $this->session->beginSignIn() : null;
+        $signIn?->assertCurrent();
         $wire = $this->postToken($configuration, $form, $resolvedTenantId);
         $tokenSet = $this->toTokenSet($wire, $configuration, $rawNonce);
         $signIn?->adoptBearer($tokenSet->accessToken, namesSession: true);
@@ -1216,6 +1220,7 @@ final class OidcClient
             }
         };
         $configuration ??= $this->oidcDiscover();
+        $assertWanted();
         $sleep ??= static function (int $seconds): void {
             sleep($seconds);
         };
