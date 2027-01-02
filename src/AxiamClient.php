@@ -1778,6 +1778,8 @@ final class AxiamClient
      */
     public function can(string $action, string $resource): bool
     {
+        $this->ensureOpen();
+
         return $this->authzDispatcher->can($resource, $action);
     }
 
@@ -1812,6 +1814,8 @@ final class AxiamClient
      */
     public function getUserInfo(): UserInfo
     {
+        $this->ensureOpen();
+
         return $this->authzDispatcher->getUserInfo();
     }
 
@@ -1839,6 +1843,8 @@ final class AxiamClient
      */
     public function validateToken(Sensitive|string $inspectedAccessToken): \Axiam\Sdk\Auth\TokenValidation
     {
+        $this->ensureOpen();
+
         return $this->authzDispatcher->validateToken($inspectedAccessToken);
     }
 
@@ -1850,6 +1856,8 @@ final class AxiamClient
      */
     public function introspectToken(Sensitive|string $inspectedAccessToken): \Axiam\Sdk\Auth\TokenIntrospection
     {
+        $this->ensureOpen();
+
         return $this->authzDispatcher->introspectToken($inspectedAccessToken);
     }
 
@@ -1873,6 +1881,8 @@ final class AxiamClient
      */
     public function oidcDiscover(): OidcConfiguration
     {
+        $this->ensureOpen();
+
         return $this->oidc->oidcDiscover();
     }
 
@@ -1907,6 +1917,8 @@ final class AxiamClient
         array $extraParams = [],
         ?string $idpHint = null,
     ): AuthorizationRequest {
+        $this->ensureOpen();
+
         return $this->oidc->oidcBegin($configuration, $redirectUri, $scope, $extraParams, $idpHint);
     }
 
@@ -1973,6 +1985,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->oidcExchange($code, $codeVerifier, $redirectUri, $nonce, $tenantId, $configuration);
     }
 
@@ -1998,6 +2012,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->oidcRefresh($refreshToken, $scope, $tenantId, $configuration);
     }
 
@@ -2106,6 +2122,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): DeviceAuthorization {
+        $this->ensureOpen();
+
         return $this->oidc->deviceAuthorize($scope, $tenantId, $configuration);
     }
 
@@ -2125,6 +2143,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): OidcTokenSet {
+        $this->ensureOpen();
+
         return $this->oidc->devicePoll($deviceCode, $tenantId, $configuration);
     }
 
@@ -2189,6 +2209,8 @@ final class AxiamClient
         ?OidcConfiguration $configuration = null,
         ?string $clientIp = null,
     ): ExchangedToken {
+        $this->ensureOpen();
+
         return $this->oidc->tokenExchange(
             $subjectToken,
             $subjectTokenType,
@@ -2438,12 +2460,16 @@ final class AxiamClient
         ?string $type = null,
         array $resourceScopes = [],
     ): ResourceSet {
+        $this->ensureOpen();
+
         return $this->oidc->umaRegisterResource($pat, $name, $type, $resourceScopes);
     }
 
     /** `GET /uma2/rreg/resource_set/{id}` (CONTRACT.md §20.1). */
     public function umaReadResource(Sensitive|string $pat, string $id): ResourceSet
     {
+        $this->ensureOpen();
+
         return $this->oidc->umaReadResource($pat, $id);
     }
 
@@ -2462,12 +2488,16 @@ final class AxiamClient
         ?string $type = null,
         array $resourceScopes = [],
     ): ResourceSet {
+        $this->ensureOpen();
+
         return $this->oidc->umaUpdateResource($pat, $id, $name, $type, $resourceScopes);
     }
 
     /** `DELETE /uma2/rreg/resource_set/{id}` (CONTRACT.md §20.1). */
     public function umaDeleteResource(Sensitive|string $pat, string $id): void
     {
+        $this->ensureOpen();
+
         $this->oidc->umaDeleteResource($pat, $id);
     }
 
@@ -2478,6 +2508,8 @@ final class AxiamClient
      */
     public function umaListResources(Sensitive|string $pat): array
     {
+        $this->ensureOpen();
+
         return $this->oidc->umaListResources($pat);
     }
 
@@ -2488,6 +2520,8 @@ final class AxiamClient
      */
     public function umaRequestTicket(Sensitive|string $pat, array $permissions): Sensitive
     {
+        $this->ensureOpen();
+
         return $this->oidc->umaRequestTicket($pat, $permissions);
     }
 
@@ -2507,6 +2541,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): RequestingPartyToken {
+        $this->ensureOpen();
+
         return $this->oidc->umaExchangeTicket($ticket, $claimToken, $tenantId, $configuration);
     }
 
@@ -2537,6 +2573,8 @@ final class AxiamClient
         ?string $state = null,
         ?OidcConfiguration $configuration = null,
     ): string {
+        $this->ensureOpen();
+
         return $this->oidc->logoutUrl($idToken, $postLogoutRedirectUri, $state, $configuration);
     }
 
@@ -2554,6 +2592,8 @@ final class AxiamClient
         string $logoutToken,
         ?OidcConfiguration $configuration = null,
     ): VerifiedLogoutToken {
+        $this->ensureOpen();
+
         return $this->oidc->verifyLogoutToken($logoutToken, $configuration);
     }
 
@@ -2575,6 +2615,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): IntrospectionResult {
+        $this->ensureOpen();
+
         return $this->oidc->introspect($token, $tokenTypeHint, $tenantId, $configuration);
     }
 
@@ -2597,6 +2639,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?OidcConfiguration $configuration = null,
     ): void {
+        $this->ensureOpen();
+
         $this->oidc->revoke($token, $tokenTypeHint, $tenantId, $configuration);
     }
 
@@ -2618,6 +2662,8 @@ final class AxiamClient
         ?string $orgId = null,
         ?string $orgSlug = null,
     ): SsoStartResult {
+        $this->ensureOpen();
+
         return $this->oidc->ssoStart($federationConfigId, $redirectUri, $tenantId, $tenantSlug, $orgId, $orgSlug);
     }
 
@@ -2660,6 +2706,8 @@ final class AxiamClient
         ?string $tenantId = null,
         ?string $tenantSlug = null,
     ): FederationProviderList {
+        $this->ensureOpen();
+
         return $this->oidc->ssoProviders($orgId, $orgSlug, $tenantId, $tenantSlug);
     }
 
@@ -2682,6 +2730,8 @@ final class AxiamClient
         ?string $orgId = null,
         ?string $orgSlug = null,
     ): SsoStartResult {
+        $this->ensureOpen();
+
         return $this->oidc->ssoStartOauth2($federationConfigId, $redirectUri, $tenantId, $tenantSlug, $orgId, $orgSlug);
     }
 

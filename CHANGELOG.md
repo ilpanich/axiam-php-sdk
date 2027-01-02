@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- A closed client refuses every call that would reach the server with `NetworkError` and sends
+  nothing (CONTRACT §18.1 rule 4). Discovery, the OIDC and UMA calls, SSO start, `can()` and the
+  gRPC token calls still went out.
 - `SECURITY.md` states how to report a vulnerability and which releases are supported.
 - The management manifest reported success and changed nothing when a role already held a listed
   permission with another effect. `plan()` now reports it and `apply()` replaces the grant: revoke,
