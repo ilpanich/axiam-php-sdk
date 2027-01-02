@@ -353,8 +353,9 @@ final class SymfonyAuthSubscriberTest extends TestCase
         $subscriber = new AxiamAuthSubscriber($client, self::FIXTURE_TENANT);
 
         $request = Request::create('/documents/1', 'POST');
-        $request->headers->set('X-HTTP-Method-Override', 'GET');
-        self::assertSame('GET', $request->getMethod());
+        // OPTIONS, because Symfony 8 ignores an override to GET or HEAD.
+        $request->headers->set('X-HTTP-Method-Override', 'OPTIONS');
+        self::assertSame('OPTIONS', $request->getMethod());
         $request->cookies->set('axiam_access', $this->fixtureJwt());
         $event = $this->requestEvent($request);
         $subscriber->onKernelRequest($event);
